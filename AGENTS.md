@@ -19,3 +19,26 @@ https://github.com/DataAmber/Mochi.git
 - Specs are the authoritative source for feature-specific requirements and acceptance criteria.
 - Superpowers governs the execution of development workflows.
 - If repository access or access to relevant documentation is unavailable, explicitly report the limitation. Never assume that files have been read or invent project conventions.
+
+## Core Engineering Principles
+
+### Simplicity First
+
+Choose the simplest solution that correctly satisfies the requirements. Apply this principle to requirements, specifications, architecture, code, documentation, and workflows. Avoid unnecessary features, abstractions, functions, dependencies, complexity, and documentation.
+
+### Knowledge Management
+
+- Establish one authoritative source of truth (SSOT) for every rule, definition, and piece of project knowledge.
+- Follow DRY without introducing abstractions merely to remove repetition.
+- Document important decisions, constraints, and handoff information in project files rather than conversation or AI memory.
+
+### System Design and Architecture
+
+- Give every module or component clear, focused responsibilities (separation of concerns).
+- Minimize unnecessary dependencies between modules (loose coupling).
+- Follow established architecture and conventions; introduce a new approach only with good reason.
+
+### Implementation Quality
+
+- Prefer readable, understandable code over clever tricks or unnecessary optimization.
+- Never silently swallow errors or permit silent data loss. Handle failures explicitly and preserve data integrity.
