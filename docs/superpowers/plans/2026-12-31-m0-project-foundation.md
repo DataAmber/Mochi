@@ -1,6 +1,6 @@
 # M0 — Project Foundation Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
+> ChatGPT coordinates the Superpowers development workflow. The implementation environment follows the explicit task steps, constraints, and acceptance criteria in this plan. Each task must be verified with actual results before being reported complete. Steps use checkbox syntax for tracking.
 
 **Goal:** Establish a secure, testable Electron desktop application foundation with minimal typed IPC.
 
