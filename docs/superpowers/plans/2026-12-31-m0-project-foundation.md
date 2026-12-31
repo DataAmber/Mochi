@@ -1,10 +1,10 @@
 # M0 — Project Foundation Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
+> ChatGPT coordinates the Superpowers development workflow. The implementation environment follows the explicit task steps, constraints, and acceptance criteria in this plan. Each task must be verified with actual results before being reported complete. Steps use checkbox syntax for tracking.
 
 **Goal:** Establish a secure, testable Electron desktop application foundation with minimal typed IPC.
 
-**Architecture:** npm workspaces containing contracts, domain, storage, and desktop packages. Electron Main communicates with React Renderer through a narrow Preload API and validated IPC contracts.
+**Architecture:** npm workspaces containing contracts, domain, storage, and desktop packages. Task 2 establishes a secure Electron Main and React Renderer shell; Task 3 adds the narrow Preload API and validated IPC path.
 
 **Tech Stack:** TypeScript strict, npm workspaces, Electron, electron-vite, React, Zod, Vitest, GitHub Actions.
 
@@ -87,71 +87,68 @@ Expected: all declared workspaces are recognized without missing dependencies.
 
 ### Task 2: Create the minimal secure desktop application
 
+**Spec:** [M0 Task 2 — Electron + React Secure Desktop](../specs/2026-12-31-m0-electron-react-desktop-design.md)
+
 **Files:**
 - Create: `apps/desktop/package.json`
 - Create: `apps/desktop/electron.vite.config.ts`
 - Create: `apps/desktop/tsconfig.json`
+- Create: `apps/desktop/tsconfig.node.json`
+- Create: `apps/desktop/tsconfig.web.json`
 - Create: `apps/desktop/src/main/index.ts`
-- Create: `apps/desktop/src/preload/index.ts`
+- Create: `apps/desktop/src/main/window-security.test.ts`
 - Create: `apps/desktop/src/renderer/index.html`
 - Create: `apps/desktop/src/renderer/src/main.tsx`
 - Create: `apps/desktop/src/renderer/src/App.tsx`
-- Create: `apps/desktop/src/renderer/src/env.d.ts`
-- Create: `apps/desktop/src/main/window-security.test.ts`
+- Update: `package-lock.json`
 
 **Interfaces:**
-- Main creates and manages the application BrowserWindow.
-- Preload exposes the future `window.mochi` API.
-- Renderer displays only a minimal Mochi foundation page.
+- Main creates and manages the application BrowserWindow and Electron app lifecycle.
+- electron-vite builds only the Main process and React Renderer.
+- Renderer displays only a minimal static Mochi foundation page.
 
-- [ ] **Step 1: Configure Electron and React entry points**
+**Dependencies:**
+- Add Electron, electron-vite, Vite, `@vitejs/plugin-react`, and the required Node/React type packages as desktop development dependencies.
+- Add React and React DOM as desktop runtime dependencies.
+- Reuse root TypeScript and Vitest installations. Do not add another test framework, UI framework, or monorepo orchestrator.
 
-Set up electron-vite with separate Main, Preload, and Renderer entry points.
+- [ ] **Step 1: Configure the desktop workspace and TypeScript**
 
-- [ ] **Step 2: Write BrowserWindow security tests**
+Add the desktop package scripts for development, build, and type checking. Configure Node/Main and DOM/Renderer TypeScript projects that extend the strict root base configuration.
 
-Use Vitest and Electron mocks to verify:
-- BrowserWindow receives `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true`.
-- The Renderer is not given direct Node.js access, and the Preload surface remains limited to the intended API.
-- Unexpected navigation is prevented.
-- Unexpected external-window creation is denied.
-- The CSP does not allow remote resources by default.
-- The development CSP permits only the configured local electron-vite Renderer/HMR connections, while the packaged CSP is limited to local application resources.
-- Development loads the configured electron-vite URL and packaged mode loads the local application file.
+- [ ] **Step 2: Configure electron-vite Main and Renderer**
+
+Configure only the Main and Renderer entry points. Use the electron-vite development Renderer URL in development and built local application files in production.
+
+- [ ] **Step 3: Write focused security tests against application behavior**
+
+Use Vitest and Electron mocks. Import and exercise the production application startup/window setup rather than copying security values into test-only constants. Verify:
+- The actual BrowserWindow constructor receives `nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`, and `webSecurity: true`.
+- The actual navigation handler prevents unexpected destinations.
+- The actual window-open handler denies unexpected windows.
+- The CSP response hook used by the application permits only configured local Renderer/HMR connections in development and only local application resources in production.
+- Development loads the configured electron-vite URL and production loads the local application file.
+- No remote resources are permitted by the production policy.
 
 Do not introduce Playwright or browser-based E2E infrastructure.
 
-- [ ] **Step 3: Run BrowserWindow security tests**
+- [ ] **Step 4: Implement Main lifecycle and security**
 
-Run the focused `window-security.test.ts` test through Vitest.
+Create and manage the BrowserWindow through the normal Electron lifecycle. Configure the required security options explicitly, apply the restrictive environment-specific CSP, prevent unexpected navigation, and deny unexpected window creation.
 
-Expected: the tests exercise the security configuration, navigation restrictions, window-open restrictions, CSP, and development/packaged loading behavior using mocks.
+- [ ] **Step 5: Implement the minimal React Renderer**
 
-- [ ] **Step 4: Configure secure BrowserWindow defaults**
+Mount a static Mochi foundation page. Do not add product navigation, mock data, or business behavior.
 
-Set `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true`.
+- [ ] **Step 6: Run focused security tests**
 
-- [ ] **Step 5: Implement the minimal static Renderer**
+Run the `window-security.test.ts` tests. Confirm they exercise the production BrowserWindow options and the actual navigation, window-open, CSP, and loading behavior.
 
-Display the Mochi application name and a short foundation label.
+- [ ] **Step 7: Verify the desktop shell**
 
-Do not add product navigation or mock data.
+Run `npm ci`, `npm run dev --workspace @mochi/desktop`, `npm run build`, and `npm run typecheck`. Confirm the development window opens and React mounts; confirm production build and security checks pass.
 
-- [ ] **Step 6: Add navigation and window-open restrictions**
-
-Block unexpected navigation and external-window creation.
-
-- [ ] **Step 7: Configure Content Security Policy and explicit loading**
-
-Use a restrictive policy compatible with development and packaged builds. Do not enable remote resources by default. Load the configured electron-vite development URL in development and the local application file when packaged; allow only the local development Renderer/HMR connections needed by electron-vite.
-
-- [ ] **Step 8: Verify desktop build**
-
-Run: `npm run build`
-
-Expected: Electron Main, Preload, and Renderer build successfully.
-
-- [ ] **Step 9: Commit**
+- [ ] **Step 8: Commit**
 
 `feat: add minimal secure desktop shell`
 
@@ -159,16 +156,22 @@ Expected: Electron Main, Preload, and Renderer build successfully.
 
 ### Task 3: Implement the typed IPC ping vertical slice
 
+Task 3 owns the Preload entry point and the narrow Renderer-to-Main IPC path. It builds on the secure Main/Renderer shell from Task 2 without expanding the exposed API.
+
 **Files:**
 - Create: `packages/contracts/src/ipc.ts`
 - Modify: `packages/contracts/src/index.ts`
+- Modify: `packages/contracts/package.json`
 - Create: `packages/contracts/src/ipc.test.ts`
-- Create: `apps/desktop/src/main/ipc/register-handlers.ts`
+- Modify: `apps/desktop/electron.vite.config.ts` (add the Preload entry)
+- Modify: `apps/desktop/tsconfig.node.json` (include Preload sources if needed)
+- Create: `apps/desktop/src/preload/index.ts`
 - Modify: `apps/desktop/src/main/index.ts`
-- Modify: `apps/desktop/src/preload/index.ts`
+- Create: `apps/desktop/src/main/ipc/register-handlers.ts`
 - Modify: `apps/desktop/src/renderer/src/env.d.ts`
 - Create: `apps/desktop/src/main/ipc/register-handlers.test.ts`
 - Create: `apps/desktop/src/preload/index.test.ts`
+- Update: `package-lock.json` for the contracts runtime dependency
 
 **Interfaces:**
 
@@ -189,59 +192,35 @@ Main:
 - Accept only the expected BrowserWindow webContents and main frame.
 - Validate the returned result against the shared contract; no request payload validation is needed.
 
-- [ ] **Step 1: Write contract tests**
+- [ ] **Step 1: Add the contracts dependency and write contract tests**
 
-Create `packages/contracts/src/ipc.test.ts` and test that the result schema accepts `{ ok: true, message: "pong" }` and rejects invalid results.
+Add Zod as a runtime dependency of `@mochi/contracts`. Test that the result schema accepts `{ ok: true, message: "pong" }` and rejects invalid results.
 
-- [ ] **Step 2: Run contract tests**
+- [ ] **Step 2: Implement and verify IPC schemas and types**
 
-Run: `npm test --workspace @mochi/contracts`
+Define the channel and Zod result schema in contracts, then run `npm test --workspace @mochi/contracts`.
 
-Expected: the contracts workspace `test` script invokes Vitest and discovers `src/ipc.test.ts`; tests fail until the schemas are implemented.
+- [ ] **Step 3: Write Main handler tests**
 
-- [ ] **Step 3: Implement IPC schemas and types**
+Cover authorized sender success, unauthorized webContents rejection, non-main-frame rejection, and invalid result rejection. The ping handler accepts no request arguments; do not add an invalid-payload test.
 
-Define the channel and Zod result schema in contracts.
+- [ ] **Step 4: Implement Main IPC registration**
 
-- [ ] **Step 4: Run contract tests**
+Register the handler and validate sender identity and frame before returning the result. Do not expose generic IPC registration or filesystem operations to Renderer.
 
-Expected: valid result passes and invalid result fails validation.
+- [ ] **Step 5: Configure and implement Preload**
 
-- [ ] **Step 5: Write Main handler tests**
+Add the Preload build entry to electron-vite. Expose only the explicit ping method through `contextBridge`; do not expose raw `ipcRenderer` or Node APIs.
 
-Cover:
-- Authorized sender returns the expected result.
-- Unauthorized webContents is rejected.
-- Non-main-frame sender is rejected.
-- Invalid result is rejected.
-- The ping handler accepts no request arguments; do not add an invalid-payload test.
+- [ ] **Step 6: Write and run Preload API tests**
 
-- [ ] **Step 6: Implement Main IPC registration**
+Verify the exposed API contains only the ping method, invokes only the expected channel with zero arguments, and does not expose raw `ipcRenderer`.
 
-Register the handler and validate sender identity and frame before returning the result.
+- [ ] **Step 7: Run Task 3 tests and type checks**
 
-Do not expose generic IPC registration or filesystem operations to Renderer.
+Run the contracts, Main handler, and Preload tests plus `npm run typecheck`.
 
-- [ ] **Step 7: Run Main handler tests**
-
-Expected: all authorization and result-validation cases pass.
-
-- [ ] **Step 8: Write Preload API tests**
-
-Verify that:
-- The exposed API contains only `app.ping`.
-- `ping()` accepts no arguments and invokes `ipcRenderer.invoke` with only the expected `app:ping` channel.
-- No raw ipcRenderer object is exposed.
-
-- [ ] **Step 9: Implement the narrow Preload API**
-
-Expose `window.mochi.app.ping()` through contextBridge.
-
-- [ ] **Step 10: Run Preload tests**
-
-Expected: only the intended API is exposed and invocation is forwarded correctly.
-
-- [ ] **Step 11: Commit**
+- [ ] **Step 8: Commit**
 
 `feat: add validated typed ping IPC`
 
