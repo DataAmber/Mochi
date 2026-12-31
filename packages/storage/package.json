@@ -1,8 +1,5 @@
 {
   "name": "@mochi/storage",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  }
+  "type": "module"
 }

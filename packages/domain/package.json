@@ -1,8 +1,5 @@
 {
   "name": "@mochi/domain",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  }
+  "type": "module"
 }
