@@ -4,21 +4,21 @@ Mochi — Project Plan
 
 1. Product Vision
 
-Mochi is a local-first Markdown change review workspace. It helps people manage review progress across topics, understand document changes, and discuss those changes through anchored comments.
+Mochi is a local-first workspace for human-in-the-loop collaboration, organized around Topics and centered on reviewing document and file changes.
 
-The product priorities are:
+Mochi has two equally important core product pillars:
 
-1. See what changed.
-2. Discuss changes in context.
-3. Manage review progress across topics.
+1. **Topic Management:** Organize independent work Topics and manage their review progress through a centralized review board.
+2. **Document and File Change Review:** Help users understand changes, discuss specific content in context, and provide actionable feedback.
 
-People and external tools are equal participants in the same review record. Mochi does not manage external agents, CLIs, or their sessions.
+Human-in-the-loop collaboration connects these pillars through an iterative review and feedback process in which humans and external tools can participate. People and external tools are equal participants in the same review record; authorship records provenance, not an authentication boundary. Mochi does not manage external agents, CLIs, or their sessions.
 
 2. Product Scope
 
 Initial Product Scope
 
-- Topic-based review organization and a review board.
+- Topic-based organization and Topic review progress through a centralized review board.
+- Document and file change review as the central workflow.
 - Markdown rendering and structured Markdown diff.
 - Review views: rendered document, changes, and side-by-side comparison.
 - Selection-based comments anchored to Markdown source.
@@ -26,6 +26,8 @@ Initial Product Scope
 - Optional Git commit as a review baseline when the workspace is a Git repository.
 - A small CLI interface for listing comments and adding replies.
 - Copyable handoff context for external tools.
+
+Markdown is the first supported content format, and the initial implementation focuses on Markdown review. Support for Python, JavaScript, or other text-based formats may be considered as a future extension if real usage demonstrates a need; this is not a commitment to scope or delivery timing.
 
 Explicitly Out of Scope for the Initial Release
 
@@ -36,7 +38,7 @@ Explicitly Out of Scope for the Initial Release
 - Native installers; development and use start from the Git repository with npm.
 - Code-file diff, Git worktree management, persistent multi-pane review, and MCP integration.
 
-These may be reconsidered as later extensions only when real usage demonstrates a need.
+Code-file diff is outside the initial release, but is not permanently outside the product direction. Any additional text-based formats or code-file review may be considered later only when real usage demonstrates a need.
 
 3. Product Principles
 
@@ -53,7 +55,7 @@ These may be reconsidered as later extensions only when real usage demonstrates 
 The initial domain consists of four core concepts:
 
 - Topic: a unit of work and review progress.
-- Document: Markdown content belonging to a topic.
+- Document: content belonging to a topic; Markdown is the first supported format.
 - Comment thread: an anchored comment and its replies.
 - Event: an append-only record describing a domain change.
 
@@ -63,6 +65,7 @@ Avoid adding fields such as assignee, priority, or due date until actual workflo
 
 5. Review Model
 
+- Markdown is the first supported format for the review workflow.
 - For non-Git workspaces, the default baseline is the snapshot captured when the user marks a review as complete. The next review compares the current document with that snapshot.
 - In Git workspaces, users may optionally choose a commit as the baseline.
 - Markdown diff should align structural blocks such as paragraphs and code blocks, then show word-level changes within changed blocks.
@@ -175,6 +178,8 @@ Exit Criteria: state can be reconstructed from persisted data; concurrent/interr
 
 M2 — Markdown Review
 
+The first implementation of the broader document and file change review workflow, focused on Markdown.
+
 - Render Markdown safely.
 - Implement snapshot-based baselines without requiring Git.
 - Add optional Git commit baselines.
@@ -195,7 +200,7 @@ Exit Criteria: comments remain attached when matching is reliable and never sile
 
 M4 — Topic Review Board
 
-- List topics and their review state.
+- Deliver the core Topic Management capability by listing topics and their review state.
 - Derive status from domain events and review baselines.
 - Navigate from the board directly to pending changes.
 
@@ -227,6 +232,8 @@ Later, Only When Justified
 - AI may implement changes, but each change must remain small enough for a human to inspect and verify.
 
 12. First Usable Release
+
+The initial release is focused on Topic-based review management and a working Markdown review workflow.
 
 The first usable release is reached when a user can:
 
