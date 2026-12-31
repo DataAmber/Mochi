@@ -42,3 +42,11 @@ Choose the simplest solution that correctly satisfies the requirements. Apply th
 
 - Prefer readable, understandable code over clever tricks or unnecessary optimization.
 - Never silently swallow errors or permit silent data loss. Handle failures explicitly and preserve data integrity.
+
+## Spec and Branch Lifecycle
+
+- Develop each independent Feature Spec on its own feature branch, created from the latest `main`.
+- Keep each feature branch scoped to one independent Spec; do not accumulate unrelated Specs on the same branch.
+- After implementation, tests, and code review are complete, proactively open a pull request.
+- Merge the completed branch into `main` after pull request review and successful verification.
+- Start the next independent Spec only after the previous branch has merged into `main`, and create its branch from the latest `main`.
