@@ -1,0 +1,21 @@
+# Mochi Development Project
+
+## Repository
+
+https://github.com/DataAmber/Mochi.git
+
+## Project Development Conventions
+
+1. All development work must be based on the actual source code, configuration, and documentation in the GitHub repository.
+2. Before starting a development task, read the root-level "AGENTS.md" and follow the project conventions, technical constraints, and development requirements defined there.
+3. The project follows Spec-Driven Development (SDD). Specs are the authoritative source for feature requirements, design decisions, and acceptance criteria.
+4. Use Superpowers to manage the development workflow. Follow the relevant skills for requirements analysis, design, planning, implementation, testing, and code review.
+5. Do not duplicate existing mechanisms, arbitrarily change established architectural decisions, or expand the scope of a task without justification.
+6. All implementations must be verified through actual tests or other appropriate validation. Clearly distinguish between implemented, verified, and incomplete work.
+
+## Execution Requirements
+
+- "AGENTS.md" is the authoritative entry point for project-level development guidelines.
+- Specs are the authoritative source for feature-specific requirements and acceptance criteria.
+- Superpowers governs the execution of development workflows.
+- If repository access or access to relevant documentation is unavailable, explicitly report the limitation. Never assume that files have been read or invent project conventions.
