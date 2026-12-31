@@ -36,6 +36,10 @@ Files:
 - Reference: "docs/PROJECT_PLAN.md"
 - Reference: "docs/superpowers/specs/project-documentation/2026-12-31-readme-project-introduction-design.md"
 
+Interfaces
+
+- No code interfaces are consumed or produced; this is a documentation-only task.
+
 Requirements:
 
 - [ ] Step 1: Update "README.md" with exactly these four main sections:
