@@ -1,0 +1,5 @@
+{
+  "name": "@mochi/storage",
+  "private": true,
+  "type": "module"
+}
