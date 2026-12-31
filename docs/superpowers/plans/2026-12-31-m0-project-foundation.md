@@ -24,10 +24,11 @@
 ## Review Focus
 
 - Unauthorized IPC sender: reject calls not originating from the expected application window and main frame.
-- Invalid IPC data: reject data that does not satisfy the runtime contract.
+- Invalid IPC result: reject results that do not satisfy the runtime contract.
+- Zero-argument ping: do not define or validate a request payload.
 - Preload API expansion: ensure generic IPC or Node capabilities are not exposed.
 - Development versus packaged loading: ensure security checks work in both modes.
-- Unexpected navigation and external windows: block them explicitly.
+- BrowserWindow security options, unexpected navigation, and external windows: test and block them explicitly.
 
 ---
 
@@ -57,6 +58,8 @@ Configure npm workspaces for `apps/*` and `packages/*`, root scripts for type ch
 - [ ] **Step 2: Define package manifests**
 
 Create private workspace packages with explicit names and TypeScript configuration.
+
+Configure `packages/contracts/package.json` with `"test": "vitest run"`. Use the root `devDependencies` installation of Vitest; `npm test --workspace @mochi/contracts` must invoke the workspace script and run the contracts test files.
 
 Do not add dummy business exports or placeholder implementations.
 
@@ -94,6 +97,7 @@ Expected: all declared workspaces are recognized without missing dependencies.
 - Create: `apps/desktop/src/renderer/src/main.tsx`
 - Create: `apps/desktop/src/renderer/src/App.tsx`
 - Create: `apps/desktop/src/renderer/src/env.d.ts`
+- Create: `apps/desktop/src/main/window-security.test.ts`
 
 **Interfaces:**
 - Main creates and manages the application BrowserWindow.
@@ -104,31 +108,50 @@ Expected: all declared workspaces are recognized without missing dependencies.
 
 Set up electron-vite with separate Main, Preload, and Renderer entry points.
 
-- [ ] **Step 2: Configure secure BrowserWindow defaults**
+- [ ] **Step 2: Write BrowserWindow security tests**
+
+Use Vitest and Electron mocks to verify:
+- BrowserWindow receives `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true`.
+- The Renderer is not given direct Node.js access, and the Preload surface remains limited to the intended API.
+- Unexpected navigation is prevented.
+- Unexpected external-window creation is denied.
+- The CSP does not allow remote resources by default.
+- The development CSP permits only the configured local electron-vite Renderer/HMR connections, while the packaged CSP is limited to local application resources.
+- Development loads the configured electron-vite URL and packaged mode loads the local application file.
+
+Do not introduce Playwright or browser-based E2E infrastructure.
+
+- [ ] **Step 3: Run BrowserWindow security tests**
+
+Run the focused `window-security.test.ts` test through Vitest.
+
+Expected: the tests exercise the security configuration, navigation restrictions, window-open restrictions, CSP, and development/packaged loading behavior using mocks.
+
+- [ ] **Step 4: Configure secure BrowserWindow defaults**
 
 Set `nodeIntegration: false`, `contextIsolation: true`, and `sandbox: true`.
 
-- [ ] **Step 3: Implement the minimal static Renderer**
+- [ ] **Step 5: Implement the minimal static Renderer**
 
 Display the Mochi application name and a short foundation label.
 
 Do not add product navigation or mock data.
 
-- [ ] **Step 4: Add navigation and window-open restrictions**
+- [ ] **Step 6: Add navigation and window-open restrictions**
 
 Block unexpected navigation and external-window creation.
 
-- [ ] **Step 5: Configure Content Security Policy**
+- [ ] **Step 7: Configure Content Security Policy and explicit loading**
 
-Use a restrictive policy compatible with development and packaged builds. Do not enable remote resources by default.
+Use a restrictive policy compatible with development and packaged builds. Do not enable remote resources by default. Load the configured electron-vite development URL in development and the local application file when packaged; allow only the local development Renderer/HMR connections needed by electron-vite.
 
-- [ ] **Step 6: Verify desktop build**
+- [ ] **Step 8: Verify desktop build**
 
 Run: `npm run build`
 
 Expected: Electron Main, Preload, and Renderer build successfully.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 9: Commit**
 
 `feat: add minimal secure desktop shell`
 
@@ -139,6 +162,7 @@ Expected: Electron Main, Preload, and Renderer build successfully.
 **Files:**
 - Create: `packages/contracts/src/ipc.ts`
 - Modify: `packages/contracts/src/index.ts`
+- Create: `packages/contracts/src/ipc.test.ts`
 - Create: `apps/desktop/src/main/ipc/register-handlers.ts`
 - Modify: `apps/desktop/src/main/index.ts`
 - Modify: `apps/desktop/src/preload/index.ts`
@@ -153,26 +177,27 @@ Contracts:
 - Channel: `app:ping`
 - Result schema: `{ ok: true, message: "pong" }`
 - Result type inferred from the Zod schema.
+- The operation accepts no arguments; do not define a request payload or request schema.
 
 Preload API:
 
-`window.mochi.app.ping(): Promise<AppPingResult>`
+`window.mochi.app.ping(): Promise<AppPingResult>` (zero arguments)
 
 Main:
 
 - Register the `app:ping` handler.
 - Accept only the expected BrowserWindow webContents and main frame.
-- Validate the returned result against the shared contract.
+- Validate the returned result against the shared contract; no request payload validation is needed.
 
 - [ ] **Step 1: Write contract tests**
 
-Test valid ping results and reject invalid results.
+Create `packages/contracts/src/ipc.test.ts` and test that the result schema accepts `{ ok: true, message: "pong" }` and rejects invalid results.
 
 - [ ] **Step 2: Run contract tests**
 
 Run: `npm test --workspace @mochi/contracts`
 
-Expected: tests fail until the schemas are implemented.
+Expected: the contracts workspace `test` script invokes Vitest and discovers `src/ipc.test.ts`; tests fail until the schemas are implemented.
 
 - [ ] **Step 3: Implement IPC schemas and types**
 
@@ -189,6 +214,7 @@ Cover:
 - Unauthorized webContents is rejected.
 - Non-main-frame sender is rejected.
 - Invalid result is rejected.
+- The ping handler accepts no request arguments; do not add an invalid-payload test.
 
 - [ ] **Step 6: Implement Main IPC registration**
 
@@ -204,7 +230,7 @@ Expected: all authorization and result-validation cases pass.
 
 Verify that:
 - The exposed API contains only `app.ping`.
-- Calling ping invokes the expected `app:ping` channel.
+- `ping()` accepts no arguments and invokes `ipcRenderer.invoke` with only the expected `app:ping` channel.
 - No raw ipcRenderer object is exposed.
 
 - [ ] **Step 9: Implement the narrow Preload API**
