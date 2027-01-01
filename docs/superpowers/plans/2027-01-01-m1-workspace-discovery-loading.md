@@ -1,6 +1,6 @@
 # Workspace Discovery and Loading Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a read-only `loadWorkspace(workspacePath)` API to `@mochi/storage` that discovers and validates Topics and their Markdown Documents.
 
@@ -99,6 +99,23 @@
 - [ ] Review the complete branch diff against every Spec acceptance criterion and confirm no out-of-scope behavior or dependency was added.
 - [ ] Record exact CI/local verification evidence and any limitations.
 - [ ] Open a pull request targeting `main`.
+
+## Execution rulings
+
+- Duplicate Document IDs are not independently constructible in the chosen one-file-per-ID layout: the metadata filename must equal the record ID, and a directory cannot contain two entries with the same filename. Keep the filename/ID validation as the enforceable identity invariant; duplicate-path and duplicate-resolved-target checks cover the remaining ambiguity.
+
+## Verification record
+
+- GitHub Actions CI ran `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on this branch. The final branch CI result is recorded in the PR checks.
+- The complete test suite includes 14 desktop tests, 109 contract tests, and 20 storage tests (143 total).
+- CI reported zero npm audit vulnerabilities.
+- Local execution was unavailable in this session; verification was performed on GitHub Actions.
+
+## Final review
+
+- Final review: self-review (no subagent tool is available in this session).
+- Reviewed the full implementation against the Spec, plan, storage package boundary, and path-security requirements.
+- No Critical or Important findings remain. The implementation is read-only and does not add IPC, UI, Event persistence, or Snapshot persistence.
 
 ## Self-review
 
