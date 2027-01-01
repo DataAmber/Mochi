@@ -1,4 +1,4 @@
-import { externalizeDepsPlugin, defineConfig } from 'electron-vite';
+import { defineConfig } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 
 const developmentContentSecurityPolicy = [
@@ -63,10 +63,15 @@ export const rendererServerConfig = {
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    build: {
+      externalizeDeps: {
+        exclude: ['@mochi/contracts'],
+      },
+    },
   },
   preload: {
     build: {
+      externalizeDeps: false,
       rollupOptions: {
         output: {
           format: 'cjs',
