@@ -111,6 +111,13 @@ export async function getTopicStorageContext(topicDirectoryPath: string): Promis
   const descriptorRoot = assertDescriptorRelativeSupport(topicDirectoryPath);
   const topicDirectory = await resolveRealDirectory(topicDirectoryPath, 'Topic directory');
   const initialTopicStats = await lstat(topicDirectory);
+  if (
+    initialTopicStats.isSymbolicLink()
+    || !initialTopicStats.isDirectory()
+    || await realpath(topicDirectoryPath) !== topicDirectory
+  ) {
+    throw new StorageError('Topic directory changed during validation', topicDirectory);
+  }
   const topicHandle = await openDirectoryHandle(topicDirectory, 'Topic directory');
   let metadataHandle: FileHandle | undefined;
   let metadataFileHandle: FileHandle | undefined;
