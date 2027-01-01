@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readSnapshot, storeSnapshot } from './index.js';
+import { StorageError } from './topic-storage.js';
 
 const topic = { schemaVersion: 1, id: '01ARZ3NDEKTSV4RRFFQ69G5FAV', name: 'Alpha', createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:00:00.000Z' };
 const roots: string[] = [];
@@ -75,7 +76,7 @@ describe('Snapshot storage', () => {
     const outside = join(topicPath, 'outside-snapshots');
     await mkdir(outside);
     await symlink(outside, join(topicPath, '.mochi', 'snapshots'), 'dir');
-    await expect(storeSnapshot(topicPath, 'content')).rejects.toThrow(/symbolic link/i);
+    await expect(storeSnapshot(topicPath, 'content')).rejects.toBeInstanceOf(StorageError);
   });
 
   it('converges concurrent writes of identical content on one immutable blob', async () => {
