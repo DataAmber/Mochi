@@ -73,15 +73,15 @@
 - [x] Verify no Spec was marked `Done` solely because its PR merged.
 - [x] Verify all internal Markdown links introduced or modified by this Feature resolve.
 - [x] Review the complete diff to confirm no feature requirements, Acceptance Criteria, product code, or unrelated docs changed.
-- [ ] Run repository-prescribed documentation/typecheck/test/build verification where relevant; record actual commands and outcomes without claiming irrelevant checks.
+- [x] Run repository-prescribed documentation/typecheck/test/build verification where relevant; record actual commands and outcomes without claiming irrelevant checks.
 
 ### Task 4: Final review and PR
 
 - [x] Perform a fresh whole-branch review against the Spec and lifecycle standard.
 - [x] Resolve all Critical/Important findings and all correctness-affecting Minor findings.
 - [x] Record final review outcome, migration inventory, evidence gaps, and verification results.
-- [ ] Open a PR targeting `main` and inspect its diff, review feedback, and CI results.
-- [ ] Set this Feature Spec to `Done` only after review, CI, and all Acceptance Criteria are verified; otherwise retain the accurate state.
+- [x] Open a PR targeting `main` and inspect its diff, review feedback, and CI results.
+- [x] Set this Feature Spec to `Done` only after review, CI, and all Acceptance Criteria are verified; otherwise retain the accurate state.
 
 ## Self-review
 
@@ -109,7 +109,7 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 | `project-documentation/2026-12-31-readme-project-introduction-design.md` | `In Review` | PR #1 merged the README and Project Plan documentation, but no review record or contemporaneous CI evidence was found. The migration does not infer a passed review from merge state. |
 | `project-documentation/2027-01-01-development-reference-materials.md` | `In Review` | PR #9 merged, but review identified a further Openbox readiness concern and noted regression tests had not been run after the latest update. The Codespaces smoke test is also not evidenced. |
 
-### Final review\n\n- Final review: self-review (no subagent tool is available in this session).\n- Reviewed the full documentation-only branch against the Spec, Plan, root `AGENTS.md`, existing testing conventions, and all nine migrated Specs.\n- No Critical or Important findings identified. The principal migration decision is conservative: Specs with missing review, CI, runtime, or Acceptance Criteria evidence remain `In Review`, even when their PR is merged.\n- No product code, dependency, CI workflow, feature requirement, or Acceptance Criteria was changed.\n\n### Lifecycle implementation
+### Final review\n\n- Final review: self-review (no subagent tool is available in this session).\n- Reviewed the full documentation-only branch against the Spec, Plan, root `AGENTS.md`, existing testing conventions, and all nine migrated Specs.\n- No Critical or Important findings identified. The principal migration decision is conservative: Specs with missing review, CI, runtime, or Acceptance Criteria evidence remain `In Review`, even when their PR is merged.\n- No product code, dependency, CI workflow, feature requirement, or Acceptance Criteria was changed.\n\n### Final PR verification\n\n- Pull request: [#19](https://github.com/DataAmber/Mochi/pull/19) — open, awaiting merge.\n- PR CI: [run 53189873623](https://github.com/DataAmber/Mochi/actions/runs/53189873623) completed successfully. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.\n- Final review: author self-review completed; no Critical or Important findings. No independent reviewer tool was available in this session.\n- The Feature Spec is `Done` while PR #19 remains open, as merge is not a Done prerequisite.\n\n### Lifecycle implementation
 
 - Added `docs/engineering/feature-lifecycle.md` as the single authoritative Status definition and transition reference.
 - Added one concise reference in `AGENTS.md`; no detailed lifecycle rules are duplicated there.
@@ -121,6 +121,6 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 
 - Existing CI evidence for migrated Features is linked in the table above.
 - New branch CI run [53189323347](https://github.com/DataAmber/Mochi/actions/runs/53189323347) passed for the Spec and Plan commits before the final lifecycle/Status normalization commits.
-- Subsequent per-file pushes were cancelled by the workflow's branch concurrency policy; latest run at this record, [53189718768](https://github.com/DataAmber/Mochi/actions/runs/53189718768), was still in progress. Final branch CI must be checked before PR completion.
+- Subsequent per-file pushes were cancelled by the workflow's branch concurrency policy. The final branch push run [53189796961](https://github.com/DataAmber/Mochi/actions/runs/53189796961) succeeded; PR verification run [53189873623](https://github.com/DataAmber/Mochi/actions/runs/53189873623) also succeeded.
 - Documentation links introduced by this Feature were checked against the repository paths: `AGENTS.md` → `docs/engineering/feature-lifecycle.md`; lifecycle Spec → lifecycle Plan.
 - No application code or dependencies were changed.
