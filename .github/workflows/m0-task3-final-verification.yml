@@ -1,0 +1,119 @@
+name: Temporary M0 Task 3 Final Verification
+
+on:
+  push:
+    branches:
+      - feat/m0-task-3-typed-ipc-ping
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Clean install
+        run: npm ci --no-audit --no-fund
+      - name: Run all workspace tests
+        run: npm test
+      - name: TypeScript checks
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Verify built Preload and Main entry files
+        run: |
+          test -f apps/desktop/out/preload/index.cjs
+          test -f apps/desktop/out/main/index.js
+          echo "Preload and Main build outputs exist."
+      - name: Invoke window.mochi.app.ping in a real Electron renderer
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v xvfb-run
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+          xvfb-run -a ./node_modules/.bin/electron --remote-debugging-port=9222 apps/desktop > /tmp/mochi-electron.log 2>&1 &
+          electron_pid=$!
+          cleanup() {
+            kill "$electron_pid" 2>/dev/null || true
+            wait "$electron_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          node --input-type=module <<'NODE'
+          const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const deadline = Date.now() + 30000;
+          let page;
+
+          while (Date.now() < deadline) {
+            try {
+              const response = await fetch('http://127.0.0.1:9222/json/list');
+              if (response.ok) {
+                const targets = await response.json();
+                page = targets.find((target) =>
+                  target.type === 'page' &&
+                  target.url.startsWith('file://') &&
+                  target.webSocketDebuggerUrl
+                );
+                if (page) break;
+              }
+            } catch {}
+            await sleep(250);
+          }
+
+          if (!page) {
+            throw new Error('Electron renderer did not become available through the debugging endpoint');
+          }
+
+          const socket = new WebSocket(page.webSocketDebuggerUrl);
+          await new Promise((resolve, reject) => {
+            socket.addEventListener('open', resolve, { once: true });
+            socket.addEventListener('error', reject, { once: true });
+          });
+
+          const response = await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Timed out waiting for ping IPC result')), 15000);
+            socket.addEventListener('message', (event) => {
+              const message = JSON.parse(event.data);
+              if (message.id !== 1) return;
+              clearTimeout(timeout);
+              if (message.error) reject(new Error(JSON.stringify(message.error)));
+              else resolve(message.result);
+            });
+            socket.send(JSON.stringify({
+              id: 1,
+              method: 'Runtime.evaluate',
+              params: {
+                expression: `(async () => {
+                  const deadline = Date.now() + 10000;
+                  while (!window.mochi?.app?.ping && Date.now() < deadline) {
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                  }
+                  if (!window.mochi?.app?.ping) throw new Error('window.mochi.app.ping is not exposed');
+                  return await window.mochi.app.ping();
+                })()`,
+                awaitPromise: true,
+                returnByValue: true
+              }
+            }));
+          });
+
+          socket.close();
+          if (response.exceptionDetails) {
+            throw new Error(response.exceptionDetails.text ?? JSON.stringify(response.exceptionDetails));
+          }
+
+          const value = response.result?.value;
+          if (JSON.stringify(value) !== JSON.stringify({ ok: true, message: 'pong' })) {
+            throw new Error(`Unexpected ping result: ${JSON.stringify(value)}`);
+          }
+
+          console.log('Real Electron Renderer IPC ping returned:', JSON.stringify(value));
+          NODE
+      - name: Show Electron startup log
+        if: failure()
+        run: cat /tmp/mochi-electron.log || true
