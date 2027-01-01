@@ -75,6 +75,27 @@ describe('Event persistence', () => {
     await expect(loadEvents(topicPath)).rejects.toThrow(/symbolic link/i);
   });
 
+  it('rejects a symbolic-link Events directory', async () => {
+    const topicPath = await createTopic();
+    const eventsPath = join(topicPath, '.mochi', 'events');
+    const outside = join(topicPath, 'outside-events');
+    await mkdir(outside);
+    await symlink(outside, eventsPath, 'dir');
+    await expect(loadEvents(topicPath)).rejects.toThrow(/symbolic link/i);
+  });
+
+  it('rejects persisted Events with invalid fields or another Topic identity', async () => {
+    const topicPath = await createTopic();
+    const eventsPath = join(topicPath, '.mochi', 'events');
+    await mkdir(eventsPath);
+    const id = '01ARZ3NDEKTSV4RRFFQ69G5FAE';
+    await writeFile(join(eventsPath, `${id}.json`), JSON.stringify({ ...event(id, '2027-01-01T10:00:00.000Z'), extra: true }));
+    await expect(loadEvents(topicPath)).rejects.toThrow(/invalid Event/i);
+    await rm(join(eventsPath, `${id}.json`));
+    await writeFile(join(eventsPath, `${id}.json`), JSON.stringify(event(id, '2027-01-01T10:00:00.000Z', '01ARZ3NDEKTSV4RRFFQ69G5FAW')));
+    await expect(loadEvents(topicPath)).rejects.toThrow(/topicId/i);
+  });
+
   it('rejects filename and Event ID mismatches and invalid records without partial results', async () => {
     const topicPath = await createTopic();
     const eventsPath = join(topicPath, '.mochi', 'events');
