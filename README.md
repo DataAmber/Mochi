@@ -1,5 +1,9 @@
 # Mochi
 
+<p align="center">
+  <img src="assets/branding/mochi-logo-direction-v1.jpg" alt="Mochi brand concept: two intertwined paths representing tacit understanding and collaboration" width="180" />
+</p>
+
 ## The Name: Mochi
 
 **Mochi** is inspired by the Chinese word **默契** (*mò qì*), meaning tacit understanding — the ability to understand and work together without needing too many words.
