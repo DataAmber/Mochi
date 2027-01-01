@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
-import { lstat, mkdir, open, link, realpath, unlink } from 'node:fs/promises';
+import { lstat, mkdir, open, link, realpath, stat, unlink } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import { TopicSchema, type Topic } from '@mochi/contracts';
 
@@ -267,7 +267,7 @@ export async function atomicCreateFile(directory: StorageDirectory, fileName: st
   let temporaryFileCreated = false;
   try {
     const openedDirectoryStats = await directory.handle.stat();
-    const currentDirectoryStats = await lstat(directory.descriptorPath);
+    const currentDirectoryStats = await stat(directory.descriptorPath);
     if (
       !openedDirectoryStats.isDirectory()
       || !currentDirectoryStats.isDirectory()
