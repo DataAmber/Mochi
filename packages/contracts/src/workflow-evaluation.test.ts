@@ -57,6 +57,28 @@ describe('WorkflowEvaluationSchema', () => {
     expect(WorkflowEvaluationSchema.safeParse(evaluation).success).toBe(true);
   });
 
+  it('accepts a terminal blocked Step', () => {
+    expect(
+      WorkflowEvaluationSchema.safeParse({
+        ...evaluation,
+        stepAssessments: [
+          { ...evaluation.stepAssessments[0], status: 'blocked' },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('accepts a completed one-Step Workflow evaluation', () => {
+    expect(
+      WorkflowEvaluationSchema.safeParse({
+        ...evaluation,
+        stepAssessments: [
+          { ...evaluation.stepAssessments[0], status: 'complete' },
+        ],
+      }).success,
+    ).toBe(true);
+  });
+
   it('accepts a fully completed Workflow', () => {
     expect(
       WorkflowEvaluationSchema.safeParse({
