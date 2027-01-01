@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm run dev --workspace @mochi/desktop -- --remote-debugging-port=9223 > /tmp/mochi-electron-dev.log 2>&1 &
+          xvfb-run -a npm run dev --workspace @mochi/desktop -- --remote-debugging-port=9223 > /tmp/mochi-electron-dev.log 2>&1 &
           dev_pid=$!
           cleanup() {
             kill "$dev_pid" 2>/dev/null || true
