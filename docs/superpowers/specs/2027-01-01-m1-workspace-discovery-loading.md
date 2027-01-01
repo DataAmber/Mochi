@@ -125,7 +125,7 @@ Errors must retain the failing path and original cause where available. Do not s
 ## Acceptance criteria
 
 - [x] A valid Workspace loads Topics and Documents using the existing contracts.
-- [x] The checked-in `demo/workspace/` contains representative Topics and is loadable through the public `loadWorkspace()` API.
+- [ ] The checked-in `demo/workspace/` contains representative Topics and is loadable through the public `loadWorkspace()` API.
 - [x] An empty Workspace loads successfully with zero Topics.
 - [x] Ordinary child directories without `.mochi` metadata are ignored.
 - [x] A Topic candidate with missing, malformed, unsupported-version, or extra-field Topic metadata fails explicitly.
