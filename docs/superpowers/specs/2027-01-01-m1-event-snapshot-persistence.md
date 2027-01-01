@@ -1,6 +1,6 @@
 # M1 Feature — Event Persistence and Snapshot Storage
 
-**Status:** In Progress
+**Status:** In Review
 
 ## Intent
 
@@ -92,17 +92,24 @@ Expose the following operations from @mochi/storage:
 
 ## Acceptance criteria
 
-- [ ] Public Event and Snapshot storage APIs are exported from @mochi/storage with the exact signatures above.
-- [ ] A valid Event is persisted as one JSON file under the correct Topic and can be loaded again.
-- [ ] Invalid Events and Events belonging to another Topic are rejected before publication.
-- [ ] Duplicate Event IDs never overwrite an existing Event.
-- [ ] Event loading is deterministic by occurredAt, then Event ID.
-- [ ] A missing Event directory returns an empty list; malformed, invalid, mismatched, or symlinked JSON records reject the entire load.
-- [ ] Snapshot storage hashes exact UTF-8 bytes and returns a lowercase SHA-256 hash.
-- [ ] Identical Snapshot content is idempotent; existing different/corrupt content is never overwritten.
-- [ ] Snapshot reads validate hash syntax and verify content integrity.
-- [ ] Writes use same-directory temporary files and atomic create-only publication; temp files are cleaned on normal completion/failure.
-- [ ] Topic metadata and storage paths are checked for symlinks and canonical containment.
-- [ ] Tests cover successful round trips, ordering, corruption, conflicts, path escapes, and concurrent create attempts.
-- [ ] Focused storage tests, repository typecheck, full tests, and desktop build pass.
-- [ ] No Event replay, Markdown transformation, garbage collection, IPC, UI, CLI, or Workflow Runtime is introduced.
+- [x] Public Event and Snapshot storage APIs are exported from @mochi/storage with the exact signatures above.
+- [x] A valid Event is persisted as one JSON file under the correct Topic and can be loaded again.
+- [x] Invalid Events and Events belonging to another Topic are rejected before publication.
+- [x] Duplicate Event IDs never overwrite an existing Event.
+- [x] Event loading is deterministic by occurredAt, then Event ID.
+- [x] A missing Event directory returns an empty list; malformed, invalid, mismatched, or symlinked JSON records reject the entire load.
+- [x] Snapshot storage hashes exact UTF-8 bytes and returns a lowercase SHA-256 hash.
+- [x] Identical Snapshot content is idempotent; existing different/corrupt content is never overwritten.
+- [x] Snapshot reads validate hash syntax and verify content integrity.
+- [x] Writes use same-directory temporary files and atomic create-only publication; temp files are cleaned on normal completion/failure.
+- [x] Topic metadata and storage paths are checked for symlinks and canonical containment.
+- [x] Tests cover successful round trips, ordering, corruption, conflicts, path escapes, and concurrent create attempts.
+- [x] Focused storage tests, repository typecheck, full tests, and desktop build pass.
+- [x] No Event replay, Markdown transformation, garbage collection, IPC, UI, CLI, or Workflow Runtime is introduced.
+
+## Verification Record
+
+- Pull request: https://github.com/DataAmber/Mochi/pull/20
+- GitHub Actions verification: https://github.com/DataAmber/Mochi/actions/runs/53194483956 (typecheck, tests, and desktop build passed on implementation commit 9a375b16a0fc124a37b86a57ae61c5ee936c403e).
+- A documented self-review was completed; no unresolved Critical or Important findings remain.
+- Assertion-level TDD RED runs were not observed for every task because intermediate Actions runs were cancelled by newer commits. This limitation is recorded in the Implementation Plan and PR.
