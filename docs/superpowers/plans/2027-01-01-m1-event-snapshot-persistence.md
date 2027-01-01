@@ -115,8 +115,16 @@
 - [x] Read from the opened file handle, not by resolving the pathname a second time.
 - [x] Revalidate the parent directory identity and canonical path around the child open.
 - [x] Add a concurrent replacement/symlink regression test.
-- [ ] Run focused storage tests, repository typecheck, full tests, and desktop build on the fix branch.
-- [ ] Complete review of the revised diff and update this record with the resulting CI run.
+- [x] Run focused storage tests, repository typecheck, full tests, and desktop build on the updated PR head via GitHub Actions.
+- [x] Review the revised diff against the P2 finding; the read now uses a no-follow file handle and reads from that handle, with parent directory descriptor anchoring on Linux/macOS and parent identity revalidation around the read on other platforms.
+- [x] Record updated-head CI run 53196346398: dependency installation, typecheck, tests, and desktop build all passed.
+
+## Post-review verification record
+
+- Updated PR head: `2e64b3d482b001aaefe82671f436cffca2d4aadd`.
+- GitHub Actions: https://github.com/DataAmber/Mochi/actions/runs/53196346398 — all four verification stages passed.
+- The first hardening run failed typecheck because the existing metadata `readFile` import was inadvertently removed; it was restored before the successful run.
+- Local command execution remains unavailable; verification is based on GitHub Actions.
 
 ## Final review
 
