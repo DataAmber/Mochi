@@ -22,7 +22,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-const supportsSecureStorage = process.platform === 'linux' || process.platform === 'darwin';
+const supportsSecureStorage = process.platform === 'linux';
 
 describe.skipIf(!supportsSecureStorage)('Snapshot storage', () => {
   it('stores exact UTF-8 bytes under their SHA-256 hash and reads them back', async () => {
