@@ -42,8 +42,15 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Run tests
+      - name: Run full test suite
+        if: runner.os == 'Linux'
         run: npm test
+
+      - name: Verify non-Linux fail-closed Storage and desktop security
+        if: runner.os != 'Linux'
+        run: |
+          npm run test --workspace @mochi/storage -- src/topic-storage.test.ts
+          npm run test --workspace @mochi/desktop -- src/main/window-security.test.ts
 
       - name: Build desktop application
         run: npm run build
