@@ -121,4 +121,170 @@ describe('loadWorkspace', () => {
       'content' in (result.topics[1]?.documents[0]?.document ?? {}),
     ).toBe(false);
   });
+
+  it('rejects a Topic candidate with missing Topic metadata', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const path = join(root, 'broken', '.mochi');
+    await mkdir(path, { recursive: true });
+    await expect(loadWorkspace(root)).rejects.toMatchObject({
+      name: 'WorkspaceLoadError',
+      path: join(path, 'topic.json'),
+    });
+  });
+
+  it('rejects malformed Topic JSON with its source path', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const path = join(root, 'broken', '.mochi');
+    await mkdir(path, { recursive: true });
+    await writeFile(join(path, 'topic.json'), '{');
+    await expect(loadWorkspace(root)).rejects.toMatchObject({
+      name: 'WorkspaceLoadError',
+      path: join(path, 'topic.json'),
+    });
+  });
+
+  it('rejects unsupported Topic versions and unknown fields', async () => {
+    for (const invalid of [{ ...topicA, schemaVersion: 2 }, { ...topicA, extra: true }]) {
+      const root = await createWorkspace();
+      temporaryDirectories.push(root);
+      const path = join(root, 'broken', '.mochi');
+      await mkdir(path, { recursive: true });
+      await writeFile(join(path, 'topic.json'), JSON.stringify(invalid));
+      await expect(loadWorkspace(root)).rejects.toThrow(/invalid Topic metadata/i);
+    }
+  });
+
+  it('rejects malformed Document JSON with its source path', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA);
+    const path = join(root, 'alpha', '.mochi', 'documents');
+    const id = '01ARZ3NDEKTSV4RRFFQ69G5FB0';
+    await writeFile(join(path, `${id}.json`), '{');
+    await expect(loadWorkspace(root)).rejects.toMatchObject({
+      name: 'WorkspaceLoadError',
+      path: join(path, `${id}.json`),
+    });
+  });
+
+  it('rejects a Document metadata filename that does not match its ID', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA);
+    const path = join(root, 'alpha', '.mochi', 'documents');
+    const document = {
+      schemaVersion: 1, id: '01ARZ3NDEKTSV4RRFFQ69G5FB1', topicId: topicA.id,
+      path: 'spec.md', format: 'markdown',
+      createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    await writeFile(join(root, 'alpha', 'spec.md'), '# Spec');
+    await writeFile(join(path, 'wrong-name.json'), JSON.stringify(document));
+    await expect(loadWorkspace(root)).rejects.toThrow(/filename.*document id/i);
+  });
+
+  it('rejects a Document that belongs to a different Topic', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA);
+    const path = join(root, 'alpha', '.mochi', 'documents');
+    const document = {
+      schemaVersion: 1, id: '01ARZ3NDEKTSV4RRFFQ69G5FB2', topicId: topicB.id,
+      path: 'spec.md', format: 'markdown',
+      createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    await writeFile(join(root, 'alpha', 'spec.md'), '# Spec');
+    await writeFile(join(path, `${document.id}.json`), JSON.stringify(document));
+    await expect(loadWorkspace(root)).rejects.toThrow(/does not belong to Topic/i);
+  });
+
+  it('rejects duplicate Topic IDs across directories', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA);
+    await writeTopic(root, 'beta', { ...topicA, name: 'Beta' });
+    await expect(loadWorkspace(root)).rejects.toThrow(/duplicate Topic id/i);
+  });
+
+  it('rejects duplicate Document paths within a Topic', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA, [{ id: '01ARZ3NDEKTSV4RRFFQ69G5FB3', path: 'same.md' }]);
+    const path = join(root, 'alpha', '.mochi', 'documents');
+    const duplicate = {
+      schemaVersion: 1, id: '01ARZ3NDEKTSV4RRFFQ69G5FB4', topicId: topicA.id,
+      path: 'same.md', format: 'markdown',
+      createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    await writeFile(join(path, `${duplicate.id}.json`), JSON.stringify(duplicate));
+    await expect(loadWorkspace(root)).rejects.toThrow(/duplicate Document path/i);
+  });
+
+  it('rejects missing Markdown files referenced by Document metadata', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA);
+    const path = join(root, 'alpha', '.mochi', 'documents');
+    const document = {
+      schemaVersion: 1, id: '01ARZ3NDEKTSV4RRFFQ69G5FB5', topicId: topicA.id,
+      path: 'missing.md', format: 'markdown',
+      createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    await writeFile(join(path, `${document.id}.json`), JSON.stringify(document));
+    await expect(loadWorkspace(root)).rejects.toMatchObject({
+      name: 'WorkspaceLoadError', path: join(root, 'alpha', 'missing.md'),
+    });
+  });
+
+  it('rejects the whole Workspace when one candidate Topic is invalid', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'valid', topicA);
+    await mkdir(join(root, 'invalid', '.mochi'), { recursive: true });
+    await expect(loadWorkspace(root)).rejects.toBeInstanceOf(Error);
+  });
+
+  it('rejects a Workspace path that resolves to a regular file', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const filePath = join(root, 'not-a-directory');
+    await writeFile(filePath, 'not a directory');
+    await expect(loadWorkspace(filePath)).rejects.toMatchObject({
+      name: 'WorkspaceLoadError', path: filePath,
+    });
+  });
+
+  it('rejects a symlinked .mochi directory', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const outside = await createWorkspace();
+    temporaryDirectories.push(outside);
+    await writeTopic(outside, 'outside-topic', topicA);
+    await mkdir(join(root, 'linked-topic'));
+    const { symlink } = await import('node:fs/promises');
+    await symlink(join(outside, 'outside-topic', '.mochi'), join(root, 'linked-topic', '.mochi'), 'dir');
+    await expect(loadWorkspace(root)).rejects.toThrow(/symbolic link/i);
+  });
+
+  it('rejects a Document symlink that resolves outside its Topic', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const outside = await createWorkspace();
+    temporaryDirectories.push(outside);
+    await writeTopic(root, 'alpha', topicA);
+    const id = '01ARZ3NDEKTSV4RRFFQ69G5FB6';
+    const path = join(root, 'alpha', '.mochi', 'documents');
+    const document = {
+      schemaVersion: 1, id, topicId: topicA.id, path: 'outside.md', format: 'markdown',
+      createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    const outsideFile = join(outside, 'outside.md');
+    await writeFile(outsideFile, '# outside');
+    const { symlink } = await import('node:fs/promises');
+    await symlink(outsideFile, join(root, 'alpha', 'outside.md'));
+    await writeFile(join(path, `${id}.json`), JSON.stringify(document));
+    await expect(loadWorkspace(root)).rejects.toThrow(/outside the Topic directory/i);
+  });
+
 });
