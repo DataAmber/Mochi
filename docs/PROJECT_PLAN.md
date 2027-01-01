@@ -13,6 +13,8 @@ Mochi has two equally important core product pillars:
 
 Human-in-the-loop collaboration connects these pillars through an iterative review and feedback process in which humans and external tools can participate. People and external tools are equal participants in the same review record; authorship records provenance, not an authentication boundary. Mochi does not manage external agents, CLIs, or their sessions.
 
+Longer-term product direction may also include **user-defined, AI-driven Workflows**: users define reusable processes and ordered Steps, while AI evaluates Topic documents against the user's completion criteria and derives progress. This is a separate capability from the initial Markdown review workflow; it does not make Mochi an external-agent or session manager.
+
 2. Product Scope
 
 Initial Product Scope
@@ -30,6 +32,8 @@ Initial Product Scope
 Markdown is the first supported content format, and the initial implementation focuses on Markdown review. Support for Python, JavaScript, or other text-based formats may be considered as a future extension if real usage demonstrates a need; this is not a commitment to scope or delivery timing.
 
 Explicitly Out of Scope for the Initial Release
+
+- User-defined AI-driven Workflow authoring and execution. This is a future, separately specified capability, not part of M0–M5 or the first usable release.
 
 - Agent or session management.
 - Automatically launching external CLIs or providing an embedded terminal.
@@ -214,6 +218,16 @@ M5 — CLI and External Handoff
 - Reuse the same contracts, domain, and storage packages.
 
 Exit Criteria: an external tool can read pending comments and add replies through the documented interface; inputs are validated and author metadata is treated as provenance, not authentication.
+
+Future Capability — User-defined AI-driven Workflows (separate feature; sequencing TBD)
+
+- Allow users to create and version reusable Workflow Definitions with their own ordered Steps, goals, and completion criteria; Mochi must not prescribe business workflows such as SDLC, Research, or Diagnosis.
+- Associate a Topic with a Workflow Run pinned to a specific Definition version.
+- Have AI evaluate the Topic's documents against the user-defined criteria, infer the current Step, and advance automatically when criteria are met.
+- Preserve each evaluation, its rationale, and the document Snapshot evidence used. A later evaluation may revise earlier conclusions when documents change; evaluation history remains append-only.
+- Keep the first Workflow capability linear and user-defined. Branches, loops, parallel Steps, and a general-purpose workflow engine are not implied.
+- Treat the Workflow contracts introduced by PR #17 as data-contract groundwork only. They do not deliver AI invocation, evaluation orchestration, runtime state derivation, persistence/replay, or UI.
+- Define the implementation sequence in separate feature specifications after the initial product roadmap is assessed; this capability does not replace or silently reorder M2–M5.
 
 Later, Only When Justified
 
