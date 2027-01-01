@@ -25,8 +25,25 @@ log() { printf 'start-gui: %s\n' "$*"; }
 [[ "$VNC_PORT" != "$WEB_PORT" ]] || fail "VNC and web ports must be different"
 [[ "$READY_TIMEOUT" =~ ^[1-9][0-9]*$ ]] || fail "MOCHI_GUI_READY_TIMEOUT must be a positive integer"
 
-mkdir -p "$STATE_DIR/logs"
-chmod 700 "$STATE_DIR" "$STATE_DIR/logs"
+command -v realpath >/dev/null 2>&1 || fail "missing 'realpath'"
+command -v stat >/dev/null 2>&1 || fail "missing 'stat'"
+[[ ! -L "$STATE_DIR" ]] || fail "MOCHI_GUI_STATE_DIR must not be a symbolic link"
+STATE_DIR="$(realpath -m -- "$STATE_DIR")"
+[[ "$STATE_DIR" != / && "$STATE_DIR" != /tmp && "$STATE_DIR" != /var/tmp && "$STATE_DIR" != "${HOME:-}" && "$STATE_DIR" != "${XDG_RUNTIME_DIR:-}" ]] || fail "MOCHI_GUI_STATE_DIR must be a dedicated private directory, not a shared/system directory"
+if [[ ! -e "$STATE_DIR" ]]; then
+  mkdir -p "$STATE_DIR"
+  chmod 700 "$STATE_DIR"
+fi
+[[ -d "$STATE_DIR" ]] || fail "MOCHI_GUI_STATE_DIR is not a directory: $STATE_DIR"
+[[ "$(stat -c '%u' "$STATE_DIR")" == "$UID" ]] || fail "MOCHI_GUI_STATE_DIR must be owned by the current user"
+[[ "$(stat -c '%a' "$STATE_DIR")" == 700 ]] || fail "existing MOCHI_GUI_STATE_DIR must have permissions 700"
+if [[ -L "$STATE_DIR/logs" ]]; then fail "the logs path must not be a symbolic link"; fi
+if [[ ! -e "$STATE_DIR/logs" ]]; then
+  mkdir "$STATE_DIR/logs"
+  chmod 700 "$STATE_DIR/logs"
+fi
+[[ -d "$STATE_DIR/logs" ]] || fail "the logs path is not a directory"
+[[ "$(stat -c '%u' "$STATE_DIR/logs")" == "$UID" && "$(stat -c '%a' "$STATE_DIR/logs")" == 700 ]] || fail "the logs directory must be owned by the current user with permissions 700"
 exec 9>"$STATE_DIR/lock"
 flock -n 9 || fail "another GUI start/stop operation is in progress for $STATE_DIR"
 
@@ -81,7 +98,7 @@ read_record() {
   IFS= read -r RECORD_PID < "$file" || return 1
   RECORD_IDENTITY="$(sed -n '2p' "$file")"
   [[ "$RECORD_PID" =~ ^[1-9][0-9]*$ ]] || return 1
-  [[ "$RECORD_IDENTITY" == mochi-codespaces-gui-*-$name ]] || return 1
+  [[ "$RECORD_IDENTITY" == mochi-codespaces-gui-*-$name ]]
 }
 
 terminate_record() {
