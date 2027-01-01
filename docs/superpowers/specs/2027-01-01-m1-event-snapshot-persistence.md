@@ -1,6 +1,6 @@
 # M1 Feature — Event Persistence and Snapshot Storage
 
-**Status:** Approved
+**Status:** In Progress
 
 ## Intent
 
