@@ -143,3 +143,21 @@
 - Local command execution was unavailable because this environment could not resolve github.com; verification was performed by the repository's GitHub Actions workflow.
 - Tests use real temporary filesystem directories; no filesystem behavior is mocked.
 - Final diff was reviewed against the Feature Spec, Plan, and existing Storage conventions.
+
+## Additional post-review security findings
+
+- [x] Bind `.mochi/topic.json` validation and reading to the same opened metadata-directory/file handles; use no-follow open and compare file type/device/inode before reading.
+- [x] Open the Events/Snapshots directories relative to the validated metadata-directory handle and retain both handles for the full operation.
+- [x] Bind temporary-file creation, hard-link publication, and cleanup to the retained storage-directory descriptor. Preserve create-only publication.
+- [x] Add a metadata replacement/symlink regression test.
+- [x] Add a storage-directory rename/replacement regression test proving writes remain attached to the validated directory object.
+- [x] Fail closed with `ERR_UNSUPPORTED_PLATFORM` when descriptor-relative filesystem access is unavailable (Windows included); no pathname-only fallback.
+- [ ] Verify typecheck, focused storage tests, full tests, and desktop build on the final updated PR head.
+- [ ] Independently review the final diff and obtain reviewer re-review.
+
+## Security remediation verification record
+
+- Implementation commits are on PR #20 branch `feat/m1-event-snapshot-persistence`.
+- Earlier CI run 53198435876 failed typecheck because the then-current test file still called the updated handle-based helper API with string paths. The test file was subsequently rewritten to use the retained directory handle.
+- CI for the updated head is pending. No claim is made that the remediation has passed verification.
+- Platform verification currently covers the repository's Ubuntu 24.04 CI environment only. macOS descriptor-path behavior and Windows fail-closed behavior have not yet been executed in CI.
