@@ -277,12 +277,12 @@ async function loadDocuments(
         error,
       );
     }
-    assertWithinDirectory(
-      topicDirectory,
-      canonicalFilePath,
-      'Document path',
-      unresolvedFilePath,
-    );
+    if (!isWithinDirectory(topicDirectory, canonicalFilePath)) {
+      throw createLoadError(
+        'Document resolves outside the Topic directory',
+        unresolvedFilePath,
+      );
+    }
 
     let documentStats;
     try {
