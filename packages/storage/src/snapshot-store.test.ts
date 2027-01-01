@@ -22,7 +22,9 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-describe('Snapshot storage', () => {
+const supportsSecureStorage = process.platform === 'linux' || process.platform === 'darwin';
+
+describe.skipIf(!supportsSecureStorage)('Snapshot storage', () => {
   it('stores exact UTF-8 bytes under their SHA-256 hash and reads them back', async () => {
     const topicPath = await createTopic();
     const content = '# Title\r\n你好 🌱\n';
