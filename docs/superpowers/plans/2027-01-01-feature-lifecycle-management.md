@@ -102,7 +102,7 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 | `2026-12-31-m0-electron-react-desktop-design.md` | `In Review` | PR #3 merged. Later M0 CI verified typecheck/tests/build, but the Spec explicitly requires a development startup/window smoke test and there is no recorded evidence for it. PR #3 has no substantive review record. |
 | `2026-12-31-m0-project-foundation-design.md` | `In Review` | M0 foundation work spans PRs #2, #3, #6, and #10. PR #10 has a review with no blocking findings and CI passed, but the umbrella Spec also requires a local startup smoke test; no evidence was found. |
 | `2027-01-01-m0-typed-ipc-ping.md` | `In Review` | PR #6 merged; the M0 CI workflow later verified typecheck/tests/build. The Spec separately requires development startup with Preload and direct `window.mochi.app.ping()` runtime invocation; no recorded evidence was found. |
-| `2027-01-01-m1-topic-document-contracts.md` | `Done` | PR #12 merged; independent review recorded no correctness/scope findings; all 7 Acceptance Criteria are checked; PR CI run [53117520363](https://github.com/DataAmber/Mochi/actions/runs/53117520363) succeeded. |
+| `2027-01-01-m1-topic-document-contracts.md` | `Done` | PR #12 merged; author self-review recorded no correctness/scope findings; all 7 Acceptance Criteria are checked; PR CI run [53117520363](https://github.com/DataAmber/Mochi/actions/runs/53117520363) succeeded. |
 | `2027-01-01-m1-event-snapshot-contracts.md` | `Done` | PR #16 merged; review recorded no correctness/scope findings; all 10 Acceptance Criteria are checked; PR CI run [53139306631](https://github.com/DataAmber/Mochi/actions/runs/53139306631) succeeded. |
 | `2027-01-01-m1-workspace-discovery-loading.md` | `Done` | PR #18 merged; all 16 Acceptance Criteria are checked; Plan records final self-review with no Critical/Important findings; PR CI run [53182124467](https://github.com/DataAmber/Mochi/actions/runs/53182124467) succeeded. |
 | `2027-01-01-user-defined-ai-driven-workflow-contracts.md` | `In Review` | PR #17 merged and CI run [53148283574](https://github.com/DataAmber/Mochi/actions/runs/53148283574) succeeded, but no PR review record was found and 10 of 11 Acceptance Criteria remain unchecked in the Spec. |
@@ -111,17 +111,25 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 
 ### Final review
 
-- Final review: self-review (no subagent tool is available in this session).
+- Final review: author self-review (no independent reviewer tool is available in this session).
 - Reviewed the full documentation-only branch against the Spec, Plan, root `AGENTS.md`, existing testing conventions, and all nine migrated Specs.
-- No Critical or Important findings identified. The principal migration decision is conservative: Specs with missing review, CI, runtime, or Acceptance Criteria evidence remain `In Review`, even when their PR is merged.
+- The initial PR review identified three documentation/evidence findings: a literal `\\n` in `AGENTS.md`, PR #12 review evidence incorrectly classified as independent rather than author self-review, and a CI run reference whose head SHA did not match the final PR head. All three are corrected in this remediation.
+- The PR #12 migration evidence now accurately identifies author self-review. The principal migration decision remains conservative: Specs with missing review, CI, runtime, or Acceptance Criteria evidence remain `In Review`, even when their PR is merged.
 - No product code, dependency, CI workflow, feature requirement, or Acceptance Criteria was changed.
 
 ### Final PR verification
 
 - Pull request: [#19](https://github.com/DataAmber/Mochi/pull/19) — open, awaiting merge.
-- Final PR-head CI: [run 53190013728](https://github.com/DataAmber/Mochi/actions/runs/53190013728) completed successfully. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
+- Final PR-head CI: [run 53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393) completed successfully. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
 - Final review: author self-review completed; no Critical or Important findings. No independent reviewer tool was available in this session.
 - The Feature Spec is `Done` while PR #19 remains open, as merge is not a Done prerequisite.
+
+### PR review feedback remediation
+
+- Corrected the lifecycle and testing references in `AGENTS.md` to use separate Markdown list items.
+- Corrected PR #12's review classification from independent review to author self-review; the lifecycle standard permits documented self-review.
+- Corrected both final PR-head CI references to run [53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393), whose Verify job passed dependency installation, typecheck, tests, and build for the delivered pre-remediation implementation commit.
+- Re-ran this remediation review against all changed files; no unresolved Critical or Important findings remain.
 
 ### Lifecycle implementation
 
@@ -135,6 +143,6 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 
 - Existing CI evidence for migrated Features is linked in the table above.
 - New branch CI run [53189323347](https://github.com/DataAmber/Mochi/actions/runs/53189323347) passed for the Spec and Plan commits before the final lifecycle/Status normalization commits.
-- Subsequent per-file pushes were cancelled by the workflow's branch concurrency policy. The final PR-head run [53190013728](https://github.com/DataAmber/Mochi/actions/runs/53190013728) completed successfully; all four required stages passed.
+- Subsequent per-file pushes were cancelled by the workflow's branch concurrency policy. The final PR-head run [53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393) completed successfully; all four required stages passed.
 - Documentation links introduced by this Feature were checked against the repository paths: `AGENTS.md` → `docs/engineering/feature-lifecycle.md`; lifecycle Spec → lifecycle Plan.
 - No application code or dependencies were changed.
