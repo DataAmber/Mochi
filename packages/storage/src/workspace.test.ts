@@ -352,6 +352,7 @@ describe('loadWorkspace', () => {
       updatedAt: '2027-01-01T10:00:00.000Z',
     };
     const { symlink } = await import('node:fs/promises');
+    await writeFile(join(topicPath, 'spec.md'), '# Spec');
     await symlink(join(topicPath, 'spec.md'), join(topicPath, 'alias.md'));
     await writeFile(join(documentsPath, `${id}.json`), JSON.stringify(document));
 
