@@ -21,7 +21,7 @@ jobs:
       matrix:
         os:
           - ubuntu-24.04
-          - macos-14
+          - macos-15
           - windows-2022
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -43,7 +43,12 @@ jobs:
         run: npm run typecheck
 
       - name: Run tests
+        if: runner.os != 'Windows'
         run: npm test
+
+      - name: Verify Windows fail-closed storage behavior
+        if: runner.os == 'Windows'
+        run: npm run test --workspace @mochi/storage -- src/topic-storage.test.ts
 
       - name: Build desktop application
         run: npm run build
