@@ -83,13 +83,19 @@ describe('Topic storage helpers', () => {
     let swapping = true;
     const swap = async (): Promise<void> => {
       while (swapping) {
+        let originalMoved = false;
         try {
           await rename(filePath, originalPath);
+          originalMoved = true;
           await symlink(outside, filePath);
-          await rm(filePath, { force: true });
+          await rm(filePath);
           await rename(originalPath, filePath);
+          originalMoved = false;
         } catch {
-          // A read or the previous swap may temporarily own the path.
+          if (originalMoved) {
+            await rm(filePath, { force: true });
+            await rename(originalPath, filePath);
+          }
         }
       }
     };
