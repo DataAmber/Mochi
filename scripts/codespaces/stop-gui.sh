@@ -19,7 +19,12 @@ if [[ ! -d "$STATE_DIR" ]]; then
 fi
 [[ "$(stat -c '%u' "$STATE_DIR")" == "$UID" && "$(stat -c '%a' "$STATE_DIR")" == 700 ]] || fail "MOCHI_GUI_STATE_DIR must be owned by the current user with permissions 700"
 
-exec 9>"$STATE_DIR/lock"
+[[ ! -L "$STATE_DIR/lock" ]] || fail "the lock path must not be a symbolic link"
+[[ ! -e "$STATE_DIR/lock" || -f "$STATE_DIR/lock" ]] || fail "the lock path must be a regular file"
+if [[ -e "$STATE_DIR/lock" ]]; then
+  [[ "$(stat -c '%u' "$STATE_DIR/lock")" == "$UID" && "$(stat -c '%h' "$STATE_DIR/lock")" == 1 ]] || fail "the lock file must be owned by the current user and have one hard link"
+fi
+exec 9>>"$STATE_DIR/lock"
 flock -n 9 || fail "another GUI start/stop operation is in progress for $STATE_DIR"
 
 pid_file() { printf '%s/%s.pid' "$STATE_DIR" "$1"; }
