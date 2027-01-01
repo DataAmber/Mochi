@@ -39,11 +39,11 @@
 - Produces: canonical Status vocabulary, transition rules, update triggers, and Done evidence requirements.
 - `AGENTS.md` points contributors to the lifecycle standard alongside testing conventions.
 
-- [ ] Add definitions for Draft, Approved, In Progress, In Review, Done, Blocked, and Superseded.
-- [ ] Specify transitions, Blocked resume behavior, terminal states, and that PR merge is not a Done prerequisite.
-- [ ] Specify that Plans track task progress and Verification Records while GitHub remains authoritative for PR/review/CI state.
-- [ ] Add one concise lifecycle-standard reference to `AGENTS.md`; remove no unrelated conventions.
-- [ ] Verify all relative links and confirm detailed lifecycle rules are not duplicated in `AGENTS.md`.
+- [x] Add definitions for Draft, Approved, In Progress, In Review, Done, Blocked, and Superseded.
+- [x] Specify transitions, Blocked resume behavior, terminal states, and that PR merge is not a Done prerequisite.
+- [x] Specify that Plans track task progress and Verification Records while GitHub remains authoritative for PR/review/CI state.
+- [x] Add one concise lifecycle-standard reference to `AGENTS.md`; remove no unrelated conventions.
+- [x] Verify all relative links and confirm detailed lifecycle rules are not duplicated in `AGENTS.md`.
 
 ### Task 2: Audit repository evidence and migrate all existing Specs
 
@@ -55,13 +55,13 @@
 - Consumes: Task 1 lifecycle standard; each Spec's linked Plan; matching GitHub PRs, reviews, commits, and CI runs.
 - Produces: exactly one canonical Status per Spec and a migration evidence table in the Governance Plan's Verification Record.
 
-- [ ] Enumerate the live Spec inventory recursively; do not rely on the baseline inventory count in the Spec.
-- [ ] For each Spec, read its full content and linked Plan, then identify the relevant PR(s).
-- [ ] Inspect review outcomes, CI runs, and Acceptance Criteria evidence for each relevant PR/Spec.
-- [ ] Assign one canonical Status based on the strongest state actually supported by evidence.
-- [ ] Add missing Status fields and replace legacy values; preserve all requirements and Acceptance Criteria.
-- [ ] Record each Spec's resulting Status, supporting PR/CI/review evidence, and any evidence gap in this Plan.
-- [ ] Confirm every Spec in the live inventory is accounted for exactly once.
+- [x] Enumerate the live Spec inventory recursively; do not rely on the baseline inventory count in the Spec.
+- [x] For each Spec, read its full content and linked Plan, then identify the relevant PR(s).
+- [x] Inspect review outcomes, CI runs, and Acceptance Criteria evidence for each relevant PR/Spec.
+- [x] Assign one canonical Status based on the strongest state actually supported by evidence.
+- [x] Add missing Status fields and replace legacy values; preserve all requirements and Acceptance Criteria.
+- [x] Record each Spec's resulting Status, supporting PR/CI/review evidence, and any evidence gap in this Plan.
+- [x] Confirm every Spec in the live inventory is accounted for exactly once.
 
 ### Task 3: Documentation and migration verification
 
@@ -93,4 +93,34 @@
 
 ## Verification Record
 
-(To be completed with actual migration inventory, evidence, commands, results, review outcome, PR, and any unresolved gaps.)
+### Spec Status migration
+
+Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical Status after this migration.
+
+| Spec | Status | Repository evidence and reason |
+|---|---|---|
+| `2026-12-31-m0-electron-react-desktop-design.md` | `In Review` | PR #3 merged. Later M0 CI verified typecheck/tests/build, but the Spec explicitly requires a development startup/window smoke test and there is no recorded evidence for it. PR #3 has no substantive review record. |
+| `2026-12-31-m0-project-foundation-design.md` | `In Review` | M0 foundation work spans PRs #2, #3, #6, and #10. PR #10 has a review with no blocking findings and CI passed, but the umbrella Spec also requires a local startup smoke test; no evidence was found. |
+| `2027-01-01-m0-typed-ipc-ping.md` | `In Review` | PR #6 merged; the M0 CI workflow later verified typecheck/tests/build. The Spec separately requires development startup with Preload and direct `window.mochi.app.ping()` runtime invocation; no recorded evidence was found. |
+| `2027-01-01-m1-topic-document-contracts.md` | `Done` | PR #12 merged; independent review recorded no correctness/scope findings; all 7 Acceptance Criteria are checked; PR CI run [53117520363](https://github.com/DataAmber/Mochi/actions/runs/53117520363) succeeded. |
+| `2027-01-01-m1-event-snapshot-contracts.md` | `Done` | PR #16 merged; review recorded no correctness/scope findings; all 10 Acceptance Criteria are checked; PR CI run [53139306631](https://github.com/DataAmber/Mochi/actions/runs/53139306631) succeeded. |
+| `2027-01-01-m1-workspace-discovery-loading.md` | `Done` | PR #18 merged; all 16 Acceptance Criteria are checked; Plan records final self-review with no Critical/Important findings; PR CI run [53182124467](https://github.com/DataAmber/Mochi/actions/runs/53182124467) succeeded. |
+| `2027-01-01-user-defined-ai-driven-workflow-contracts.md` | `In Review` | PR #17 merged and CI run [53148283574](https://github.com/DataAmber/Mochi/actions/runs/53148283574) succeeded, but no PR review record was found and 10 of 11 Acceptance Criteria remain unchecked in the Spec. |
+| `project-documentation/2026-12-31-readme-project-introduction-design.md` | `In Review` | PR #1 merged the README and Project Plan documentation, but no review record or contemporaneous CI evidence was found. The migration does not infer a passed review from merge state. |
+| `project-documentation/2027-01-01-development-reference-materials.md` | `In Review` | PR #9 merged, but review identified a further Openbox readiness concern and noted regression tests had not been run after the latest update. The Codespaces smoke test is also not evidenced. |
+
+### Lifecycle implementation
+
+- Added `docs/engineering/feature-lifecycle.md` as the single authoritative Status definition and transition reference.
+- Added one concise reference in `AGENTS.md`; no detailed lifecycle rules are duplicated there.
+- Normalized all nine pre-existing Specs, including the two nested under `project-documentation/`.
+- Added the canonical Status to the two Specs that previously had none.
+- Kept incomplete legacy Features in `In Review` where review, CI, or Acceptance Criteria evidence is missing. A merged PR is not treated as proof of `Done`.
+
+### Verification evidence
+
+- Existing CI evidence for migrated Features is linked in the table above.
+- New branch CI run [53189323347](https://github.com/DataAmber/Mochi/actions/runs/53189323347) passed for the Spec and Plan commits before the final lifecycle/Status normalization commits.
+- Subsequent per-file pushes were cancelled by the workflow's branch concurrency policy; latest run at this record, [53189718768](https://github.com/DataAmber/Mochi/actions/runs/53189718768), was still in progress. Final branch CI must be checked before PR completion.
+- Documentation links introduced by this Feature were checked against the repository paths: `AGENTS.md` → `docs/engineering/feature-lifecycle.md`; lifecycle Spec → lifecycle Plan.
+- No application code or dependencies were changed.
