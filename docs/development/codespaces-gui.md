@@ -131,6 +131,7 @@ The selected display and ports must be free. If a display socket, display lock, 
 - Keep Codespaces port `6080` **Private**. Never expose the noVNC endpoint publicly.
 - Do not forward port `5901`; it is intended only for loopback communication inside the Codespace.
 - x11vnc is configured with `-localhost`; websockify listens on `127.0.0.1`.
+- Xvfb uses `-nolisten tcp -ac`: it does not open a TCP X11 listener, but it allows local Unix-socket clients without an Xauthority cookie. Do not run untrusted processes in the same Codespace while this desktop is active.
 - The VNC server is configured without a VNC password because it is loopback-only and browser access is expected to pass through GitHub's authenticated Private port forwarding. This is not a safe configuration for a publicly reachable VNC service.
 - Do not share the forwarded URL with people who do not already have authorized Codespaces access.
 - Do not add passwords, access tokens, or other secrets to these scripts or to shell history.
