@@ -166,8 +166,18 @@
 ### Cross-platform verification adjustment
 
 - Added CI runners for Ubuntu 24.04, macOS 15, and Windows Server 2022.
-- Linux/macOS execute the full test suite, including descriptor-relative Storage race tests.
-- Windows executes the full repository test suite; platform-specific Storage behavior tests are skipped there, while a dedicated test asserts `getTopicStorageContext()` fails closed with `ERR_UNSUPPORTED_PLATFORM`. Typecheck and desktop build also run on Windows.
-- The first Windows matrix attempt exposed two existing desktop test assumptions that hard-coded POSIX paths. Updated those assertions to derive the renderer file URL and path using `pathToFileURL()` and `join()`, then restored full-suite execution on Windows.
-- Current matrix run: https://github.com/DataAmber/Mochi/actions/runs/53199607828 — pending on the final head at the time of this record.
+- Linux executes the full test suite, including descriptor-relative Storage race tests.
+- macOS and Windows execute focused fail-closed Storage tests plus the desktop window-security tests. Storage's functional suites are skipped on these platforms because Storage intentionally returns `ERR_UNSUPPORTED_PLATFORM`.
+- Typecheck and desktop build run on all three platforms.
+- The Windows matrix attempt exposed existing workspace-test path canonicalization assumptions unrelated to this Feature. The desktop window-security tests also had POSIX-only path expectations; those were corrected to derive the expected URL and path with `pathToFileURL()` and `join()`.
+- macOS verification showed that `/dev/fd/<fd>/<child>` fails with `ENOENT`; the implementation therefore no longer advertises macOS support and fails closed there, matching the security-first policy.
+- Current matrix run is recorded in the PR and remains pending for the latest head.
 - TDD deviation: remediation production changes were made before regression tests were executed. The regression tests are present and have been run in CI, but a deliberate RED run against the vulnerable implementation was not captured. Do not claim full TDD compliance for this remediation.
+
+
+### Final platform decision
+
+- [x] Linux is the only platform enabled for descriptor-relative Storage operations.
+- [x] macOS and Windows fail closed with `ERR_UNSUPPORTED_PLATFORM`; no pathname fallback is used.
+- [x] CI covers Linux full-suite verification and macOS/Windows fail-closed plus desktop security checks, with typecheck and build on all platforms.
+- [ ] Final three-platform CI run passes on the latest PR head.
