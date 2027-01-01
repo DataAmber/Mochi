@@ -60,7 +60,7 @@ describe('Topic storage helpers', () => {
     await mkdir(topicPath);
     await createTopic(outside);
     await symlink(join(outside, 'alpha', '.mochi'), join(topicPath, '.mochi'), 'dir');
-    await expect(getTopicStorageContext(topicPath)).rejects.toThrow(/symbolic link|no-follow|safely open/i);
+    await expect(getTopicStorageContext(topicPath)).rejects.toBeInstanceOf(StorageError);
   });
 
   it('never accepts metadata read through a concurrently substituted symlink', async () => {
