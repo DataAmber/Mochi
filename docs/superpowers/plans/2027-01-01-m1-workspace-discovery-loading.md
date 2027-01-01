@@ -100,6 +100,20 @@
 - [x] Record exact CI/local verification evidence and any limitations.
 - [x] Open a pull request targeting `main`.
 
+### Task 5: Add a representative, loadable Workspace demo
+
+**Files:**
+- Create: `demo/README.md`
+- Create: `demo/workspace/` with multiple Topic directories, Topic metadata, Document metadata, and Markdown content
+- Modify: `packages/storage/src/workspace.test.ts`
+- Modify: the Feature Spec to document the example
+
+- [x] Add realistic sample Topics covering both single-document and multi-document Topics.
+- [x] Add matching versioned metadata for every Topic and Markdown Document.
+- [x] Document how to load the sample Workspace through the public storage API.
+- [x] Add a test that loads the checked-in demo Workspace and asserts its Topics and Document counts.
+- [ ] Run repository typecheck, tests, and build; record the final CI result.
+
 ## Execution rulings
 
 - Duplicate Document IDs are not independently constructible in the chosen one-file-per-ID layout: the metadata filename must equal the record ID, and a directory cannot contain two entries with the same filename. Keep the filename/ID validation as the enforceable identity invariant; duplicate-path and duplicate-resolved-target checks cover the remaining ambiguity.
