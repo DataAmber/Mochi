@@ -12,13 +12,17 @@ The first experiment asks whether a Landlock-restricted worker can create files 
 4. The worker attempts one create through its retained Events directory FD and another through the Topic-root FD plus the now-symlinked relative path.
 5. The parent verifies that neither attempted file appeared outside the Topic, while the baseline write did succeed.
 
-The retained-directory-FD case determines whether Landlock checks the directory's current hierarchy when resolving a new child relative to an FD acquired before the move.
-
 ## Experiment 2: already-open regular-file FD
 
-The second experiment tests a different boundary. The worker creates and opens a named temporary file while the Events directory is still inside the Topic. The unsandboxed parent then moves the directory outside the Topic. Only after the move does the worker write through the already-open regular-file FD.
+The worker creates and opens a named temporary file while the Events directory is still inside the Topic. The parent then moves the directory outside the Topic. Only after the move does the worker write through the already-open regular-file FD.
 
-This models the interval between a named temporary-file `open(O_CREAT)` and the subsequent `writeFile()/write()/fsync()` in an atomic publication sequence. If that write is permitted, a Landlock-only helper must not use a named temporary file with a write-after-open phase under this threat model.
+This models the interval between a named temporary-file `open(O_CREAT)` and the subsequent write/fsync in an atomic publication sequence. If that write is permitted, a Landlock-only helper must not use a named temporary file with a write-after-open phase under this threat model.
+
+## Experiment 3: anonymous O_TMPFILE and linkat
+
+The worker creates two anonymous `O_TMPFILE` files in Events. It writes and publishes one with `linkat(AT_EMPTY_PATH)` before the move as a control. The second remains anonymous while the parent moves Events outside the Topic. After the move, the worker writes to the anonymous file and attempts to publish it through the retained directory FD.
+
+The test distinguishes safe anonymous content writes from the security-sensitive publication step. It passes only if the in-Topic control publication succeeds, writing to the anonymous file remains possible, and Landlock blocks publication after the directory is detached.
 
 ## Run
 
@@ -27,15 +31,18 @@ On Linux with Landlock enabled:
 ```sh
 gcc -std=c11 -O2 -Wall -Wextra -Werror -o /tmp/landlock-poc tools/landlock-poc/landlock-poc.c
 gcc -std=c11 -O2 -Wall -Wextra -Werror -o /tmp/open-fd-bypass tools/landlock-poc/open-fd-bypass.c
+gcc -std=c11 -O2 -Wall -Wextra -Werror -o /tmp/otmpfile-linkat tools/landlock-poc/otmpfile-linkat.c
 /tmp/landlock-poc
 /tmp/open-fd-bypass
+/tmp/otmpfile-linkat
 ```
 
-Both programs fail if Landlock is unavailable. Experiment 1 exits non-zero if either post-move create escapes. Experiment 2 exits zero only when it reproduces the expected open-file-FD behavior and confirms the file is visible outside the Topic. Its success is a confirmed limitation, not a security pass.
+All programs fail if Landlock is unavailable. Experiment 1 must block both post-move creates. Experiment 2 exits zero only when it reproduces the already-open file-FD behavior and confirms the file is visible outside the Topic; that is a confirmed limitation, not a security pass. Experiment 3 must prove the anonymous-file publication boundary.
 
 ## Interpretation
 
-- If Experiment 1 blocks both writes, Landlock prevents new path-based creation through the detached directory FD and the symlink path in this tested sequence.
-- If Experiment 2 allows the write through the pre-opened file FD, Landlock does not revoke access rights already granted to that file descriptor. A helper using named temporary files therefore remains vulnerable to a move between file open and file write.
-- A production design would need a different publication primitive (for example, investigate anonymous `O_TMPFILE` creation and safe linking) and further tests for link/rename operations, read descriptors, and races. No such design is accepted or implemented here.
-- This PoC does not change PR #20 or its implementation.
+- Experiment 1 tests new child creation through detached directory FDs and symlink paths.
+- Experiment 2 demonstrates that Landlock does not revoke write access already granted to an open regular-file FD. Named temporary files are therefore unsafe if an untrusted rename can occur between open and write.
+- Experiment 3 tests whether anonymous `O_TMPFILE` content can be written without a pathname and whether `linkat` publication is denied after directory detachment.
+- Even if all three experiments behave as expected, this is only evidence for these sequences. More tests are required for races around link publication, rename/reparent operations, reads through already-open file descriptors, and concurrent mutation.
+- No production helper or Storage implementation is accepted or introduced here. PR #20 remains unchanged.
