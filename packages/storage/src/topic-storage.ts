@@ -214,9 +214,19 @@ export async function readStorageFile(directoryPath: string, fileName: string): 
       throw new StorageError('Storage parent directory is not canonical', directoryPath);
     }
 
+    // Node does not expose openat(). On Linux and macOS, resolve the child
+    // through the already-open directory descriptor so a renamed/replaced
+    // parent pathname cannot redirect the child lookup.
+    const descriptorDirectoryPath = process.platform === 'linux'
+      ? join('/proc/self/fd', String(directoryHandle.fd))
+      : process.platform === 'darwin'
+        ? join('/dev/fd', String(directoryHandle.fd))
+        : directoryPath;
+    const openedFilePath = join(descriptorDirectoryPath, fileName);
+
     let initialFileStats;
     try {
-      initialFileStats = await lstat(filePath);
+      initialFileStats = await lstat(openedFilePath);
     } catch (error) {
       throw new StorageError('Unable to inspect storage file', filePath, error);
     }
@@ -230,7 +240,7 @@ export async function readStorageFile(directoryPath: string, fileName: string): 
     // O_NOFOLLOW makes the final path component non-following, while fstat
     // proves that the opened handle is the same regular file inspected above.
     const fileFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
-    fileHandle = await open(filePath, fileFlags);
+    fileHandle = await open(openedFilePath, fileFlags);
     const openedFileStats = await fileHandle.stat();
     if (
       !openedFileStats.isFile()
@@ -240,7 +250,7 @@ export async function readStorageFile(directoryPath: string, fileName: string): 
       throw new StorageError('Storage file changed during validation', filePath);
     }
 
-    const canonicalPath = await realpath(filePath);
+    const canonicalPath = await realpath(openedFilePath);
     assertWithinDirectory(canonicalDirectory, canonicalPath, 'Storage file', filePath);
 
     // Re-check the parent after opening the child so a replaced storage
