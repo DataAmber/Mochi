@@ -39,7 +39,7 @@
 
 **Produces:** `WorkflowDefinitionSchema`, inferred `WorkflowDefinition`, and inferred Step Definition type if useful.
 
-- [ ] Write tests for valid one-Step and multi-Step definitions.
+- [x] Write tests for valid one-Step and multi-Step definitions.
 - [ ] Write rejection tests for invalid/empty fields, empty Steps, invalid IDs/version, duplicate Step IDs, and unknown fields.
 - [ ] Run focused tests and record the expected failure before implementation.
 - [ ] Implement the minimal strict schema and public type.
@@ -98,3 +98,13 @@
 - No persistence, state reducer, AI runtime, or UI behavior is included.
 - The current Step is derivable: the first unassessed Step, or the single incomplete/blocked Step; all-complete means complete.
 - Definition immutability and monotonic version publication are application/storage responsibilities, not schema-only guarantees.
+
+
+## Verification record
+
+- GitHub Actions PR run: https://github.com/DataAmber/Mochi/actions/runs/53146435993
+- Result: `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all completed successfully.
+- Local command execution was unavailable in this session; verification was performed by the repository's GitHub Actions workflow.
+- Test files were committed before their corresponding schemas. An assertion-level RED run was not observed, so the RED phase is not claimed as verified.
+- Final self-review: all changed files and acceptance criteria were inspected against the Feature Spec. No out-of-scope runtime behavior or dependencies were introduced.
+- Independent subagent review was unavailable in this session; this is a documented self-review, not an external approval.
