@@ -1,5 +1,7 @@
 # Development Reference Materials — Design Spec
 
+**Status:** In Review
+
 ## 1. Intent
 
 Add two reusable development reference materials to the Mochi repository:
