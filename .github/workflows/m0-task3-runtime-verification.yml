@@ -30,6 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           command -v xvfb-run
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
           xvfb-run -a ./node_modules/.bin/electron --remote-debugging-port=9222 apps/desktop > /tmp/mochi-electron.log 2>&1 &
           electron_pid=$!
           cleanup() {
