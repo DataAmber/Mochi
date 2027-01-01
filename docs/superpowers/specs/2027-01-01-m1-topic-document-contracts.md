@@ -1,6 +1,6 @@
 # M1 Feature 1 — Topic and Document Contracts
 
-**Status:** Implementing
+**Status:** Implemented — PR pending review
 
 ## Intent
 
@@ -70,10 +70,10 @@ No body/content field is defined. The Markdown file referenced by path remains t
 
 ## Acceptance criteria
 
-- [ ] Topic and Document schemas validate the specified valid records.
-- [ ] Invalid versions, IDs, names, timestamps, paths, formats, and extra fields are rejected.
-- [ ] Updated timestamps cannot precede creation timestamps.
-- [ ] Document content is not represented in the contract.
-- [ ] Public schemas and inferred types are exported from the contracts package.
-- [ ] Focused tests and all repository CI checks pass.
-- [ ] No Event, Snapshot, storage, scanning, or UI functionality is introduced.
+- [x] Topic and Document schemas validate the specified valid records.
+- [x] Invalid versions, IDs, names, timestamps, paths, formats, and extra fields are rejected.
+- [x] Updated timestamps cannot precede creation timestamps.
+- [x] Document content is not represented in the contract.
+- [x] Public schemas and inferred types are exported from the contracts package.
+- [x] Focused tests and all repository CI checks pass.
+- [x] No Event, Snapshot, storage, scanning, or UI functionality is introduced.
