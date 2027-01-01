@@ -73,7 +73,7 @@ describe('Event persistence', () => {
     const outside = join(topicPath, 'outside.json');
     await writeFile(outside, JSON.stringify(event(id, '2027-01-01T10:00:00.000Z')));
     await symlink(outside, join(eventsPath, `${id}.json`));
-    await expect(loadEvents(topicPath)).rejects.toBeInstanceOf(StorageError);
+    await expect(loadEvents(topicPath)).rejects.toThrow(/symbolic link/i);
   });
 
   it('rejects a symbolic-link Events directory', async () => {
@@ -82,7 +82,7 @@ describe('Event persistence', () => {
     const outside = join(topicPath, 'outside-events');
     await mkdir(outside);
     await symlink(outside, eventsPath, 'dir');
-    await expect(loadEvents(topicPath)).rejects.toThrow(/symbolic link/i);
+    await expect(loadEvents(topicPath)).rejects.toBeInstanceOf(StorageError);
   });
 
   it('rejects persisted Events with invalid fields or another Topic identity', async () => {
