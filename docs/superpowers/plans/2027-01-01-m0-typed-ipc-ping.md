@@ -27,9 +27,9 @@ after this plan is approved. Do not implement on this planning branch.
 - Use the repository's existing Zod version if one is already resolved in the
   lockfile; otherwise install a compatible stable version through the workspace
   command and let npm update the lockfile.
-- The result schema must reject extra or altered fields if the approved contract
-  means the exact object `{ ok: true, message: "pong" }`. Confirm the chosen
-  Zod object strictness explicitly in tests.
+- The result schema must accept exactly `{ ok: true, message: "pong" }` and
+  reject extra or altered fields. Use an explicit strict Zod object and verify
+  this behavior in tests.
 - Do not create a request schema or duplicate channel/result definitions.
 
 ### Main handler and window lifecycle
