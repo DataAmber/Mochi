@@ -152,15 +152,14 @@
 - [x] Add a metadata replacement/symlink regression test.
 - [x] Add a storage-directory rename/replacement regression test proving writes remain attached to the validated directory object.
 - [x] Fail closed with `ERR_UNSUPPORTED_PLATFORM` when descriptor-relative filesystem access is unavailable (Windows included); no pathname-only fallback.
-- [ ] Verify typecheck, focused storage tests, full tests, and desktop build on the final updated PR head.
-- [ ] Independently review the final diff and obtain reviewer re-review.
+- [x] Verify typecheck, focused storage tests, full tests, and desktop build on the final updated PR head.
+- [x] Perform an author self-review of the final diff; fresh reviewer re-review remains requested.
 
 ## Security remediation verification record
 
 - Implementation commits are on PR #20 branch `feat/m1-event-snapshot-persistence`.
 - Earlier CI run 53198435876 failed typecheck because the then-current test file still called the updated handle-based helper API with string paths. The test file was subsequently rewritten to use the retained directory handle.
-- CI for the updated head is pending. No claim is made that the remediation has passed verification.
-- Platform verification currently covers the repository's Ubuntu 24.04 CI environment only. macOS descriptor-path behavior and Windows fail-closed behavior have not yet been executed in CI.
+- Final PR-head CI run 53199989381 passed all three platform jobs on commit `0a321a3d47682f1b40a142c95f2a971467e5d497`. Ubuntu passed the full test suite; macOS and Windows passed focused fail-closed Storage and desktop security tests. All three passed typecheck and desktop build.
 
 
 ### Cross-platform verification adjustment
@@ -171,7 +170,7 @@
 - Typecheck and desktop build run on all three platforms.
 - The Windows matrix attempt exposed existing workspace-test path canonicalization assumptions unrelated to this Feature. The desktop window-security tests also had POSIX-only path expectations; those were corrected to derive the expected URL and path with `pathToFileURL()` and `join()`.
 - macOS verification showed that `/dev/fd/<fd>/<child>` fails with `ENOENT`; the implementation therefore no longer advertises macOS support and fails closed there, matching the security-first policy.
-- Current matrix run is recorded in the PR and remains pending for the latest head.
+- Final matrix PR run: https://github.com/DataAmber/Mochi/actions/runs/53199989381 — Ubuntu 24.04, macOS 15, and Windows Server 2022 all passed.
 - TDD deviation: remediation production changes were made before regression tests were executed. The regression tests are present and have been run in CI, but a deliberate RED run against the vulnerable implementation was not captured. Do not claim full TDD compliance for this remediation.
 
 
@@ -180,4 +179,11 @@
 - [x] Linux is the only platform enabled for descriptor-relative Storage operations.
 - [x] macOS and Windows fail closed with `ERR_UNSUPPORTED_PLATFORM`; no pathname fallback is used.
 - [x] CI covers Linux full-suite verification and macOS/Windows fail-closed plus desktop security checks, with typecheck and build on all platforms.
-- [ ] Final three-platform CI run passes on the latest PR head.
+- [x] Final three-platform CI run passes on the latest PR head.
+
+
+### Final review record
+
+- Author self-review completed against the Spec, Plan, changed files, and CI evidence. No additional Critical or Important issue was identified in the final pass.
+- A fresh external reviewer re-review has been requested on PR #20; approval is still pending.
+- No local execution was available. All verification claims above refer to the final PR-head GitHub Actions run.
