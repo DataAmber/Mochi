@@ -210,6 +210,7 @@ export async function ensureStorageDirectory(
       if (!isErrno(error, 'ENOENT')) throw error;
       if (!create) {
         await parentHandle.close();
+        parentHandle = undefined;
         return undefined;
       }
       try {
@@ -233,13 +234,15 @@ export async function ensureStorageDirectory(
     const canonicalDirectory = await realpath(childPath);
     assertWithinDirectory(context.metadataDirectoryPath, canonicalDirectory, `${name} directory`, directoryPath);
 
+    const ownedStorageHandle = storageHandle;
+    const ownedParentHandle = parentHandle;
     const result: StorageDirectory = {
       path: directoryPath,
-      descriptorPath: descriptorPath(storageHandle.fd, descriptorRoot),
-      handle: storageHandle,
-      parentHandle,
+      descriptorPath: descriptorPath(ownedStorageHandle.fd, descriptorRoot),
+      handle: ownedStorageHandle,
+      parentHandle: ownedParentHandle,
       async close() {
-        await Promise.all([storageHandle?.close(), parentHandle?.close()]);
+        await Promise.all([ownedStorageHandle.close(), ownedParentHandle.close()]);
       },
     };
     storageHandle = undefined;
