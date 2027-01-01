@@ -24,7 +24,9 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-describe('Event persistence', () => {
+const supportsSecureStorage = process.platform === 'linux' || process.platform === 'darwin';
+
+describe.skipIf(!supportsSecureStorage)('Event persistence', () => {
   it('appends a validated Event and loads it back', async () => {
     const topicPath = await createTopic();
     const record = event('01ARZ3NDEKTSV4RRFFQ69G5FA1', '2027-01-01T10:00:00.000Z');
