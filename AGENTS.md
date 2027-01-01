@@ -15,6 +15,8 @@ https://github.com/DataAmber/Mochi.git
 
 ## Execution Requirements
 
+- Repository-wide testing conventions and test-runner-specific behavior are maintained in [docs/engineering/testing.md](docs/engineering/testing.md). Keep the detailed rules there; do not duplicate them in this file.
+
 - "AGENTS.md" is the authoritative entry point for project-level development guidelines.
 - Specs are the authoritative source for feature-specific requirements and acceptance criteria.
 - Superpowers governs the execution of development workflows.
