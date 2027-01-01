@@ -38,7 +38,7 @@ const event = (type: string, payload: unknown, topicId = topic.id) => ({
 });
 
 describe('EventSchema', () => {
-  it.each([
+  it.each<[string, unknown]>([
     ['topic.created', { topic }],
     ['topic.updated', { topic }],
     ['document.created', { document }],
