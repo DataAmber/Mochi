@@ -119,9 +119,14 @@ A topic's data lives alongside its working content, for example:
 work/<topic>/
 ├── spec.md
 └── .mochi/
+    ├── topic.json
+    ├── documents/<document-id>.json
     ├── events/<ULID>.json
     └── snapshots/<content-hash>
 
+- `topic.json` stores the versioned Topic metadata record.
+- `documents/<document-id>.json` stores each versioned Document metadata record; its `path` references the Markdown file, which remains the sole source of truth for document content.
+- A Workspace is a user-selected directory containing Topic directories; no Workspace-level database or index is required.
 - Events are append-only; current state is derived by replaying or reducing events.
 - Snapshots are content-addressed where practical, enabling deduplication.
 - Persisted formats are versioned and documented as public project formats.
