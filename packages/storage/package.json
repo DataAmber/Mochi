@@ -16,5 +16,8 @@
       "import": "./src/index.ts",
       "default": "./src/index.ts"
     }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
   }
 }
