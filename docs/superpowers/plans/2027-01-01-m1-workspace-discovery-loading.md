@@ -1,0 +1,109 @@
+# Workspace Discovery and Loading Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add a read-only `loadWorkspace(workspacePath)` API to `@mochi/storage` that discovers and validates Topics and their Markdown Documents.
+
+**Architecture:** Keep filesystem discovery in the Node-only storage package. Reuse `TopicSchema` and `DocumentSchema` from contracts, load metadata from each Topic's `.mochi` directory, and return canonical paths without reading or mutating Markdown content.
+
+**Tech Stack:** TypeScript strict, Node.js `node:fs/promises`, Zod 4 (through `@mochi/contracts`), Vitest 5, npm workspaces.
+
+**Spec:** `docs/superpowers/specs/2027-01-01-m1-workspace-discovery-loading.md`
+
+## Global Constraints
+
+- Workspace root is supplied explicitly by the caller and must resolve to an existing directory.
+- Discover only immediate child directories containing `.mochi/topic.json`; do not recursively scan.
+- Keep Markdown content solely in the referenced Markdown file; this Feature checks existence/type only.
+- Persisted Topic and Document records must pass the existing strict version 1 contracts.
+- Enforce canonical path containment and do not follow Workspace-child symlink entries as Topics.
+- Fail the entire Workspace load on malformed or unsafe candidate data; never return partial results.
+- Add no third-party dependency and no Electron, Renderer, UI, IPC, or write behavior.
+
+## Review Focus
+
+- Missing or malformed `topic.json`: fail with the candidate path rather than silently ignoring a Topic.
+- Symlinked metadata directories/files: reject rather than follow metadata outside the Topic boundary.
+- Document path traversal or symlink target outside the Topic: reject before returning the Document.
+- Duplicate Topic IDs, Document IDs, or resolved Document paths: reject to avoid ambiguous identity.
+- Invalid Workspace root or filesystem permission errors: preserve the original cause and actionable path.
+
+---
+
+### Task 1: Storage package entry point and workspace result types
+
+**Files:**
+- Modify: `packages/storage/package.json`
+- Modify: `packages/storage/tsconfig.json`
+- Modify: `package-lock.json`
+- Create: `packages/storage/src/index.ts`
+- Create: `packages/storage/src/workspace.ts`
+- Test: `packages/storage/src/workspace.test.ts`
+
+**Interfaces:**
+- Consumes: `TopicSchema`, `DocumentSchema`, inferred `Topic` and `Document` from `@mochi/contracts`.
+- Produces:
+  - `WorkspaceDocument = { filePath: string; document: Document }`
+  - `WorkspaceTopic = { directoryPath: string; topic: Topic; documents: WorkspaceDocument[] }`
+  - `Workspace = { rootPath: string; topics: WorkspaceTopic[] }`
+  - `WorkspaceLoadError extends Error`, with a readonly `path: string` and preserved `cause`.
+  - `loadWorkspace(workspacePath: string): Promise<Workspace>`
+
+- [ ] Add package scripts `typecheck: tsc --noEmit` and `test: vitest run`, export the storage entry point, declare the `@mochi/contracts` workspace dependency, and include storage source/tests in its TypeScript project.
+- [ ] Add the valid fixture helper and tests for an empty Workspace, ordinary non-Topic directories, and a valid Topic with Documents returned in deterministic order.
+- [ ] Run the focused tests and confirm they fail because the loader is not implemented.
+- [ ] Implement the minimal exported types, error class, and loader in `workspace.ts`; export the public API from `index.ts`.
+- [ ] Run the focused tests and verify they pass.
+
+### Task 2: Metadata validation and all-or-nothing discovery
+
+**Files:**
+- Modify: `packages/storage/src/workspace.test.ts`
+- Modify: `packages/storage/src/workspace.ts`
+
+**Interfaces:**
+- Consumes: Task 1's `loadWorkspace`, result types, and `WorkspaceLoadError`.
+- Produces: strict loading of Topic and Document metadata according to the Spec.
+
+- [ ] Test missing `topic.json`, malformed JSON, invalid Topic/Document contracts, unsupported versions, unknown fields, and Document filename/ID mismatch.
+- [ ] Test cross-Topic Document IDs, duplicate Topic IDs, duplicate Document IDs, duplicate Document paths, and missing Markdown files.
+- [ ] Test that one invalid Topic rejects the whole Workspace rather than returning valid siblings.
+- [ ] Implement metadata discovery and validation using the existing Zod schemas; include offending paths and validation context in errors.
+- [ ] Run the focused tests and verify all metadata/error cases pass.
+
+### Task 3: Canonical path and symlink security
+
+**Files:**
+- Modify: `packages/storage/src/workspace.test.ts`
+- Modify: `packages/storage/src/workspace.ts`
+
+**Interfaces:**
+- Consumes: Task 1's path/result types and Task 2's metadata loader.
+- Produces: canonical, contained absolute paths for Workspace, Topic, metadata, and Markdown files.
+
+- [ ] Test non-directory Workspace roots, Topic symlink entries, symlinked `.mochi` and metadata files, and a symlinked Document target escaping the Topic.
+- [ ] Test that a Document resolving to a directory is rejected and an in-Topic symlink target is handled according to the Spec.
+- [ ] Implement canonical `realpath` containment checks, reject metadata symlinks, and preserve filesystem causes in `WorkspaceLoadError`.
+- [ ] Run focused tests and verify all path-boundary cases pass.
+
+### Task 4: Repository verification and final review
+
+**Files:**
+- Modify: `docs/superpowers/specs/2027-01-01-m1-workspace-discovery-loading.md` (acceptance status only, if needed)
+- Modify: `docs/superpowers/plans/2027-01-01-m1-workspace-discovery-loading.md` (verification record)
+
+- [ ] Run `npm ci`.
+- [ ] Run `npm run typecheck`.
+- [ ] Run `npm test`.
+- [ ] Run `npm run build`.
+- [ ] Review the complete branch diff against every Spec acceptance criterion and confirm no out-of-scope behavior or dependency was added.
+- [ ] Record exact CI/local verification evidence and any limitations.
+- [ ] Open a pull request targeting `main`.
+
+## Self-review
+
+- Spec coverage: discovery layout and candidate semantics are covered by Task 1; metadata validity, identity invariants, and all-or-nothing failure by Task 2; canonical path containment and symlink behavior by Task 3; repository-wide verification and scope review by Task 4.
+- Interface consistency: Task 1 defines the result types and public loader API; later tasks extend its validation behavior without changing the public shape.
+- TDD: each implementation task starts with focused failing tests.
+- Review Focus cases are assigned to the task that owns the corresponding filesystem behavior.
+- Scope remains one independently useful storage capability; Event/Snapshot persistence and desktop integration remain deferred.
