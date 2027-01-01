@@ -65,6 +65,10 @@ Rules:
 - The Document metadata file is not the Markdown content. Markdown bytes remain solely in the referenced Markdown file.
 - The `events` and `snapshots` directories are reserved for later storage Features and are not read or modified here.
 
+## Example Workspace
+
+The repository includes a ready-to-load sample Workspace at `demo/workspace/`. It contains multiple Topic directories, versioned Topic and Document metadata, and the Markdown files referenced by those records. The sample is documentation/fixture data and does not change the loader's read-only responsibilities.
+
 ## Loading behavior
 
 Expose one asynchronous public operation from `@mochi/storage`:
@@ -121,6 +125,7 @@ Errors must retain the failing path and original cause where available. Do not s
 ## Acceptance criteria
 
 - [x] A valid Workspace loads Topics and Documents using the existing contracts.
+- [x] The checked-in `demo/workspace/` contains representative Topics and is loadable through the public `loadWorkspace()` API.
 - [x] An empty Workspace loads successfully with zero Topics.
 - [x] Ordinary child directories without `.mochi` metadata are ignored.
 - [x] A Topic candidate with missing, malformed, unsupported-version, or extra-field Topic metadata fails explicitly.
