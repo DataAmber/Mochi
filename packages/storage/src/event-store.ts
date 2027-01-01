@@ -23,7 +23,7 @@ export async function appendEvent(topicDirectoryPath: string, event: Event): Pro
     throw new StorageError('Unable to create Events directory', join(context.metadataDirectoryPath, 'events'));
   }
   const fileName = `${parsedEvent.data.id}.json`;
-  const content = Buffer.from(`${JSON.stringify(parsedEvent.data, null, 2)}\\n`, 'utf8');
+  const content = Buffer.from(`${JSON.stringify(parsedEvent.data, null, 2)}\n`, 'utf8');
   try {
     try {
       await atomicCreateFile(eventsDirectory, fileName, content);
