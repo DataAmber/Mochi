@@ -11,7 +11,7 @@ vi.mock('electron', () => ({
   ipcRenderer: { invoke: electronMocks.invoke },
 }));
 
-import './index.js';
+import './index.ts';
 
 describe('Mochi Preload API', () => {
   it('exposes exactly the narrow mochi.app.ping API', () => {
