@@ -121,17 +121,17 @@ Errors must retain the failing path and original cause where available. Do not s
 ## Acceptance criteria
 
 - [x] A valid Workspace loads Topics and Documents using the existing contracts.
-- [ ] An empty Workspace loads successfully with zero Topics.
-- [ ] Ordinary child directories without `.mochi` metadata are ignored.
-- [ ] A Topic candidate with missing, malformed, unsupported-version, or extra-field Topic metadata fails explicitly.
-- [ ] Valid Documents load in deterministic order; malformed metadata and filename/ID mismatches fail explicitly.
-- [ ] Cross-Topic Document metadata is rejected.
-- [ ] Missing Markdown files and non-file targets are rejected.
-- [ ] Absolute, traversal, and symlink-escaped paths cannot read outside the Topic directory.
-- [ ] Workspace and Topic directory symlink behavior matches this Spec.
-- [ ] Duplicate Topic IDs, Document IDs, and Document paths are rejected.
-- [ ] Any invalid candidate rejects the whole load rather than returning partial data.
-- [ ] Filesystem errors retain actionable path context and are not swallowed.
-- [ ] `@mochi/storage` depends only on Node built-ins and `@mochi/contracts`; no new third-party dependency is added.
-- [ ] Storage tests, repository typecheck, full tests, and desktop build pass.
-- [ ] No metadata writes, Markdown content reads, Event/Snapshot persistence, UI, or IPC behavior is introduced.
+- [x] An empty Workspace loads successfully with zero Topics.
+- [x] Ordinary child directories without `.mochi` metadata are ignored.
+- [x] A Topic candidate with missing, malformed, unsupported-version, or extra-field Topic metadata fails explicitly.
+- [x] Valid Documents load in deterministic order; malformed metadata and filename/ID mismatches fail explicitly.
+- [x] Cross-Topic Document metadata is rejected.
+- [x] Missing Markdown files and non-file targets are rejected.
+- [x] Absolute, traversal, and symlink-escaped paths cannot read outside the Topic directory.
+- [x] Workspace and Topic directory symlink behavior matches this Spec.
+- [x] Duplicate Topic IDs, Document IDs, and Document paths are rejected.
+- [x] Any invalid candidate rejects the whole load rather than returning partial data.
+- [x] Filesystem errors retain actionable path context and are not swallowed.
+- [x] `@mochi/storage` depends only on Node built-ins and `@mochi/contracts`; no new third-party dependency is added.
+- [x] Storage tests, repository typecheck, full tests, and desktop build pass.
+- [x] No metadata writes, Markdown content reads, Event/Snapshot persistence, UI, or IPC behavior is introduced.
