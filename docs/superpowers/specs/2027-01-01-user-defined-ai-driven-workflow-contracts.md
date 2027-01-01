@@ -1,6 +1,6 @@
 # User-defined AI-driven Workflow Contracts
 
-**Status:** In implementation
+**Status:** Implemented — PR #17 CI verified
 
 ## Intent
 
@@ -89,7 +89,7 @@ Each Step Assessment has:
 - `rationale`: non-empty explanation of the decision.
 - `evidence`: zero or more references to a Snapshot and Document, optionally with a quoted excerpt.
 
-The assessments must form a prefix of the Definition's ordered Steps. Completed assessments may be followed by one `incomplete` or `blocked` assessment, but no assessment may follow that first non-complete assessment. If every Step is complete, the Workflow is complete. If the last assessment is incomplete or blocked, it identifies the current Step. If the list is empty, the first Step is current and has not yet been assessed. The consumer must validate Step IDs and prefix alignment against the referenced Definition version.
+The assessments must form a prefix of the Definition's ordered Steps. Completed assessments may be followed by one `incomplete` or `blocked` assessment, but no assessment may follow that first non-complete assessment. If every Step is complete, the Workflow is complete. If the last assessment is incomplete or blocked, it identifies the current Step. If the list is empty, the first Step is current and has not yet been assessed. The consumer must validate Step IDs and prefix alignment against the referenced Definition version. It must also verify that `workflowRunId` resolves to a Run with the same `topicId`, `workflowId`, and `workflowVersion`, and that the Run's immutable Definition revision exists.
 
 Every evidence reference must identify a Snapshot included in `documentSnapshots`, and its Document ID must match that Snapshot. Every Snapshot must belong to the Evaluation's Topic. This ensures evidence is traceable to the exact content baseline used by the AI.
 
@@ -119,7 +119,7 @@ Workflow Definitions are workspace-level reusable configuration and are not embe
 
 ## Acceptance criteria
 
-- [ ] Workflow Definition accepts valid definitions with one or multiple ordered Steps.
+- [x] Workflow Definition accepts valid definitions with one or multiple ordered Steps.
 - [ ] Workflow Definition rejects empty names/descriptions/Step fields, empty Step arrays, invalid IDs/versions, duplicate Step IDs, invalid timestamps if any are added in future, and unknown fields.
 - [ ] Workflow Run validates its versioned identity and exact Definition version reference.
 - [ ] Workflow Evaluation validates its versioned identity, Step assessment statuses, non-empty rationale, and ordered-prefix rule.
