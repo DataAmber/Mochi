@@ -43,12 +43,7 @@ jobs:
         run: npm run typecheck
 
       - name: Run tests
-        if: runner.os != 'Windows'
         run: npm test
-
-      - name: Verify Windows fail-closed storage behavior
-        if: runner.os == 'Windows'
-        run: npm run test --workspace @mochi/storage -- src/topic-storage.test.ts
 
       - name: Build desktop application
         run: npm run build
