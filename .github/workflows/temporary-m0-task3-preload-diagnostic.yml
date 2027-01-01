@@ -1,0 +1,34 @@
+name: Temporary M0 Task 3 Preload Diagnostic
+
+on:
+  push:
+    branches:
+      - validation/m0-task3-dependency-check-20270101
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  preload-diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out validation branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download previously generated lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: m0-task3-verification-artifacts
+          run-id: 53093591150
+          path: /tmp/m0-task3-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore npm-generated lockfile
+        run: cp /tmp/m0-task3-artifact/package-lock.json package-lock.json
+      - name: Clean dependency install
+        run: npm ci --no-audit --no-fund
+      - name: Run focused Preload tests
+        run: npm test --workspace @mochi/desktop -- --reporter=verbose
