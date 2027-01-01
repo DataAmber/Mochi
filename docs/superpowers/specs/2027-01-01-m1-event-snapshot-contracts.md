@@ -1,6 +1,6 @@
 # M1 Feature 2 — Event and Snapshot Contracts
 
-**Status:** Proposed for implementation
+**Status:** Implemented — CI verified; PR under review
 
 ## Intent
 
@@ -119,13 +119,13 @@ A Snapshot descriptor is a reference to immutable content, not a domain event. C
 
 ## Acceptance criteria
 
-- [ ] SnapshotSchema and inferred Snapshot type validate the specified descriptor.
-- [ ] Snapshot content hashes accept only lowercase 64-character SHA-256 hex strings.
-- [ ] Snapshot schema rejects invalid versions, IDs, timestamps, and unknown fields.
-- [ ] EventSchema validates all six version 1 event variants and infers a discriminated Event union.
-- [ ] Event schema rejects unknown event types, malformed envelopes, invalid payloads, and unknown fields.
-- [ ] Topic and Document identity cross-field invariants are enforced.
-- [ ] Review completion rejects cross-Topic snapshots and duplicate Document snapshots, while allowing an empty snapshot list.
-- [ ] Public schemas and inferred types are exported from `@mochi/contracts`.
-- [ ] Focused contract tests, repository typecheck, tests, and build pass.
-- [ ] No event store, snapshot storage, replay, discovery, migration, or UI functionality is introduced.
+- [x] SnapshotSchema and inferred Snapshot type validate the specified descriptor.
+- [x] Snapshot content hashes accept only lowercase 64-character SHA-256 hex strings.
+- [x] Snapshot schema rejects invalid versions, IDs, timestamps, and unknown fields.
+- [x] EventSchema validates all six version 1 event variants and infers a discriminated Event union.
+- [x] Event schema rejects unknown event types, malformed envelopes, invalid payloads, and unknown fields.
+- [x] Topic and Document identity cross-field invariants are enforced.
+- [x] Review completion rejects cross-Topic snapshots and duplicate Document snapshots, while allowing an empty snapshot list.
+- [x] Public schemas and inferred types are exported from `@mochi/contracts`.
+- [x] Focused contract tests, repository typecheck, tests, and build pass.
+- [x] No event store, snapshot storage, replay, discovery, migration, or UI functionality is introduced.
