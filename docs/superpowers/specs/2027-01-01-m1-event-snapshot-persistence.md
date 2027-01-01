@@ -118,7 +118,7 @@ Expose the following operations from @mochi/storage:
 - A regression test replaces the storage directory pathname with a symlink after the directory handle is acquired and verifies publication remains in the originally validated directory, not the symlink target.
 - A concurrent metadata replacement/symlink test verifies that the external Topic metadata target is never accepted.
 - **Platform policy:** secure Storage operations are currently supported only on Linux, where this implementation uses `/proc/self/fd` descriptor paths together with `O_DIRECTORY` and `O_NOFOLLOW`. Node's `/dev/fd` path on macOS cannot be traversed as a directory for child operations, and Node does not expose a safe descriptor-relative child API on Windows. macOS, Windows, and any platform lacking the required Linux primitives fail closed with `ERR_UNSUPPORTED_PLATFORM`; there is no pathname-only fallback. This is an intentional security-over-availability decision.
-- Updated-head CI verification is pending for this remediation. Previous green CI runs apply only to earlier commits and do not verify these changes.
+- Final updated-head verification passed: GitHub Actions PR run 53199989381 on commit `0a321a3d47682f1b40a142c95f2a971467e5d497`. Ubuntu 24.04 passed `npm ci`, typecheck, the full test suite, and desktop build. macOS 15 and Windows Server 2022 passed typecheck, the focused fail-closed Storage and desktop window-security tests, and desktop build.
 
 ## Post-Review Verification
 
@@ -131,3 +131,12 @@ Expose the following operations from @mochi/storage:
 - GitHub Actions verification: https://github.com/DataAmber/Mochi/actions/runs/53194613141 (PR workflow passed on final reviewed head c4ef2b1100f04769bf0d09ce75636ac260d15655; typecheck, tests, and desktop build all succeeded).
 - A documented self-review was completed; no unresolved Critical or Important findings remain.
 - Assertion-level TDD RED runs were not observed for every task because intermediate Actions runs were cancelled by newer commits. This limitation is recorded in the Implementation Plan and PR.
+
+
+## Latest Security Remediation Verification
+
+- Final PR head: `0a321a3d47682f1b40a142c95f2a971467e5d497`.
+- PR workflow: https://github.com/DataAmber/Mochi/actions/runs/53199989381 — all three platform jobs passed.
+- Ubuntu 24.04: dependency installation, typecheck, full test suite (including Storage regression tests), and desktop build passed.
+- macOS 15 and Windows Server 2022: dependency installation, typecheck, fail-closed Storage test, desktop window-security test, and desktop build passed. Full repository tests are not run on these platforms; Storage functional tests are intentionally skipped because Storage is unsupported there.
+- No local test command was run; verification evidence is from GitHub Actions.
