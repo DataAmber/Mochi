@@ -16,6 +16,11 @@ describe('DocumentSchema', () => {
     expect(DocumentSchema.parse(validDocument)).toEqual(validDocument);
   });
 
+  it('accepts the .markdown extension', () => {
+    const document = { ...validDocument, path: 'README.markdown' };
+    expect(DocumentSchema.parse(document)).toEqual(document);
+  });
+
   it.each([
     { ...validDocument, schemaVersion: 2 },
     { ...validDocument, id: 'invalid' },
@@ -23,6 +28,7 @@ describe('DocumentSchema', () => {
     { ...validDocument, format: 'text' },
     { ...validDocument, path: '' },
     { ...validDocument, path: '/notes/research.md' },
+    { ...validDocument, path: 'C:/notes/research.md' },
     { ...validDocument, path: '../research.md' },
     { ...validDocument, path: 'notes/../research.md' },
     { ...validDocument, path: 'notes\\research.md' },
