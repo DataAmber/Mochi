@@ -25,7 +25,7 @@
 - Missing or malformed `topic.json`: fail with the candidate path rather than silently ignoring a Topic.
 - Symlinked metadata directories/files: reject rather than follow metadata outside the Topic boundary.
 - Document path traversal or symlink target outside the Topic: reject before returning the Document.
-- Duplicate Topic IDs, Document IDs, or resolved Document paths: reject to avoid ambiguous identity.
+- Duplicate Topic IDs or resolved Document paths: reject to avoid ambiguous identity; require each Document metadata filename to match its record ID.
 - Invalid Workspace root or filesystem permission errors: preserve the original cause and actionable path.
 
 ---
@@ -49,11 +49,11 @@
   - `WorkspaceLoadError extends Error`, with a readonly `path: string` and preserved `cause`.
   - `loadWorkspace(workspacePath: string): Promise<Workspace>`
 
-- [ ] Add package scripts `typecheck: tsc --noEmit` and `test: vitest run`, export the storage entry point, declare the `@mochi/contracts` workspace dependency, and include storage source/tests in its TypeScript project.
-- [ ] Add the valid fixture helper and tests for an empty Workspace, ordinary non-Topic directories, and a valid Topic with Documents returned in deterministic order.
-- [ ] Run the focused tests and confirm they fail because the loader is not implemented.
-- [ ] Implement the minimal exported types, error class, and loader in `workspace.ts`; export the public API from `index.ts`.
-- [ ] Run the focused tests and verify they pass.
+- [x] Add package scripts `typecheck: tsc --noEmit` and `test: vitest run`, export the storage entry point, declare the `@mochi/contracts` workspace dependency, and include storage source/tests in its TypeScript project.
+- [x] Add the valid fixture helper and tests for an empty Workspace, ordinary non-Topic directories, and a valid Topic with Documents returned in deterministic order.
+- [x] Run the focused tests and confirm they fail because the loader is not implemented.
+- [x] Implement the minimal exported types, error class, and loader in `workspace.ts`; export the public API from `index.ts`.
+- [x] Run the focused tests and verify they pass.
 
 ### Task 2: Metadata validation and all-or-nothing discovery
 
@@ -65,11 +65,11 @@
 - Consumes: Task 1's `loadWorkspace`, result types, and `WorkspaceLoadError`.
 - Produces: strict loading of Topic and Document metadata according to the Spec.
 
-- [ ] Test missing `topic.json`, malformed JSON, invalid Topic/Document contracts, unsupported versions, unknown fields, and Document filename/ID mismatch.
-- [ ] Test cross-Topic Document IDs, duplicate Topic IDs, duplicate Document IDs, duplicate Document paths, and missing Markdown files.
-- [ ] Test that one invalid Topic rejects the whole Workspace rather than returning valid siblings.
-- [ ] Implement metadata discovery and validation using the existing Zod schemas; include offending paths and validation context in errors.
-- [ ] Run the focused tests and verify all metadata/error cases pass.
+- [x] Test missing `topic.json`, malformed JSON, invalid Topic/Document contracts, unsupported versions, unknown fields, and Document filename/ID mismatch.
+- [x] Test cross-Topic Document IDs, duplicate Topic IDs, duplicate Document paths, and missing Markdown files.
+- [x] Test that one invalid Topic rejects the whole Workspace rather than returning valid siblings.
+- [x] Implement metadata discovery and validation using the existing Zod schemas; include offending paths and validation context in errors.
+- [x] Run the focused tests and verify all metadata/error cases pass.
 
 ### Task 3: Canonical path and symlink security
 
@@ -81,10 +81,10 @@
 - Consumes: Task 1's path/result types and Task 2's metadata loader.
 - Produces: canonical, contained absolute paths for Workspace, Topic, metadata, and Markdown files.
 
-- [ ] Test non-directory Workspace roots, Topic symlink entries, symlinked `.mochi` and metadata files, and a symlinked Document target escaping the Topic.
-- [ ] Test that a Document resolving to a directory is rejected and an in-Topic symlink target is handled according to the Spec.
-- [ ] Implement canonical `realpath` containment checks, reject metadata symlinks, and preserve filesystem causes in `WorkspaceLoadError`.
-- [ ] Run focused tests and verify all path-boundary cases pass.
+- [x] Test non-directory Workspace roots, Topic symlink entries, symlinked `.mochi` and metadata files, and a symlinked Document target escaping the Topic.
+- [x] Test that a Document resolving to a directory is rejected and an in-Topic symlink target is handled according to the Spec.
+- [x] Implement canonical `realpath` containment checks, reject metadata symlinks, and preserve filesystem causes in `WorkspaceLoadError`.
+- [x] Run focused tests and verify all path-boundary cases pass.
 
 ### Task 4: Repository verification and final review
 
@@ -92,13 +92,13 @@
 - Modify: `docs/superpowers/specs/2027-01-01-m1-workspace-discovery-loading.md` (acceptance status only, if needed)
 - Modify: `docs/superpowers/plans/2027-01-01-m1-workspace-discovery-loading.md` (verification record)
 
-- [ ] Run `npm ci`.
-- [ ] Run `npm run typecheck`.
-- [ ] Run `npm test`.
-- [ ] Run `npm run build`.
-- [ ] Review the complete branch diff against every Spec acceptance criterion and confirm no out-of-scope behavior or dependency was added.
-- [ ] Record exact CI/local verification evidence and any limitations.
-- [ ] Open a pull request targeting `main`.
+- [x] Run `npm ci`.
+- [x] Run `npm run typecheck`.
+- [x] Run `npm test`.
+- [x] Run `npm run build`.
+- [x] Review the complete branch diff against every Spec acceptance criterion and confirm no out-of-scope behavior or dependency was added.
+- [x] Record exact CI/local verification evidence and any limitations.
+- [x] Open a pull request targeting `main`.
 
 ## Execution rulings
 
@@ -110,6 +110,7 @@
 - The complete test suite includes 14 desktop tests, 109 contract tests, and 20 storage tests (143 total).
 - CI reported zero npm audit vulnerabilities.
 - Local execution was unavailable in this session; verification was performed on GitHub Actions.
+- The initial loader tests were observed failing before implementation. Additional symlink/file-type edge cases added during final coverage review were verified green; those supplementary tests are not claimed as separate RED cycles.
 
 ## Final review
 
