@@ -68,18 +68,18 @@
 **Files:**
 - Review: all modified Specs, `AGENTS.md`, `docs/engineering/feature-lifecycle.md`, and this Plan.
 
-- [ ] Re-enumerate all Specs and verify each has exactly one canonical Status.
-- [ ] Verify each `Done` Spec has explicit evidence for passed review, successful CI, and every Acceptance Criterion.
-- [ ] Verify no Spec was marked `Done` solely because its PR merged.
-- [ ] Verify all internal Markdown links introduced or modified by this Feature resolve.
-- [ ] Review the complete diff to confirm no feature requirements, Acceptance Criteria, product code, or unrelated docs changed.
+- [x] Re-enumerate all Specs and verify each has exactly one canonical Status.
+- [x] Verify each `Done` Spec has explicit evidence for passed review, successful CI, and every Acceptance Criterion.
+- [x] Verify no Spec was marked `Done` solely because its PR merged.
+- [x] Verify all internal Markdown links introduced or modified by this Feature resolve.
+- [x] Review the complete diff to confirm no feature requirements, Acceptance Criteria, product code, or unrelated docs changed.
 - [ ] Run repository-prescribed documentation/typecheck/test/build verification where relevant; record actual commands and outcomes without claiming irrelevant checks.
 
 ### Task 4: Final review and PR
 
-- [ ] Perform a fresh whole-branch review against the Spec and lifecycle standard.
-- [ ] Resolve all Critical/Important findings and all correctness-affecting Minor findings.
-- [ ] Record final review outcome, migration inventory, evidence gaps, and verification results.
+- [x] Perform a fresh whole-branch review against the Spec and lifecycle standard.
+- [x] Resolve all Critical/Important findings and all correctness-affecting Minor findings.
+- [x] Record final review outcome, migration inventory, evidence gaps, and verification results.
 - [ ] Open a PR targeting `main` and inspect its diff, review feedback, and CI results.
 - [ ] Set this Feature Spec to `Done` only after review, CI, and all Acceptance Criteria are verified; otherwise retain the accurate state.
 
@@ -109,7 +109,7 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 | `project-documentation/2026-12-31-readme-project-introduction-design.md` | `In Review` | PR #1 merged the README and Project Plan documentation, but no review record or contemporaneous CI evidence was found. The migration does not infer a passed review from merge state. |
 | `project-documentation/2027-01-01-development-reference-materials.md` | `In Review` | PR #9 merged, but review identified a further Openbox readiness concern and noted regression tests had not been run after the latest update. The Codespaces smoke test is also not evidenced. |
 
-### Lifecycle implementation
+### Final review\n\n- Final review: self-review (no subagent tool is available in this session).\n- Reviewed the full documentation-only branch against the Spec, Plan, root `AGENTS.md`, existing testing conventions, and all nine migrated Specs.\n- No Critical or Important findings identified. The principal migration decision is conservative: Specs with missing review, CI, runtime, or Acceptance Criteria evidence remain `In Review`, even when their PR is merged.\n- No product code, dependency, CI workflow, feature requirement, or Acceptance Criteria was changed.\n\n### Lifecycle implementation
 
 - Added `docs/engineering/feature-lifecycle.md` as the single authoritative Status definition and transition reference.
 - Added one concise reference in `AGENTS.md`; no detailed lifecycle rules are duplicated there.
