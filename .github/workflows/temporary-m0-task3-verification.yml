@@ -1,0 +1,64 @@
+name: Temporary M0 Task 3 Verification
+
+on:
+  push:
+    branches:
+      - validation/m0-task3-dependency-check-20270101
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies and generate lockfile
+        run: npm install --no-audit --no-fund
+
+      - name: Verify generated lockfile
+        run: |
+          node -e "const p=require('./package-lock.json'); if (!p.packages['node_modules/zod']) process.exit(1); if (!p.packages['apps/desktop'].dependencies['@mochi/contracts']) process.exit(1); console.log('Lockfile contains Zod and the @mochi/contracts workspace dependency.')"
+          git diff --check
+
+      - name: Clean install from generated lockfile
+        run: npm ci --no-audit --no-fund
+
+      - name: Contracts tests
+        run: npm test --workspace @mochi/contracts
+
+      - name: Desktop tests
+        run: npm test --workspace @mochi/desktop
+
+      - name: TypeScript checks
+        run: npm run typecheck
+
+      - name: Production build
+        run: npm run build
+
+      - name: Verify Preload build output
+        run: |
+          test -f apps/desktop/out/preload/index.cjs
+          test -f apps/desktop/out/main/index.js
+          echo "Preload and Main build artifacts exist at the configured paths."
+
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m0-task3-verification-artifacts
+          path: |
+            package-lock.json
+            apps/desktop/out/preload/index.cjs
+            apps/desktop/out/main/index.js
+          if-no-files-found: warn
+          retention-days: 3
