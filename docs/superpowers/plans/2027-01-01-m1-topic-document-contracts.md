@@ -68,7 +68,7 @@
 - [x] Run npm test.
 - [x] Run npm run build.
 - [x] Review the final diff against every acceptance criterion and confirm no out-of-scope functionality was added.
-- [ ] Open a PR targeting main; inspect its CI runs, review comments, and final diff.
+- [x] Open a PR targeting main; inspect its CI runs, review comments, and final diff.
 
 
 ## Verification note
