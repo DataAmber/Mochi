@@ -9,14 +9,36 @@ permissions:
   contents: read
 
 jobs:
-  preload-diagnostic:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+      - name: Install dependencies and generate lockfile
         run: npm install --no-audit --no-fund
-      - name: Run focused Preload diagnostic
-        run: npm test --workspace @mochi/desktop -- src/preload/index.test.ts --reporter=verbose
+      - name: Clean install from generated lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Run all workspace tests
+        run: npm test
+      - name: TypeScript checks
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Verify Preload and Main build outputs
+        run: |
+          test -f apps/desktop/out/preload/index.cjs
+          test -f apps/desktop/out/main/index.js
+          echo "Preload and Main build outputs exist."
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m0-task3-final-verification
+          path: |
+            package-lock.json
+            apps/desktop/out/preload/index.cjs
+            apps/desktop/out/main/index.js
+          if-no-files-found: warn
+          retention-days: 3
