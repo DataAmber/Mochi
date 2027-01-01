@@ -112,7 +112,7 @@
 - [x] Add matching versioned metadata for every Topic and Markdown Document.
 - [x] Document how to load the sample Workspace through the public storage API.
 - [x] Add a test that loads the checked-in demo Workspace and asserts its Topics and Document counts.
-- [ ] Run repository typecheck, tests, and build; record the final CI result.
+- [x] Run repository typecheck, tests, and build; record the final CI result.
 
 ## Execution rulings
 
@@ -120,7 +120,8 @@
 
 ## Verification record
 
-- Final GitHub Actions verification: [run 53177472177](https://github.com/DataAmber/Mochi/actions/runs/53177472177), on commit `d3533c765be491ebac0cd32c0aa9d4f7ae2a76c3`. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
+- Initial implementation GitHub Actions verification: [run 53177825204](https://github.com/DataAmber/Mochi/actions/runs/53177825204). `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed (143 tests).
+- Demo-enhanced branch GitHub Actions verification: [run 53182022468](https://github.com/DataAmber/Mochi/actions/runs/53182022468), on commit `ad97d4c45d061d551b3afdb0b0abaf4d79e8a62c`. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed (144 tests: 14 desktop, 109 contracts, 21 storage).
 - The complete test suite includes 14 desktop tests, 109 contract tests, and 20 storage tests (143 total).
 - CI reported zero npm audit vulnerabilities.
 - Local execution was unavailable in this session; verification was performed on GitHub Actions.
