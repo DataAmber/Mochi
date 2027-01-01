@@ -113,16 +113,16 @@
 - [x] Open the parent storage directory and retain its handle during the read.
 - [x] Open the child file with no-follow semantics where supported; compare the opened handle's device/inode and file type against the inspected entry.
 - [x] Read from the opened file handle, not by resolving the pathname a second time.
-- [x] Revalidate the parent directory identity and canonical path around the child open.
+- [x] Revalidate the parent directory identity and canonical path around the child open; verify the canonical file path resolves to the same device/inode as the opened handle.
 - [x] Add a concurrent replacement/symlink regression test.
 - [x] Run focused storage tests, repository typecheck, full tests, and desktop build on the updated PR head via GitHub Actions.
-- [x] Review the revised diff against the P2 finding; the read now uses a no-follow file handle and reads from that handle, with parent directory descriptor anchoring on Linux/macOS and parent identity revalidation around the read on other platforms.
+- [x] Review the revised diff against the P2 finding; the read now uses a no-follow file handle and reads from that handle, with parent directory descriptor anchoring on Linux/macOS and parent identity plus canonical file identity revalidation on other platforms.
 - [x] Record updated-head CI run 53196346398: dependency installation, typecheck, tests, and desktop build all passed.
 
 ## Post-review verification record
 
-- Updated PR head: `2e64b3d482b001aaefe82671f436cffca2d4aadd`.
-- GitHub Actions: https://github.com/DataAmber/Mochi/actions/runs/53196346398 — all four verification stages passed.
+- Updated implementation PR head: `c58da58d97efe24bb73506f3e58ecbe016d57637`.
+- GitHub Actions: https://github.com/DataAmber/Mochi/actions/runs/53196612188 — all four verification stages passed.
 - The first hardening run failed typecheck because the existing metadata `readFile` import was inadvertently removed; it was restored before the successful run.
 - Local command execution remains unavailable; verification is based on GitHub Actions.
 
