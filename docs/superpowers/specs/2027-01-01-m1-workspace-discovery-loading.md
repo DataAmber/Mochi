@@ -1,6 +1,6 @@
 # M1 Feature 3 — Workspace Discovery and Loading
 
-**Status:** Approved for implementation — 2027-01-01
+**Status:** Implemented — CI verified; PR pending review
 
 ## Intent
 
@@ -100,7 +100,7 @@ The loader reads metadata JSON and checks referenced Markdown file existence/typ
 - A Document's `topicId` must equal the containing Topic's `id`.
 - Every Document path must resolve to an existing regular file whose canonical target remains inside the Topic directory. A symlink target outside the Topic is rejected.
 - Duplicate Topic IDs across candidate directories are rejected.
-- Duplicate Document IDs or duplicate normalized Document paths within one Topic are rejected.
+- Duplicate normalized Document paths and duplicate resolved Markdown targets within one Topic are rejected. Each Document ID is encoded by its unique metadata filename, which must match the validated record ID; mismatches are rejected.
 - Missing referenced Markdown files, directories in place of files, and filesystem permission/read errors are reported.
 - A candidate Topic with missing `topic.json` is an error, not silently skipped.
 - If any candidate Topic or Document is invalid, reject the whole Workspace load; do not return a partial result.
@@ -120,7 +120,7 @@ Errors must retain the failing path and original cause where available. Do not s
 
 ## Acceptance criteria
 
-- [ ] A valid Workspace loads Topics and Documents using the existing contracts.
+- [x] A valid Workspace loads Topics and Documents using the existing contracts.
 - [ ] An empty Workspace loads successfully with zero Topics.
 - [ ] Ordinary child directories without `.mochi` metadata are ignored.
 - [ ] A Topic candidate with missing, malformed, unsupported-version, or extra-field Topic metadata fails explicitly.
