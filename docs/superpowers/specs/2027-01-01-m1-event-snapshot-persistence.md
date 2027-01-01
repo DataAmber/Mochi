@@ -1,6 +1,6 @@
 # M1 Feature — Event Persistence and Snapshot Storage
 
-**Status:** In Review
+**Status:** Done
 
 ## Intent
 
@@ -110,6 +110,6 @@ Expose the following operations from @mochi/storage:
 ## Verification Record
 
 - Pull request: https://github.com/DataAmber/Mochi/pull/20
-- GitHub Actions verification: https://github.com/DataAmber/Mochi/actions/runs/53194483956 (typecheck, tests, and desktop build passed on implementation commit 9a375b16a0fc124a37b86a57ae61c5ee936c403e).
+- GitHub Actions verification: https://github.com/DataAmber/Mochi/actions/runs/53194613141 (PR workflow passed on final reviewed head c4ef2b1100f04769bf0d09ce75636ac260d15655; typecheck, tests, and desktop build all succeeded).
 - A documented self-review was completed; no unresolved Critical or Important findings remain.
 - Assertion-level TDD RED runs were not observed for every task because intermediate Actions runs were cancelled by newer commits. This limitation is recorded in the Implementation Plan and PR.
