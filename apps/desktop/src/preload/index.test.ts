@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { APP_PING_CHANNEL } from '@mochi/contracts';
+import { contextBridge } from 'electron';
 
 const electronMocks = vi.hoisted(() => ({
   exposeInMainWorld: vi.fn(),
@@ -12,6 +13,8 @@ vi.mock('electron', () => ({
 }));
 
 import './index.ts';
+
+console.log('PRELOAD_DIAGNOSTIC', contextBridge.exposeInMainWorld === electronMocks.exposeInMainWorld, electronMocks.exposeInMainWorld.mock.calls);
 
 describe('Mochi Preload API', () => {
   it('exposes exactly the narrow mochi.app.ping API', () => {
