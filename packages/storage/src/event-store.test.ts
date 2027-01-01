@@ -3,6 +3,7 @@ import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appendEvent, loadEvents } from './index.js';
+import { StorageError } from './topic-storage.js';
 
 const topic = { schemaVersion: 1, id: '01ARZ3NDEKTSV4RRFFQ69G5FAV', name: 'Alpha', createdAt: '2027-01-01T10:00:00.000Z', updatedAt: '2027-01-01T10:00:00.000Z' };
 const roots: string[] = [];
@@ -72,7 +73,7 @@ describe('Event persistence', () => {
     const outside = join(topicPath, 'outside.json');
     await writeFile(outside, JSON.stringify(event(id, '2027-01-01T10:00:00.000Z')));
     await symlink(outside, join(eventsPath, `${id}.json`));
-    await expect(loadEvents(topicPath)).rejects.toThrow(/symbolic link/i);
+    await expect(loadEvents(topicPath)).rejects.toBeInstanceOf(StorageError);
   });
 
   it('rejects a symbolic-link Events directory', async () => {
