@@ -96,7 +96,6 @@ async function openDirectoryHandle(path: string, description: string): Promise<F
       || !current.isDirectory()
       || opened.dev !== current.dev
       || opened.ino !== current.ino
-      || await realpath(path) !== path
     ) {
       throw new StorageError(`${description} changed during validation`, path);
     }
@@ -111,12 +110,20 @@ async function openDirectoryHandle(path: string, description: string): Promise<F
 export async function getTopicStorageContext(topicDirectoryPath: string): Promise<TopicStorageContext> {
   const descriptorRoot = assertDescriptorRelativeSupport(topicDirectoryPath);
   const topicDirectory = await resolveRealDirectory(topicDirectoryPath, 'Topic directory');
+  const initialTopicStats = await lstat(topicDirectory);
   const topicHandle = await openDirectoryHandle(topicDirectory, 'Topic directory');
   let metadataHandle: FileHandle | undefined;
   let metadataFileHandle: FileHandle | undefined;
   const metadataDirectoryPath = join(topicDirectory, '.mochi');
   try {
     const topicStats = await topicHandle.stat();
+    if (
+      topicStats.dev !== initialTopicStats.dev
+      || topicStats.ino !== initialTopicStats.ino
+      || await realpath(topicDirectory) !== topicDirectory
+    ) {
+      throw new StorageError('Topic directory changed during validation', topicDirectory);
+    }
     const metadataPath = join(descriptorPath(topicHandle.fd, descriptorRoot), '.mochi');
     metadataHandle = await openDirectoryHandle(metadataPath, 'Topic metadata directory');
     const metadataStats = await metadataHandle.stat();
@@ -252,7 +259,7 @@ export async function atomicCreateFile(directory: StorageDirectory, fileName: st
   }
   const destinationPath = join(directory.path, fileName);
   const temporaryPath = join(directory.descriptorPath, `.tmp-${randomUUID()}`);
-  const descriptorRoot = assertDescriptorRelativeSupport(directory.path);
+  assertDescriptorRelativeSupport(directory.path);
   let handle: FileHandle | undefined;
   let temporaryFileCreated = false;
   try {
@@ -305,7 +312,7 @@ export async function readStorageFile(directory: StorageDirectory, fileName: str
   const filePath = join(directory.path, fileName);
   let fileHandle: FileHandle | undefined;
   try {
-    const descriptorRoot = assertDescriptorRelativeSupport(directory.path);
+    assertDescriptorRelativeSupport(directory.path);
     const openedDirectoryStats = await directory.handle.stat();
     const currentDirectoryStats = await lstat(directory.descriptorPath);
     if (
