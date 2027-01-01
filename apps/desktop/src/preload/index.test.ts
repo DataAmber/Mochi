@@ -19,6 +19,15 @@ describe('Mochi Preload API', () => {
     expect(contextBridge.exposeInMainWorld).toBe(electronMocks.exposeInMainWorld);
   });
 
+  it('executes the Preload entry when dynamically imported after mock setup', async () => {
+    vi.resetModules();
+    electronMocks.exposeInMainWorld.mockClear();
+
+    await import('./index.ts');
+
+    expect(electronMocks.exposeInMainWorld).toHaveBeenCalledOnce();
+  });
+
   it('exposes exactly the narrow mochi.app.ping API', () => {
     expect(electronMocks.exposeInMainWorld).toHaveBeenCalledOnce();
     expect(electronMocks.exposeInMainWorld).toHaveBeenCalledWith(
