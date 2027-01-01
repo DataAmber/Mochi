@@ -8,10 +8,16 @@ SERVICES=(websockify x11vnc openbox xvfb)
 fail() { printf 'stop-gui: ERROR: %s\n' "$*" >&2; exit 1; }
 log() { printf 'stop-gui: %s\n' "$*"; }
 
+command -v realpath >/dev/null 2>&1 || fail "missing 'realpath'"
+command -v stat >/dev/null 2>&1 || fail "missing 'stat'"
+[[ ! -L "$STATE_DIR" ]] || fail "MOCHI_GUI_STATE_DIR must not be a symbolic link"
+STATE_DIR="$(realpath -m -- "$STATE_DIR")"
+[[ "$STATE_DIR" != / && "$STATE_DIR" != /tmp && "$STATE_DIR" != /var/tmp && "$STATE_DIR" != "${HOME:-}" && "$STATE_DIR" != "${XDG_RUNTIME_DIR:-}" ]] || fail "MOCHI_GUI_STATE_DIR must be a dedicated private directory, not a shared/system directory"
 if [[ ! -d "$STATE_DIR" ]]; then
   log "no managed GUI state exists; nothing to stop"
   exit 0
 fi
+[[ "$(stat -c '%u' "$STATE_DIR")" == "$UID" && "$(stat -c '%a' "$STATE_DIR")" == 700 ]] || fail "MOCHI_GUI_STATE_DIR must be owned by the current user with permissions 700"
 
 exec 9>"$STATE_DIR/lock"
 flock -n 9 || fail "another GUI start/stop operation is in progress for $STATE_DIR"
