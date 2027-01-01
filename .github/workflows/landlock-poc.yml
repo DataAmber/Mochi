@@ -31,6 +31,8 @@ jobs:
             -o /tmp/open-fd-bypass tools/landlock-poc/open-fd-bypass.c
           gcc -std=c11 -O2 -Wall -Wextra -Werror \
             -o /tmp/otmpfile-linkat tools/landlock-poc/otmpfile-linkat.c
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            -o /tmp/open-fd-read tools/landlock-poc/open-fd-read.c
 
       - name: Verify directory-FD and symlink containment
         run: /tmp/landlock-poc
@@ -40,3 +42,6 @@ jobs:
 
       - name: Verify anonymous O_TMPFILE publication boundary
         run: /tmp/otmpfile-linkat
+
+      - name: Reproduce reads through a pre-opened file FD
+        run: /tmp/open-fd-read
