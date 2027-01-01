@@ -1,6 +1,6 @@
 # M1 Feature 1 — Topic and Document Contracts
 
-**Status:** Implemented — PR pending review
+**Status:** Done
 
 ## Intent
 

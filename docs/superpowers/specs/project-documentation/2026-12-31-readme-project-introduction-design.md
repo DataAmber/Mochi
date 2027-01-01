@@ -1,5 +1,7 @@
 # Mochi Product Direction & Project Introduction — Design Spec
 
+**Status:** In Review
+
 ## 1. Intent
 
 Establish a consistent product definition for Mochi and introduce the project to developers and potential contributors through its GitHub README.

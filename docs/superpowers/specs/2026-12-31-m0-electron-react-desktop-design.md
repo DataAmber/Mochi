@@ -1,6 +1,6 @@
 # M0 Task 2 — Electron + React Secure Desktop
 
-**Status:** Proposed
+**Status:** In Review
 
 ## Objective
 

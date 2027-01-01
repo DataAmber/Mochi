@@ -1,6 +1,6 @@
 # M1 Feature 2 — Event and Snapshot Contracts
 
-**Status:** Implemented — CI verified; PR under review
+**Status:** Done
 
 ## Intent
 
