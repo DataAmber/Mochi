@@ -27,6 +27,7 @@ export class WorkspaceLoadError extends Error {
   }
 }
 
+// Temporary compile-safe stub used only to execute the test-first RED phase.
 export async function loadWorkspace(
   workspacePath: string,
 ): Promise<Workspace> {
