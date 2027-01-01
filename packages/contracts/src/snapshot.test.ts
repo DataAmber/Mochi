@@ -24,7 +24,7 @@ describe('SnapshotSchema', () => {
     ).toBe(true);
   });
 
-  it.each([
+  it.each<[string, string]>([
     ['uppercase hexadecimal', 'A'.repeat(64)],
     ['short digest', 'a'.repeat(63)],
     ['long digest', 'a'.repeat(65)],
