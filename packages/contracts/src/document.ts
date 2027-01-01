@@ -22,7 +22,7 @@ const TopicRelativeMarkdownPathSchema = z.string().refine(
       return false;
     }
 
-    if (segments[0] === '.mochi') {
+    if (segments[0].toLowerCase() === '.mochi') {
       return false;
     }
 
