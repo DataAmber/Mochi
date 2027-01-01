@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { APP_PING_CHANNEL } from '@mochi/contracts';
 import { contextBridge } from 'electron';
 
@@ -12,9 +12,14 @@ vi.mock('electron', () => ({
   ipcRenderer: { invoke: electronMocks.invoke },
 }));
 
-import './index.ts';
-
-console.log('PRELOAD_DIAGNOSTIC', contextBridge.exposeInMainWorld === electronMocks.exposeInMainWorld, electronMocks.exposeInMainWorld.mock.calls);
+beforeAll(async () => {
+  await import('./index.ts');
+  console.log(
+    'PRELOAD_DIAGNOSTIC',
+    contextBridge.exposeInMainWorld === electronMocks.exposeInMainWorld,
+    electronMocks.exposeInMainWorld.mock.calls,
+  );
+});
 
 describe('Mochi Preload API', () => {
   it('exposes exactly the narrow mochi.app.ping API', () => {
