@@ -317,7 +317,7 @@ export async function readStorageFile(directory: StorageDirectory, fileName: str
   try {
     assertDescriptorRelativeSupport(directory.path);
     const openedDirectoryStats = await directory.handle.stat();
-    const currentDirectoryStats = await lstat(directory.descriptorPath);
+    const currentDirectoryStats = await stat(directory.descriptorPath);
     if (
       !openedDirectoryStats.isDirectory()
       || !currentDirectoryStats.isDirectory()
