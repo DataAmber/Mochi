@@ -191,7 +191,8 @@ fi
 
 # A partial or stale state is not adopted. Stop only entries whose PID and
 # private environment marker still match; mismatched/reused PIDs are never signalled.
-for service in "${SERVICES[@]}"; do
+for ((i=${#SERVICES[@]}-1; i>=0; i--)); do
+  service="${SERVICES[$i]}"
   if read_record "$service"; then
     terminate_record "$service" "$RECORD_PID" "$RECORD_IDENTITY"
   else
@@ -203,6 +204,7 @@ for binary in Xvfb openbox x11vnc websockify python3 flock; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing '$binary'. Install the documented Codespaces GUI prerequisites first."
 done
 [[ -d "$NOVNC_WEB_ROOT" ]] || fail "noVNC web root not found at $NOVNC_WEB_ROOT; install the novnc package or set MOCHI_GUI_NOVNC_WEB_ROOT"
+[[ -f "$NOVNC_WEB_ROOT/vnc.html" ]] || fail "noVNC client file not found at $NOVNC_WEB_ROOT/vnc.html"
 
 check_port_available() {
   local port="$1"
