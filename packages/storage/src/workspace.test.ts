@@ -287,4 +287,101 @@ describe('loadWorkspace', () => {
     await expect(loadWorkspace(root)).rejects.toThrow(/outside the Topic directory/i);
   });
 
+
+  it('does not follow a symlinked Topic directory entry', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const outside = await createWorkspace();
+    temporaryDirectories.push(outside);
+    await writeTopic(outside, 'topic', topicA);
+    const { symlink } = await import('node:fs/promises');
+    await symlink(join(outside, 'topic'), join(root, 'linked-topic'), 'dir');
+
+    await expect(loadWorkspace(root)).resolves.toEqual({
+      rootPath: root,
+      topics: [],
+    });
+  });
+
+  it('rejects a symlinked Topic metadata file', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const topicPath = join(root, 'alpha');
+    const metadataPath = join(topicPath, '.mochi');
+    await mkdir(metadataPath, { recursive: true });
+    await writeFile(join(metadataPath, 'topic-copy.json'), JSON.stringify(topicA));
+    const { symlink } = await import('node:fs/promises');
+    await symlink(
+      join(metadataPath, 'topic-copy.json'),
+      join(metadataPath, 'topic.json'),
+    );
+
+    await expect(loadWorkspace(root)).rejects.toThrow(/symbolic link/i);
+  });
+
+  it('rejects a Document metadata directory symlink', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    const outside = await createWorkspace();
+    temporaryDirectories.push(outside);
+    await mkdir(join(outside, 'documents'));
+    const topicPath = join(root, 'alpha');
+    const metadataPath = join(topicPath, '.mochi');
+    await mkdir(metadataPath, { recursive: true });
+    await writeFile(join(metadataPath, 'topic.json'), JSON.stringify(topicA));
+    const { symlink } = await import('node:fs/promises');
+    await symlink(join(outside, 'documents'), join(metadataPath, 'documents'), 'dir');
+
+    await expect(loadWorkspace(root)).rejects.toThrow(/symbolic link/i);
+  });
+
+  it('accepts a Document symlink whose target remains inside its Topic', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA);
+    const topicPath = join(root, 'alpha');
+    const id = '01ARZ3NDEKTSV4RRFFQ69G5FB7';
+    const documentsPath = join(topicPath, '.mochi', 'documents');
+    const document = {
+      schemaVersion: 1,
+      id,
+      topicId: topicA.id,
+      path: 'alias.md',
+      format: 'markdown',
+      createdAt: '2027-01-01T10:00:00.000Z',
+      updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    const { symlink } = await import('node:fs/promises');
+    await symlink(join(topicPath, 'spec.md'), join(topicPath, 'alias.md'));
+    await writeFile(join(documentsPath, `${id}.json`), JSON.stringify(document));
+
+    const result = await loadWorkspace(root);
+
+    expect(result.topics[0]?.documents[0]?.filePath).toBe(
+      join(topicPath, 'spec.md'),
+    );
+  });
+
+  it('rejects a Document path that resolves to a directory', async () => {
+    const root = await createWorkspace();
+    temporaryDirectories.push(root);
+    await writeTopic(root, 'alpha', topicA);
+    const topicPath = join(root, 'alpha');
+    const documentsPath = join(topicPath, '.mochi', 'documents');
+    const id = '01ARZ3NDEKTSV4RRFFQ69G5FB8';
+    const document = {
+      schemaVersion: 1,
+      id,
+      topicId: topicA.id,
+      path: 'folder.md',
+      format: 'markdown',
+      createdAt: '2027-01-01T10:00:00.000Z',
+      updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    await mkdir(join(topicPath, 'folder.md'));
+    await writeFile(join(documentsPath, `${id}.json`), JSON.stringify(document));
+
+    await expect(loadWorkspace(root)).rejects.toThrow(/regular file/i);
+  });
+
 });
