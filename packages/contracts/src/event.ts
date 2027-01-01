@@ -3,6 +3,8 @@ import { UtcDateTimeSchema, UlidSchema } from './primitives.js';
 import { DocumentSchema } from './document.js';
 import { SnapshotSchema } from './snapshot.js';
 import { TopicSchema } from './topic.js';
+import { WorkflowEvaluationSchema } from './workflow-evaluation.js';
+import { WorkflowRunSchema } from './workflow-run.js';
 
 const EventEnvelopeShape = {
   schemaVersion: z.literal(1),
@@ -51,6 +53,22 @@ const DocumentDeletedEventSchema = z
   })
   .strict();
 
+const WorkflowStartedEventSchema = z
+  .object({
+    ...EventEnvelopeShape,
+    type: z.literal('workflow.started'),
+    payload: z.object({ run: WorkflowRunSchema }).strict(),
+  })
+  .strict();
+
+const WorkflowEvaluatedEventSchema = z
+  .object({
+    ...EventEnvelopeShape,
+    type: z.literal('workflow.evaluated'),
+    payload: z.object({ evaluation: WorkflowEvaluationSchema }).strict(),
+  })
+  .strict();
+
 const ReviewCompletedEventSchema = z
   .object({
     ...EventEnvelopeShape,
@@ -67,6 +85,8 @@ export const EventSchema = z
     DocumentUpdatedEventSchema,
     DocumentDeletedEventSchema,
     ReviewCompletedEventSchema,
+    WorkflowStartedEventSchema,
+    WorkflowEvaluatedEventSchema,
   ])
   .superRefine((event, context) => {
     switch (event.type) {
@@ -116,6 +136,26 @@ export const EventSchema = z
         });
         break;
       }
+
+      case 'workflow.started':
+        if (event.payload.run.topicId !== event.topicId) {
+          context.addIssue({
+            code: 'custom',
+            path: ['payload', 'run', 'topicId'],
+            message: 'Workflow Run topicId must match the event topicId',
+          });
+        }
+        break;
+
+      case 'workflow.evaluated':
+        if (event.payload.evaluation.topicId !== event.topicId) {
+          context.addIssue({
+            code: 'custom',
+            path: ['payload', 'evaluation', 'topicId'],
+            message: 'Workflow Evaluation topicId must match the event topicId',
+          });
+        }
+        break;
 
       case 'document.deleted':
         break;
