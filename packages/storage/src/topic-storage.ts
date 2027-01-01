@@ -1,15 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import type { FileHandle } from 'node:fs/promises';
-import {
-  lstat,
-  mkdir,
-  open,
-  link,
-  readFile,
-  realpath,
-  unlink,
-} from 'node:fs/promises';
+import { lstat, mkdir, open, link, realpath, unlink } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import { TopicSchema, type Topic } from '@mochi/contracts';
 
@@ -28,13 +20,42 @@ export class StorageError extends Error {
 export type TopicStorageContext = {
   topicDirectoryPath: string;
   metadataDirectoryPath: string;
+  metadataDirectoryDev: number;
+  metadataDirectoryIno: number;
   topic: Topic;
+};
+
+export type StorageDirectory = {
+  path: string;
+  descriptorPath: string;
+  handle: FileHandle;
+  parentHandle: FileHandle;
+  close(): Promise<void>;
 };
 
 type StorageDirectoryName = 'events' | 'snapshots';
 
 function isErrno(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+}
+
+function assertDescriptorRelativeSupport(path: string): string {
+  if (process.platform !== 'linux' && process.platform !== 'darwin') {
+    throw new StorageError(
+      'Secure Topic storage is unavailable on this platform because descriptor-relative filesystem operations are not supported',
+      path,
+      undefined,
+      'ERR_UNSUPPORTED_PLATFORM',
+    );
+  }
+  if (fsConstants.O_DIRECTORY === undefined || fsConstants.O_NOFOLLOW === undefined) {
+    throw new StorageError('Required no-follow directory operations are unavailable on this platform', path, undefined, 'ERR_UNSUPPORTED_PLATFORM');
+  }
+  return process.platform === 'linux' ? '/proc/self/fd' : '/dev/fd';
+}
+
+function descriptorPath(fd: number, root: string): string {
+  return join(root, String(fd));
 }
 
 function isWithinDirectory(directoryPath: string, candidatePath: string): boolean {
@@ -55,12 +76,8 @@ async function resolveRealDirectory(path: string, description: string): Promise<
   } catch (error) {
     throw new StorageError(`Unable to inspect ${description}`, path, error);
   }
-  if (stats.isSymbolicLink()) {
-    throw new StorageError(`Symbolic link is not allowed for ${description}`, path);
-  }
-  if (!stats.isDirectory()) {
-    throw new StorageError(`${description} must be a directory`, path);
-  }
+  if (stats.isSymbolicLink()) throw new StorageError(`Symbolic link is not allowed for ${description}`, path);
+  if (!stats.isDirectory()) throw new StorageError(`${description} must be a directory`, path);
   try {
     return await realpath(path);
   } catch (error) {
@@ -68,109 +85,211 @@ async function resolveRealDirectory(path: string, description: string): Promise<
   }
 }
 
-export async function getTopicStorageContext(topicDirectoryPath: string): Promise<TopicStorageContext> {
-  const topicDirectory = await resolveRealDirectory(topicDirectoryPath, 'Topic directory');
-  const metadataDirectoryPath = join(topicDirectory, '.mochi');
-  const metadataDirectory = await resolveRealDirectory(metadataDirectoryPath, 'Topic metadata directory');
-  assertWithinDirectory(topicDirectory, metadataDirectory, 'Topic metadata directory', metadataDirectoryPath);
-  const topicMetadataPath = join(metadataDirectory, 'topic.json');
-  let metadataStats;
+async function openDirectoryHandle(path: string, description: string): Promise<FileHandle> {
+  const handle = await open(path, fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW);
   try {
-    metadataStats = await lstat(topicMetadataPath);
+    const opened = await handle.stat();
+    const current = await lstat(path);
+    if (
+      !opened.isDirectory()
+      || current.isSymbolicLink()
+      || !current.isDirectory()
+      || opened.dev !== current.dev
+      || opened.ino !== current.ino
+      || await realpath(path) !== path
+    ) {
+      throw new StorageError(`${description} changed during validation`, path);
+    }
+    return handle;
   } catch (error) {
-    throw new StorageError('Unable to inspect Topic metadata', topicMetadataPath, error);
+    await handle.close();
+    if (error instanceof StorageError) throw error;
+    throw new StorageError(`Unable to safely open ${description}`, path, error);
   }
-  if (metadataStats.isSymbolicLink()) {
-    throw new StorageError('Symbolic link is not allowed for Topic metadata', topicMetadataPath);
-  }
-  if (!metadataStats.isFile()) {
-    throw new StorageError('Topic metadata must be a regular file', topicMetadataPath);
-  }
-  let source: string;
+}
+
+export async function getTopicStorageContext(topicDirectoryPath: string): Promise<TopicStorageContext> {
+  const descriptorRoot = assertDescriptorRelativeSupport(topicDirectoryPath);
+  const topicDirectory = await resolveRealDirectory(topicDirectoryPath, 'Topic directory');
+  const topicHandle = await openDirectoryHandle(topicDirectory, 'Topic directory');
+  let metadataHandle: FileHandle | undefined;
+  let metadataFileHandle: FileHandle | undefined;
+  const metadataDirectoryPath = join(topicDirectory, '.mochi');
   try {
-    const canonicalMetadataPath = await realpath(topicMetadataPath);
-    assertWithinDirectory(metadataDirectory, canonicalMetadataPath, 'Topic metadata file', topicMetadataPath);
-    source = await readFile(canonicalMetadataPath, 'utf8');
+    const topicStats = await topicHandle.stat();
+    const metadataPath = join(descriptorPath(topicHandle.fd, descriptorRoot), '.mochi');
+    metadataHandle = await openDirectoryHandle(metadataPath, 'Topic metadata directory');
+    const metadataStats = await metadataHandle.stat();
+    const canonicalMetadataDirectory = await realpath(metadataPath);
+    assertWithinDirectory(topicDirectory, canonicalMetadataDirectory, 'Topic metadata directory', metadataDirectoryPath);
+
+    const metadataFilePath = join(descriptorPath(metadataHandle.fd, descriptorRoot), 'topic.json');
+    const initialFileStats = await lstat(metadataFilePath);
+    if (initialFileStats.isSymbolicLink()) throw new StorageError('Symbolic link is not allowed for Topic metadata', metadataDirectoryPath + '/topic.json');
+    if (!initialFileStats.isFile()) throw new StorageError('Topic metadata must be a regular file', metadataDirectoryPath + '/topic.json');
+
+    metadataFileHandle = await open(metadataFilePath, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+    const openedFileStats = await metadataFileHandle.stat();
+    if (
+      !openedFileStats.isFile()
+      || openedFileStats.dev !== initialFileStats.dev
+      || openedFileStats.ino !== initialFileStats.ino
+    ) {
+      throw new StorageError('Topic metadata changed during validation', metadataDirectoryPath + '/topic.json');
+    }
+    const canonicalMetadataFile = await realpath(metadataFilePath);
+    assertWithinDirectory(canonicalMetadataDirectory, canonicalMetadataFile, 'Topic metadata file', metadataDirectoryPath + '/topic.json');
+    const canonicalFileStats = await lstat(canonicalMetadataFile);
+    if (canonicalFileStats.dev !== openedFileStats.dev || canonicalFileStats.ino !== openedFileStats.ino || !canonicalFileStats.isFile()) {
+      throw new StorageError('Canonical Topic metadata path does not identify the opened file', metadataDirectoryPath + '/topic.json');
+    }
+
+    const source = await metadataFileHandle.readFile({ encoding: 'utf8' });
+    let rawTopic: unknown;
+    try {
+      rawTopic = JSON.parse(source) as unknown;
+    } catch (error) {
+      throw new StorageError('Malformed Topic metadata JSON', metadataDirectoryPath + '/topic.json', error);
+    }
+    const parsedTopic = TopicSchema.safeParse(rawTopic);
+    if (!parsedTopic.success) {
+      throw new StorageError(`Invalid Topic metadata: ${parsedTopic.error.message}`, metadataDirectoryPath + '/topic.json', parsedTopic.error);
+    }
+
+    const currentTopic = await lstat(topicDirectory);
+    const currentMetadata = await lstat(join(topicDirectory, '.mochi'));
+    if (
+      currentTopic.dev !== topicStats.dev || currentTopic.ino !== topicStats.ino
+      || currentMetadata.dev !== metadataStats.dev || currentMetadata.ino !== metadataStats.ino
+      || currentMetadata.isSymbolicLink()
+    ) {
+      throw new StorageError('Topic metadata directory changed during access', metadataDirectoryPath);
+    }
+
+    return {
+      topicDirectoryPath: topicDirectory,
+      metadataDirectoryPath: canonicalMetadataDirectory,
+      metadataDirectoryDev: metadataStats.dev,
+      metadataDirectoryIno: metadataStats.ino,
+      topic: parsedTopic.data,
+    };
   } catch (error) {
     if (error instanceof StorageError) throw error;
-    throw new StorageError('Unable to read Topic metadata', topicMetadataPath, error);
+    throw new StorageError('Unable to safely read Topic metadata', metadataDirectoryPath + '/topic.json', error);
+  } finally {
+    await Promise.all([metadataFileHandle?.close(), metadataHandle?.close(), topicHandle.close()]);
   }
-  let rawTopic: unknown;
-  try {
-    rawTopic = JSON.parse(source) as unknown;
-  } catch (error) {
-    throw new StorageError('Malformed Topic metadata JSON', topicMetadataPath, error);
-  }
-  const parsedTopic = TopicSchema.safeParse(rawTopic);
-  if (!parsedTopic.success) {
-    throw new StorageError(`Invalid Topic metadata: ${parsedTopic.error.message}`, topicMetadataPath, parsedTopic.error);
-  }
-  return { topicDirectoryPath: topicDirectory, metadataDirectoryPath: metadataDirectory, topic: parsedTopic.data };
 }
 
 export async function ensureStorageDirectory(
   context: TopicStorageContext,
   name: StorageDirectoryName,
   create: boolean,
-): Promise<string | undefined> {
+): Promise<StorageDirectory | undefined> {
+  const descriptorRoot = assertDescriptorRelativeSupport(join(context.metadataDirectoryPath, name));
+  let parentHandle: FileHandle | undefined;
+  let storageHandle: FileHandle | undefined;
   const directoryPath = join(context.metadataDirectoryPath, name);
   try {
-    await lstat(directoryPath);
-  } catch (error) {
-    if (!isErrno(error, 'ENOENT')) {
-      throw new StorageError(`Unable to inspect ${name} directory`, directoryPath, error);
+    parentHandle = await openDirectoryHandle(context.metadataDirectoryPath, 'Topic metadata directory');
+    const parentStats = await parentHandle.stat();
+    if (parentStats.dev !== context.metadataDirectoryDev || parentStats.ino !== context.metadataDirectoryIno) {
+      throw new StorageError('Topic metadata directory was replaced after validation', context.metadataDirectoryPath);
     }
-    if (!create) return undefined;
+    const childPath = join(descriptorPath(parentHandle.fd, descriptorRoot), name);
     try {
-      await mkdir(directoryPath);
-    } catch (createError) {
-      if (!isErrno(createError, 'EEXIST')) {
-        throw new StorageError(`Unable to create ${name} directory`, directoryPath, createError);
+      await lstat(childPath);
+    } catch (error) {
+      if (!isErrno(error, 'ENOENT')) throw error;
+      if (!create) {
+        await parentHandle.close();
+        return undefined;
+      }
+      try {
+        await mkdir(childPath);
+      } catch (createError) {
+        if (!isErrno(createError, 'EEXIST')) throw createError;
       }
     }
+
+    storageHandle = await openDirectoryHandle(childPath, `${name} directory`);
+    const openedStats = await storageHandle.stat();
+    const currentStats = await lstat(childPath);
+    if (
+      currentStats.isSymbolicLink()
+      || !currentStats.isDirectory()
+      || currentStats.dev !== openedStats.dev
+      || currentStats.ino !== openedStats.ino
+    ) {
+      throw new StorageError(`${name} directory changed during validation`, directoryPath);
+    }
+    const canonicalDirectory = await realpath(childPath);
+    assertWithinDirectory(context.metadataDirectoryPath, canonicalDirectory, `${name} directory`, directoryPath);
+
+    const result: StorageDirectory = {
+      path: directoryPath,
+      descriptorPath: descriptorPath(storageHandle.fd, descriptorRoot),
+      handle: storageHandle,
+      parentHandle,
+      async close() {
+        await Promise.all([storageHandle?.close(), parentHandle?.close()]);
+      },
+    };
+    storageHandle = undefined;
+    parentHandle = undefined;
+    return result;
+  } catch (error) {
+    if (error instanceof StorageError) throw error;
+    throw new StorageError(`Unable to safely access ${name} directory`, directoryPath, error);
+  } finally {
+    await Promise.all([storageHandle?.close(), parentHandle?.close()]);
   }
-  const canonicalDirectory = await resolveRealDirectory(directoryPath, `${name} directory`);
-  assertWithinDirectory(context.metadataDirectoryPath, canonicalDirectory, `${name} directory`, directoryPath);
-  return canonicalDirectory;
 }
 
-export async function atomicCreateFile(directoryPath: string, fileName: string, content: Buffer): Promise<void> {
+export async function atomicCreateFile(directory: StorageDirectory, fileName: string, content: Buffer): Promise<void> {
   if (basename(fileName) !== fileName || fileName === '.' || fileName === '..') {
-    throw new StorageError('Storage filename must be a single path segment', join(directoryPath, fileName));
+    throw new StorageError('Storage filename must be a single path segment', join(directory.path, fileName));
   }
-  const destinationPath = join(directoryPath, fileName);
-  const temporaryPath = join(directoryPath, `.tmp-${randomUUID()}`);
+  const destinationPath = join(directory.path, fileName);
+  const temporaryPath = join(directory.descriptorPath, `.tmp-${randomUUID()}`);
+  const descriptorRoot = assertDescriptorRelativeSupport(directory.path);
   let handle: FileHandle | undefined;
   let temporaryFileCreated = false;
   try {
+    const openedDirectoryStats = await directory.handle.stat();
+    const currentDirectoryStats = await lstat(directory.descriptorPath);
+    if (
+      !openedDirectoryStats.isDirectory()
+      || !currentDirectoryStats.isDirectory()
+      || currentDirectoryStats.isSymbolicLink()
+      || openedDirectoryStats.dev !== currentDirectoryStats.dev
+      || openedDirectoryStats.ino !== currentDirectoryStats.ino
+    ) {
+      throw new StorageError('Storage directory handle is no longer valid', directory.path);
+    }
     handle = await open(temporaryPath, 'wx', 0o600);
     temporaryFileCreated = true;
     await handle.writeFile(content);
     await handle.sync();
     await handle.close();
     handle = undefined;
-    await link(temporaryPath, destinationPath);
+    await link(temporaryPath, join(directory.descriptorPath, fileName));
   } catch (error) {
     if (isErrno(error, 'EEXIST')) {
       throw new StorageError('Storage destination already exists', destinationPath, error, 'EEXIST');
     }
+    if (error instanceof StorageError) throw error;
     throw new StorageError('Unable to atomically create storage file', destinationPath, error);
   } finally {
     let cleanupError: unknown;
     if (handle) {
-      try {
-        await handle.close();
-      } catch (error) {
-        cleanupError = error;
-      }
+      try { await handle.close(); } catch (error) { cleanupError = error; }
     }
     if (temporaryFileCreated) {
       try {
         await unlink(temporaryPath);
       } catch (error) {
-        if (!isErrno(error, 'ENOENT') && cleanupError === undefined) {
-          cleanupError = error;
-        }
+        if (!isErrno(error, 'ENOENT') && cleanupError === undefined) cleanupError = error;
       }
     }
     if (cleanupError !== undefined) {
@@ -179,110 +298,54 @@ export async function atomicCreateFile(directoryPath: string, fileName: string, 
   }
 }
 
-export async function readStorageFile(directoryPath: string, fileName: string): Promise<Buffer> {
+export async function readStorageFile(directory: StorageDirectory, fileName: string): Promise<Buffer> {
   if (basename(fileName) !== fileName || fileName === '.' || fileName === '..') {
-    throw new StorageError('Storage filename must be a single path segment', join(directoryPath, fileName));
+    throw new StorageError('Storage filename must be a single path segment', join(directory.path, fileName));
   }
-
-  const filePath = join(directoryPath, fileName);
-  let directoryHandle: FileHandle | undefined;
+  const filePath = join(directory.path, fileName);
   let fileHandle: FileHandle | undefined;
-
   try {
-    // Keep the parent directory open while resolving and reading its child. This
-    // lets us verify that the pathname still identifies the same directory.
-    const directoryFlags = fsConstants.O_RDONLY
-      | (fsConstants.O_DIRECTORY ?? 0)
-      | (fsConstants.O_NOFOLLOW ?? 0);
-    directoryHandle = await open(directoryPath, directoryFlags);
-    const openedDirectoryStats = await directoryHandle.stat();
-    if (!openedDirectoryStats.isDirectory()) {
-      throw new StorageError('Storage parent must be a directory', directoryPath);
-    }
-
-    const directoryStats = await lstat(directoryPath);
+    const descriptorRoot = assertDescriptorRelativeSupport(directory.path);
+    const openedDirectoryStats = await directory.handle.stat();
+    const currentDirectoryStats = await lstat(directory.descriptorPath);
     if (
-      directoryStats.isSymbolicLink()
-      || !directoryStats.isDirectory()
-      || directoryStats.dev !== openedDirectoryStats.dev
-      || directoryStats.ino !== openedDirectoryStats.ino
+      !openedDirectoryStats.isDirectory()
+      || !currentDirectoryStats.isDirectory()
+      || currentDirectoryStats.isSymbolicLink()
+      || openedDirectoryStats.dev !== currentDirectoryStats.dev
+      || openedDirectoryStats.ino !== currentDirectoryStats.ino
     ) {
-      throw new StorageError('Storage parent directory changed during validation', directoryPath);
+      throw new StorageError('Storage directory handle is no longer valid', directory.path);
     }
 
-    const canonicalDirectory = await realpath(directoryPath);
-    if (canonicalDirectory !== directoryPath) {
-      throw new StorageError('Storage parent directory is not canonical', directoryPath);
-    }
-
-    // Node does not expose openat(). On Linux and macOS, resolve the child
-    // through the already-open directory descriptor so a renamed/replaced
-    // parent pathname cannot redirect the child lookup.
-    const descriptorDirectoryPath = process.platform === 'linux'
-      ? join('/proc/self/fd', String(directoryHandle.fd))
-      : process.platform === 'darwin'
-        ? join('/dev/fd', String(directoryHandle.fd))
-        : directoryPath;
-    const openedFilePath = join(descriptorDirectoryPath, fileName);
-
-    let initialFileStats;
-    try {
-      initialFileStats = await lstat(openedFilePath);
-    } catch (error) {
-      throw new StorageError('Unable to inspect storage file', filePath, error);
-    }
-    if (initialFileStats.isSymbolicLink()) {
-      throw new StorageError('Symbolic link is not allowed for storage file', filePath);
-    }
-    if (!initialFileStats.isFile()) {
-      throw new StorageError('Storage entry must be a regular file', filePath);
-    }
-
-    // O_NOFOLLOW makes the final path component non-following, while fstat
-    // proves that the opened handle is the same regular file inspected above.
-    const fileFlags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
-    fileHandle = await open(openedFilePath, fileFlags);
-    const openedFileStats = await fileHandle.stat();
+    const descriptorFilePath = join(directory.descriptorPath, fileName);
+    const initialStats = await lstat(descriptorFilePath);
+    if (initialStats.isSymbolicLink()) throw new StorageError('Symbolic link is not allowed for storage file', filePath);
+    if (!initialStats.isFile()) throw new StorageError('Storage entry must be a regular file', filePath);
+    fileHandle = await open(descriptorFilePath, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+    const openedStats = await fileHandle.stat();
     if (
-      !openedFileStats.isFile()
-      || openedFileStats.dev !== initialFileStats.dev
-      || openedFileStats.ino !== initialFileStats.ino
+      !openedStats.isFile()
+      || openedStats.dev !== initialStats.dev
+      || openedStats.ino !== initialStats.ino
     ) {
       throw new StorageError('Storage file changed during validation', filePath);
     }
-
-    const canonicalPath = await realpath(openedFilePath);
-    assertWithinDirectory(canonicalDirectory, canonicalPath, 'Storage file', filePath);
-    const canonicalFileStats = await lstat(canonicalPath);
+    const canonicalPath = await realpath(descriptorFilePath);
+    assertWithinDirectory(directory.path, canonicalPath, 'Storage file', filePath);
+    const canonicalStats = await lstat(canonicalPath);
     if (
-      !canonicalFileStats.isFile()
-      || canonicalFileStats.dev !== openedFileStats.dev
-      || canonicalFileStats.ino !== openedFileStats.ino
+      !canonicalStats.isFile()
+      || canonicalStats.dev !== openedStats.dev
+      || canonicalStats.ino !== openedStats.ino
     ) {
       throw new StorageError('Canonical storage path does not identify the opened file', filePath);
     }
-
-    // Re-check the parent after opening the child so a replaced storage
-    // directory cannot silently redirect the pathname-based open.
-    const currentDirectoryStats = await lstat(directoryPath);
-    if (
-      currentDirectoryStats.isSymbolicLink()
-      || !currentDirectoryStats.isDirectory()
-      || currentDirectoryStats.dev !== openedDirectoryStats.dev
-      || currentDirectoryStats.ino !== openedDirectoryStats.ino
-      || await realpath(directoryPath) !== canonicalDirectory
-    ) {
-      throw new StorageError('Storage parent directory changed during file access', directoryPath);
-    }
-
     return await fileHandle.readFile();
   } catch (error) {
     if (error instanceof StorageError) throw error;
     throw new StorageError('Unable to safely read storage file', filePath, error);
   } finally {
-    await Promise.all([
-      fileHandle?.close(),
-      directoryHandle?.close(),
-    ]);
+    await fileHandle?.close();
   }
 }
