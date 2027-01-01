@@ -120,7 +120,7 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 ### Final PR verification
 
 - Pull request: [#19](https://github.com/DataAmber/Mochi/pull/19) — open, awaiting merge.
-- Baseline CI before review-feedback remediation: [run 53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393) completed successfully for the then-current PR head. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
+- Review-feedback remediation CI: [run 53191990564](https://github.com/DataAmber/Mochi/actions/runs/53191990564) completed successfully on commit `0374a9fd784e791df52e8cf5f00a32c33bc5f9c9`. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
 - Final review: author self-review completed; no Critical or Important findings. No independent reviewer tool was available in this session.
 - The Feature Spec is `Done` while PR #19 remains open, as merge is not a Done prerequisite.
 
@@ -128,7 +128,7 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 
 - Corrected the lifecycle and testing references in `AGENTS.md` to use separate Markdown list items.
 - Corrected PR #12's review classification from independent review to author self-review; the lifecycle standard permits documented self-review.
-- Corrected both final PR-head CI references to run [53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393), whose Verify job passed dependency installation, typecheck, tests, and build for the delivered pre-remediation implementation commit.
+- Verified the remediation commit's CI run [53191990564](https://github.com/DataAmber/Mochi/actions/runs/53191990564); its Verify job passed dependency installation, typecheck, tests, and build.
 - Re-ran this remediation review against all changed files; no unresolved Critical or Important findings remain.
 
 ### Lifecycle implementation
@@ -143,6 +143,6 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 
 - Existing CI evidence for migrated Features is linked in the table above.
 - New branch CI run [53189323347](https://github.com/DataAmber/Mochi/actions/runs/53189323347) passed for the Spec and Plan commits before the final lifecycle/Status normalization commits.
-- Subsequent review-feedback remediation commits trigger fresh CI runs; their results are recorded against the updated PR head in GitHub Actions.
+- The final PR-head CI run for the review-feedback remediation commit completed successfully; GitHub Actions is the authoritative run record.
 - Documentation links introduced by this Feature were checked against the repository paths: `AGENTS.md` → `docs/engineering/feature-lifecycle.md`; lifecycle Spec → lifecycle Plan.
 - No application code or dependencies were changed.
