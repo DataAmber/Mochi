@@ -113,14 +113,14 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 
 - Final review: author self-review (no independent reviewer tool is available in this session).
 - Reviewed the full documentation-only branch against the Spec, Plan, root `AGENTS.md`, existing testing conventions, and all nine migrated Specs.
-- The initial PR review identified three documentation/evidence findings: a literal `\\n` in `AGENTS.md`, PR #12 review evidence incorrectly classified as independent rather than author self-review, and a CI run reference whose head SHA did not match the final PR head. All three are corrected in this remediation.
+- The initial PR review identified three documentation/evidence findings: a literal `\n` in `AGENTS.md`, PR #12 review evidence incorrectly classified as independent rather than author self-review, and a CI run reference whose head SHA did not match the final PR head. All three are corrected in this remediation.
 - The PR #12 migration evidence now accurately identifies author self-review. The principal migration decision remains conservative: Specs with missing review, CI, runtime, or Acceptance Criteria evidence remain `In Review`, even when their PR is merged.
 - No product code, dependency, CI workflow, feature requirement, or Acceptance Criteria was changed.
 
 ### Final PR verification
 
 - Pull request: [#19](https://github.com/DataAmber/Mochi/pull/19) — open, awaiting merge.
-- Final PR-head CI: [run 53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393) completed successfully. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
+- Baseline CI before review-feedback remediation: [run 53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393) completed successfully for the then-current PR head. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
 - Final review: author self-review completed; no Critical or Important findings. No independent reviewer tool was available in this session.
 - The Feature Spec is `Done` while PR #19 remains open, as merge is not a Done prerequisite.
 
@@ -143,6 +143,6 @@ Live recursive inventory: 9 Markdown Specs. Every Spec has exactly one canonical
 
 - Existing CI evidence for migrated Features is linked in the table above.
 - New branch CI run [53189323347](https://github.com/DataAmber/Mochi/actions/runs/53189323347) passed for the Spec and Plan commits before the final lifecycle/Status normalization commits.
-- Subsequent per-file pushes were cancelled by the workflow's branch concurrency policy. The final PR-head run [53190085393](https://github.com/DataAmber/Mochi/actions/runs/53190085393) completed successfully; all four required stages passed.
+- Subsequent review-feedback remediation commits trigger fresh CI runs; their results are recorded against the updated PR head in GitHub Actions.
 - Documentation links introduced by this Feature were checked against the repository paths: `AGENTS.md` → `docs/engineering/feature-lifecycle.md`; lifecycle Spec → lifecycle Plan.
 - No application code or dependencies were changed.
