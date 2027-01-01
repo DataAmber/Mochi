@@ -140,8 +140,10 @@ export async function atomicCreateFile(directoryPath: string, fileName: string, 
   const destinationPath = join(directoryPath, fileName);
   const temporaryPath = join(directoryPath, `.tmp-${randomUUID()}`);
   let handle: FileHandle | undefined;
+  let temporaryFileCreated = false;
   try {
     handle = await open(temporaryPath, 'wx', 0o600);
+    temporaryFileCreated = true;
     await handle.writeFile(content);
     await handle.sync();
     await handle.close();
@@ -153,13 +155,25 @@ export async function atomicCreateFile(directoryPath: string, fileName: string, 
     }
     throw new StorageError('Unable to atomically create storage file', destinationPath, error);
   } finally {
-    if (handle) await handle.close();
-    try {
-      await unlink(temporaryPath);
-    } catch (error) {
-      if (!isErrno(error, 'ENOENT')) {
-        throw new StorageError('Unable to remove temporary storage file', temporaryPath, error);
+    let cleanupError: unknown;
+    if (handle) {
+      try {
+        await handle.close();
+      } catch (error) {
+        cleanupError = error;
       }
+    }
+    if (temporaryFileCreated) {
+      try {
+        await unlink(temporaryPath);
+      } catch (error) {
+        if (!isErrno(error, 'ENOENT') && cleanupError === undefined) {
+          cleanupError = error;
+        }
+      }
+    }
+    if (cleanupError !== undefined) {
+      throw new StorageError('Unable to clean up temporary storage file', temporaryPath, cleanupError);
     }
   }
 }
