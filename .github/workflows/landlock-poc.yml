@@ -15,18 +15,23 @@ permissions:
 
 jobs:
   landlock-poc:
-    name: Ubuntu 24.04 Landlock adversarial test
+    name: Ubuntu 24.04 Landlock adversarial tests
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Compile PoC with warnings as errors
+      - name: Compile PoCs with warnings as errors
         run: |
           gcc --version
           gcc -std=c11 -O2 -Wall -Wextra -Werror \
             -o /tmp/landlock-poc tools/landlock-poc/landlock-poc.c
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            -o /tmp/open-fd-bypass tools/landlock-poc/open-fd-bypass.c
 
-      - name: Run detached-directory and symlink tests
+      - name: Verify directory-FD and symlink containment
         run: /tmp/landlock-poc
+
+      - name: Reproduce writes through a pre-opened file FD
+        run: /tmp/open-fd-bypass
