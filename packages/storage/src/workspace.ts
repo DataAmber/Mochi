@@ -101,7 +101,7 @@ async function getOptionalStats(path: string) {
 
 async function readDirectory(
   path: string,
-): Promise<Awaited<ReturnType<typeof readdir>> extends never ? never : import('node:fs').Dirent[]> {
+): Promise<Dirent[]> {
   try {
     return await readdir(path, { withFileTypes: true });
   } catch (error) {
