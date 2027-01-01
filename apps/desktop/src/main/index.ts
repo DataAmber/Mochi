@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { registerAppPingHandler } from './ipc/register-handlers.js';
 
 const developmentRendererOrigin = 'http://127.0.0.1:5173';
 let mainWindow: BrowserWindow | null = null;
@@ -36,6 +37,9 @@ export function createMainWindow(): BrowserWindow {
 
   const rendererFilePath = join(app.getAppPath(), 'out', 'renderer', 'index.html');
   const rendererFileUrl = pathToFileURL(rendererFilePath).toString();
+  const preloadPath = fileURLToPath(
+    new URL('../preload/index.js', import.meta.url),
+  );
   const window = new BrowserWindow({
     width: 1000,
     height: 700,
@@ -45,6 +49,7 @@ export function createMainWindow(): BrowserWindow {
       contextIsolation: true,
       sandbox: true,
       webSecurity: true,
+      preload: preloadPath,
     },
   });
 
@@ -81,6 +86,7 @@ export function createMainWindow(): BrowserWindow {
 void app
   .whenReady()
   .then(() => {
+    registerAppPingHandler(() => mainWindow?.webContents ?? null);
     createMainWindow();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {

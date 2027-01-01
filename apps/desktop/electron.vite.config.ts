@@ -39,15 +39,15 @@ export const contentSecurityPolicyPlugin = {
       }
 
       const policy = context.server
-            ? undefined
-            : productionContentSecurityPolicy;
+        ? undefined
+        : productionContentSecurityPolicy;
 
-          if (!policy) {
-            return html.replace(cspMarker, '');
-          }
+      if (!policy) {
+        return html.replace(cspMarker, '');
+      }
 
-          const metaTag = `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
-          return html.replace(cspMarker, metaTag);
+      const metaTag = `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
+      return html.replace(cspMarker, metaTag);
     },
   },
 };
@@ -64,6 +64,15 @@ export const rendererServerConfig = {
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
+  },
+  preload: {
+    build: {
+      rollupOptions: {
+        output: {
+          inlineDynamicImports: true,
+        },
+      },
+    },
   },
   renderer: {
     plugins: [react(), contentSecurityPolicyPlugin],
