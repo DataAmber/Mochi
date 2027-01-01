@@ -252,7 +252,14 @@ wait_ready() {
     case "$kind" in
       display) [[ -S "$target" ]] && return 0 ;;
       port) port_is_listening "$target" && return 0 ;;
-      process) sleep 0.1; return 0 ;;
+      process)
+        # Keep the initial process check, then verify the same recorded PID
+        # and identity again after the startup grace period.
+        sleep 0.1
+        if read_record "$name" && process_matches "$RECORD_PID" "$RECORD_IDENTITY"; then
+          return 0
+        fi
+        ;;
     esac
     sleep 0.1
   done
