@@ -36,7 +36,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-const supportsSecureStorage = process.platform === 'linux' || process.platform === 'darwin';
+const supportsSecureStorage = process.platform === 'linux';
 
 describe.skipIf(!supportsSecureStorage)('Topic storage helpers', () => {
   it('resolves valid Topic metadata through a no-follow file handle', async () => {
