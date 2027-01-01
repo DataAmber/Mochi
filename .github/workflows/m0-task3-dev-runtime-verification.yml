@@ -65,19 +65,27 @@ jobs:
             socket.addEventListener('error', reject, { once: true });
           });
 
-          const response = await new Promise((resolve, reject) => {
-            const timeout = setTimeout(() => reject(new Error('Timed out waiting for development ping IPC result')), 15000);
-            socket.addEventListener('message', (event) => {
+          let nextId = 0;
+          const send = (method, params) => new Promise((resolve, reject) => {
+            const id = ++nextId;
+            const timeout = setTimeout(() => reject(new Error(`Timed out waiting for CDP ${method}`)), 15000);
+            const onMessage = (event) => {
               const message = JSON.parse(event.data);
-              if (message.id !== 1) return;
+              if (message.id !== id) return;
+              socket.removeEventListener('message', onMessage);
               clearTimeout(timeout);
               if (message.error) reject(new Error(JSON.stringify(message.error)));
               else resolve(message.result);
-            });
-            socket.send(JSON.stringify({
-              id: 1,
-              method: 'Runtime.evaluate',
-              params: {
+            };
+            socket.addEventListener('message', onMessage);
+            socket.send(JSON.stringify({ id, method, params }));
+          });
+
+          await sleep(1000);
+          let response;
+          for (let attempt = 0; attempt < 10; attempt += 1) {
+            try {
+              response = await send('Runtime.evaluate', {
                 expression: `(async () => {
                   const deadline = Date.now() + 10000;
                   while (!window.mochi?.app?.ping && Date.now() < deadline) {
@@ -88,9 +96,13 @@ jobs:
                 })()`,
                 awaitPromise: true,
                 returnByValue: true
-              }
-            }));
-          });
+              });
+              break;
+            } catch (error) {
+              if (!String(error).includes('Execution context was destroyed') || attempt === 9) throw error;
+              await sleep(300);
+            }
+          }
 
           socket.close();
           if (response.exceptionDetails) {
