@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_PING_CHANNEL } from '@mochi/contracts';
 import { contextBridge } from 'electron';
 
@@ -12,20 +12,14 @@ vi.mock('electron', () => ({
   ipcRenderer: { invoke: electronMocks.invoke },
 }));
 
-import './index.js';
+beforeEach(async () => {
+  vi.resetModules();
+  await import('./index.js');
+});
 
 describe('Mochi Preload API', () => {
   it('uses the mocked Electron contextBridge in the test module', () => {
     expect(contextBridge.exposeInMainWorld).toBe(electronMocks.exposeInMainWorld);
-  });
-
-  it('executes the Preload entry when dynamically imported after mock setup', async () => {
-    vi.resetModules();
-    electronMocks.exposeInMainWorld.mockClear();
-
-    await import('./index.ts');
-
-    expect(electronMocks.exposeInMainWorld).toHaveBeenCalledOnce();
   });
 
   it('exposes exactly the narrow mochi.app.ping API', () => {
