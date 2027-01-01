@@ -36,7 +36,9 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-describe('Topic storage helpers', () => {
+const supportsSecureStorage = process.platform === 'linux' || process.platform === 'darwin';
+
+describe.skipIf(!supportsSecureStorage)('Topic storage helpers', () => {
   it('resolves valid Topic metadata through a no-follow file handle', async () => {
     const root = await createRoot();
     const topicPath = await createTopic(root);
@@ -162,10 +164,11 @@ describe('Topic storage helpers', () => {
     }
   });
 
-  it('fails closed when descriptor-relative filesystem access is unavailable', async () => {
-    if (process.platform === 'linux' || process.platform === 'darwin') return;
-    const root = await createRoot();
-    const topicPath = await createTopic(root);
-    await expect(getTopicStorageContext(topicPath)).rejects.toMatchObject({ code: 'ERR_UNSUPPORTED_PLATFORM' });
-  });
+});
+
+it('fails closed when descriptor-relative filesystem access is unavailable', async () => {
+  if (supportsSecureStorage) return;
+  const root = await createRoot();
+  const topicPath = await createTopic(root);
+  await expect(getTopicStorageContext(topicPath)).rejects.toMatchObject({ code: 'ERR_UNSUPPORTED_PLATFORM' });
 });
