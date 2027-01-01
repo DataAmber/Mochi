@@ -120,7 +120,7 @@ Workflow Definitions are workspace-level reusable configuration and are not embe
 ## Acceptance criteria
 
 - [x] Workflow Definition accepts valid definitions with one or multiple ordered Steps.
-- [ ] Workflow Definition rejects empty names/descriptions/Step fields, empty Step arrays, invalid IDs/versions, duplicate Step IDs, invalid timestamps if any are added in future, and unknown fields.
+- [ ] Workflow Definition rejects empty names/descriptions/Step fields, empty Step arrays, invalid IDs/versions, duplicate Step IDs, and unknown fields.
 - [ ] Workflow Run validates its versioned identity and exact Definition version reference.
 - [ ] Workflow Evaluation validates its versioned identity, Step assessment statuses, non-empty rationale, and ordered-prefix rule.
 - [ ] Evaluation rejects duplicate Document Snapshots, cross-Topic Snapshots, evidence referencing absent Snapshots, and evidence whose Document ID does not match the referenced Snapshot.
