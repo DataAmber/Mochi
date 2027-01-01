@@ -7,6 +7,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadWorkspace } from './index.js';
 
 const topicA = {
@@ -383,6 +384,24 @@ describe('loadWorkspace', () => {
     await writeFile(join(documentsPath, `${id}.json`), JSON.stringify(document));
 
     await expect(loadWorkspace(root)).rejects.toThrow(/regular file/i);
+  });
+
+
+  it('loads the checked-in demo Workspace using the public loader', async () => {
+    const demoWorkspacePath = fileURLToPath(
+      new URL('../../../demo/workspace/', import.meta.url),
+    );
+
+    const result = await loadWorkspace(demoWorkspacePath);
+
+    expect(result.topics.map(({ topic }) => topic.name)).toEqual([
+      'Customer research',
+      'Release process',
+      'Website refresh',
+    ]);
+    expect(
+      result.topics.map(({ documents }) => documents.length),
+    ).toEqual([2, 1, 2]);
   });
 
 });
