@@ -2,11 +2,9 @@
 
 ## The Name: Mochi
 
-The name **Mochi** is inspired by the Chinese word **默契** (*mò qì*), which describes a tacit understanding between people — the kind of mutual understanding that lets people work together without having to explain every detail. It reflects the collaboration Mochi aims to support between people and the tools they use.
+**Mochi** is inspired by the Chinese word **默契** (*mò qì*), meaning tacit understanding — the ability to understand and work together without needing too many words.
 
-Rather than using a strict pinyin transliteration (*moqi*), the spelling was adapted to **Mochi**. The Mandarin pinyin **q** sound can be unfamiliar and difficult for many non-Chinese speakers, so **chi** makes the name more approachable and easier to remember and pronounce.
-
-There is also a happy coincidence: **mochi** is the Japanese name for a soft rice cake made from glutinous rice. This is a separate Japanese word association, not the origin or meaning of the Chinese word 默契.
+Interestingly, **mochi** is also a Japanese rice cake, giving the name a second, friendly association.
 
 ## What is Mochi?
 
