@@ -113,7 +113,7 @@ Errors must retain the failing path and original cause where available. Do not s
 
 - Implement filesystem discovery and loading in `@mochi/storage`.
 - Reuse `TopicSchema` and `DocumentSchema` from `@mochi/contracts`; do not duplicate validation rules.
-- Use Node.js `node:fs/promises` and `node:path`; add no dependencies.
+- Use Node.js `node:fs/promises` and `node:path`; add no new runtime dependencies.
 - Keep `@mochi/storage` free of Electron, React, and Renderer dependencies.
 - Do not expose generic filesystem operations to the Renderer.
 - This Feature does not yet compose the loader into Electron IPC or add UI. The caller supplies the Workspace path explicitly.
@@ -129,7 +129,7 @@ Errors must retain the failing path and original cause where available. Do not s
 - [x] Missing Markdown files and non-file targets are rejected.
 - [x] Absolute, traversal, and symlink-escaped paths cannot read outside the Topic directory.
 - [x] Workspace and Topic directory symlink behavior matches this Spec.
-- [x] Duplicate Topic IDs, Document IDs, and Document paths are rejected.
+- [x] Duplicate Topic IDs and duplicate normalized/resolved Document paths are rejected; Document metadata filenames must match their record IDs.
 - [x] Any invalid candidate rejects the whole load rather than returning partial data.
 - [x] Filesystem errors retain actionable path context and are not swallowed.
 - [x] `@mochi/storage` depends only on Node built-ins and `@mochi/contracts`; no new third-party dependency is added.
