@@ -12,7 +12,7 @@ These materials preserve useful development practices and environment setup know
 ## 2. Goals
 
 - Provide a copyable example of project-level instructions for AI-assisted development.
-- Make the previously validated Codespaces GUI/VNC setup repeatable across sessions and Codespaces.
+- Make the previously discussed and proposed Codespaces GUI/VNC setup repeatable across sessions and Codespaces; the setup has not yet been verified in a Codespaces environment.
 - Keep the setup isolated from Mochi's product runtime and dependencies.
 - Document installation, startup, shutdown, browser/mobile access, security, and troubleshooting.
 
@@ -31,7 +31,7 @@ Create `docs/examples/chatgpt-project-instructions.md`.
 
 Create `docs/development/codespaces-gui.md`.
 
-Document the GUI environment previously validated for the Mochi Electron app:
+Document the proposed GUI environment for the Mochi Electron app; this setup has not yet been verified in a Codespaces environment:
 
 - Ubuntu 24.04 Codespaces environment.
 - Xvfb for a virtual X display, using `DISPLAY=:1`.
