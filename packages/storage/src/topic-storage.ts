@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { FileHandle } from 'node:fs/promises';
 import {
   lstat,
   mkdir,
@@ -138,7 +139,7 @@ export async function atomicCreateFile(directoryPath: string, fileName: string, 
   }
   const destinationPath = join(directoryPath, fileName);
   const temporaryPath = join(directoryPath, `.tmp-${randomUUID()}`);
-  let handle;
+  let handle: FileHandle | undefined;
   try {
     handle = await open(temporaryPath, 'wx', 0o600);
     await handle.writeFile(content);
