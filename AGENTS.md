@@ -28,6 +28,10 @@ https://github.com/DataAmber/Mochi.git
 
 Choose the simplest solution that correctly satisfies the requirements. Apply this principle to requirements, specifications, architecture, code, documentation, and workflows. Avoid unnecessary features, abstractions, functions, dependencies, complexity, and documentation.
 
+### Incremental Development
+
+- Prefer small, focused, independently verifiable changes. Complete and verify each increment before moving to the next. Avoid implementing future requirements prematurely.
+
 ### Knowledge Management
 
 - Establish one authoritative source of truth (SSOT) for every rule, definition, and piece of project knowledge.
