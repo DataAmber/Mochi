@@ -38,10 +38,10 @@
 - Produces UlidSchema and UtcDateTimeSchema.
 - Produces TopicSchema and inferred Topic.
 
-- [ ] Write Topic tests for a valid record, invalid version/ULID/name/timestamps, timestamp ordering, and unknown fields.
-- [ ] Run npm test --workspace @mochi/contracts and observe the expected missing-module/schema failure.
-- [ ] Implement the minimal shared primitives and Topic schema.
-- [ ] Run the focused Topic tests and contracts suite; both must pass.
+- [x] Write Topic tests for a valid record, invalid version/ULID/name/timestamps, timestamp ordering, and unknown fields.
+- [x] Run npm test --workspace @mochi/contracts and observe the expected missing-module/schema failure.
+- [x] Implement the minimal shared primitives and Topic schema.
+- [x] Run the focused Topic tests and contracts suite; both must pass.
 
 ### Task 2: Document contract
 
@@ -53,20 +53,20 @@
 - Consumes UlidSchema and UtcDateTimeSchema from Task 1.
 - Produces DocumentSchema and inferred Document.
 
-- [ ] Write Document tests for a valid metadata record and invalid version, IDs, format, timestamps, path traversal, absolute/backslash paths, reserved metadata path, invalid extension, empty segments, unknown fields, and a content field.
-- [ ] Run the focused test and observe failure before implementation.
-- [ ] Implement the minimal strict Document schema and lexical path validator.
-- [ ] Run focused Document tests and the complete contracts suite; both must pass.
+- [x] Write Document tests for a valid metadata record and invalid version, IDs, format, timestamps, path traversal, absolute/backslash paths, reserved metadata path, invalid extension, empty segments, unknown fields, and a content field.
+- [x] Run the focused test and observe failure before implementation.
+- [x] Implement the minimal strict Document schema and lexical path validator.
+- [x] Run focused Document tests and the complete contracts suite; both must pass.
 
 ### Task 3: Public exports and full verification
 
 **Files:**
 - Modify: packages/contracts/src/index.ts
 
-- [ ] Export TopicSchema, DocumentSchema, and their inferred types.
-- [ ] Run npm run typecheck.
-- [ ] Run npm test.
-- [ ] Run npm run build.
-- [ ] Review the final diff against every acceptance criterion and confirm no out-of-scope functionality was added.
+- [x] Export TopicSchema, DocumentSchema, and their inferred types.
+- [x] Run npm run typecheck.
+- [x] Run npm test.
+- [x] Run npm run build.
+- [x] Review the final diff against every acceptance criterion and confirm no out-of-scope functionality was added.
 - [ ] Open a PR targeting main; inspect its CI runs, review comments, and final diff.
 
