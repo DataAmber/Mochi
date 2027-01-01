@@ -22,6 +22,7 @@ describe('TopicSchema', () => {
     { ...validTopic, name: '   ' },
     { ...validTopic, createdAt: '2027-01-01T10:00:00+01:00' },
     { ...validTopic, createdAt: 'not-a-date' },
+    { ...validTopic, createdAt: '2027-01-01T10:00:00.0001Z' },
     {
       ...validTopic,
       createdAt: '2027-01-02T10:00:00.000Z',
