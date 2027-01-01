@@ -1,0 +1,259 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+DISPLAY_VALUE="${MOCHI_GUI_DISPLAY:-:1}"
+VNC_PORT="${MOCHI_GUI_VNC_PORT:-5901}"
+WEB_PORT="${MOCHI_GUI_WEB_PORT:-6080}"
+READY_TIMEOUT="${MOCHI_GUI_READY_TIMEOUT:-15}"
+STATE_DIR="${MOCHI_GUI_STATE_DIR:-${XDG_RUNTIME_DIR:-/tmp}/mochi-codespaces-gui-${UID}}"
+NOVNC_WEB_ROOT="${MOCHI_GUI_NOVNC_WEB_ROOT:-/usr/share/novnc}"
+TEST_MODE="${MOCHI_GUI_TEST_MODE:-0}"
+SERVICES=(xvfb openbox x11vnc websockify)
+STARTED=()
+STARTUP_SUCCESS=0
+CLEANUP_FAILED=0
+INSTANCE="${UID}-$$-${RANDOM}-${RANDOM}"
+export DISPLAY="$DISPLAY_VALUE"
+
+fail() { printf 'start-gui: ERROR: %s\n' "$*" >&2; exit 1; }
+log() { printf 'start-gui: %s\n' "$*"; }
+
+[[ "$DISPLAY_VALUE" =~ ^:[0-9]+$ ]] || fail "MOCHI_GUI_DISPLAY must use the form :N (received: $DISPLAY_VALUE)"
+[[ "$VNC_PORT" =~ ^[0-9]+$ ]] && (( VNC_PORT >= 1 && VNC_PORT <= 65535 )) || fail "invalid VNC port: $VNC_PORT"
+[[ "$WEB_PORT" =~ ^[0-9]+$ ]] && (( WEB_PORT >= 1 && WEB_PORT <= 65535 )) || fail "invalid web port: $WEB_PORT"
+[[ "$VNC_PORT" != "$WEB_PORT" ]] || fail "VNC and web ports must be different"
+[[ "$READY_TIMEOUT" =~ ^[1-9][0-9]*$ ]] || fail "MOCHI_GUI_READY_TIMEOUT must be a positive integer"
+
+mkdir -p "$STATE_DIR/logs"
+chmod 700 "$STATE_DIR" "$STATE_DIR/logs"
+exec 9>"$STATE_DIR/lock"
+flock -n 9 || fail "another GUI start/stop operation is in progress for $STATE_DIR"
+
+pid_file() { printf '%s/%s.pid' "$STATE_DIR" "$1"; }
+log_file() { printf '%s/logs/%s.log' "$STATE_DIR" "$1"; }
+
+process_matches() {
+  local pid="$1" identity="$2"
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+  [[ "$identity" == mochi-codespaces-gui-* ]] || return 1
+  [[ -r "/proc/$pid/environ" && -r "/proc/$pid/stat" ]] || return 1
+  local stat_line stat_tail process_state
+  stat_line="$(<"/proc/$pid/stat")"
+  stat_tail="${stat_line##*) }"
+  process_state="${stat_tail%% *}"
+  [[ "$process_state" != Z && "$process_state" != X ]] || return 1
+  grep -zFxq -- "MOCHI_GUI_PROCESS_IDENTITY=$identity" "/proc/$pid/environ" 2>/dev/null
+}
+
+signal_managed_process() {
+  local pid="$1" identity="$2" signal_number="$3"
+  python3 - "$pid" "$identity" "$signal_number" <<'PY_SIGNAL'
+import os, signal, sys
+pid = int(sys.argv[1])
+identity = f"MOCHI_GUI_PROCESS_IDENTITY={sys.argv[2]}".encode()
+signal_number = int(sys.argv[3])
+if not hasattr(os, "pidfd_open") or not hasattr(signal, "pidfd_send_signal"):
+    sys.exit(2)
+try:
+    pidfd = os.pidfd_open(pid, 0)
+except ProcessLookupError:
+    sys.exit(1)
+try:
+    try:
+        with open(f"/proc/{pid}/environ", "rb") as env_file:
+            if identity not in env_file.read().split(b"\0"):
+                sys.exit(1)
+        signal.pidfd_send_signal(pidfd, signal_number)
+    except ProcessLookupError:
+        sys.exit(1)
+    except OSError:
+        sys.exit(2)
+finally:
+    os.close(pidfd)
+PY_SIGNAL
+}
+
+read_record() {
+  local name="$1" file
+  file="$(pid_file "$name")"
+  [[ -f "$file" ]] || return 1
+  IFS= read -r RECORD_PID < "$file" || return 1
+  RECORD_IDENTITY="$(sed -n '2p' "$file")"
+  [[ "$RECORD_PID" =~ ^[1-9][0-9]*$ ]] || return 1
+  [[ "$RECORD_IDENTITY" == mochi-codespaces-gui-*-$name ]] || return 1
+}
+
+terminate_record() {
+  local name="$1" pid="$2" identity="$3" attempt
+  if process_matches "$pid" "$identity"; then
+    if ! signal_managed_process "$pid" "$identity" 15 && process_matches "$pid" "$identity"; then
+      log "cannot safely signal managed $name (PID $pid); preserving its PID record"
+      return 1
+    fi
+    for ((attempt=0; attempt<50; attempt++)); do
+      process_matches "$pid" "$identity" || break
+      sleep 0.1
+    done
+    if process_matches "$pid" "$identity"; then
+      if ! signal_managed_process "$pid" "$identity" 9 && process_matches "$pid" "$identity"; then
+        log "cannot safely force-stop managed $name (PID $pid); preserving its PID record"
+        return 1
+      fi
+    fi
+  fi
+  rm -f "$(pid_file "$name")"
+}
+
+cleanup_started() {
+  local i name
+  for ((i=${#STARTED[@]}-1; i>=0; i--)); do
+    name="${STARTED[$i]}"
+    if read_record "$name"; then
+      if ! terminate_record "$name" "$RECORD_PID" "$RECORD_IDENTITY"; then
+        CLEANUP_FAILED=1
+      fi
+    else
+      rm -f "$(pid_file "$name")"
+    fi
+  done
+}
+
+on_exit() {
+  local status="$1"
+  if (( status != 0 )) && (( STARTUP_SUCCESS == 0 )); then
+    log "startup failed; cleaning up services started by this attempt"
+    cleanup_started
+    if (( CLEANUP_FAILED != 0 )); then
+      log "one or more processes could not be safely stopped; retained PID records in $STATE_DIR"
+    fi
+  fi
+}
+trap 'on_exit $?' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+command -v python3 >/dev/null 2>&1 || fail "missing 'python3'; it is required for port checks and PID-reuse-safe shutdown"
+command -v flock >/dev/null 2>&1 || fail "missing 'flock'; install util-linux"
+command -v grep >/dev/null 2>&1 || fail "missing 'grep'"
+command -v sed >/dev/null 2>&1 || fail "missing 'sed'"
+python3 - <<'PY_PIDFD' || fail "Python/kernel pidfd support is required for PID-reuse-safe shutdown"
+import os, signal, sys
+sys.exit(0 if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal") else 1)
+PY_PIDFD
+
+port_is_listening() {
+  local endpoint="$1"
+  python3 - "$endpoint" <<'PY' >/dev/null 2>&1
+import socket, sys
+host, port = sys.argv[1].rsplit(":", 1)
+sock = socket.create_connection((host, int(port)), timeout=0.2)
+sock.close()
+PY
+}
+
+all_managed_running() {
+  local name display_number
+  for name in "${SERVICES[@]}"; do
+    read_record "$name" || return 1
+    process_matches "$RECORD_PID" "$RECORD_IDENTITY" || return 1
+  done
+  if [[ "$TEST_MODE" != 1 ]]; then
+    display_number="${DISPLAY_VALUE#:}"
+    [[ -S "/tmp/.X11-unix/X${display_number}" ]] || return 1
+    port_is_listening "127.0.0.1:$VNC_PORT" || return 1
+    port_is_listening "127.0.0.1:$WEB_PORT" || return 1
+  fi
+}
+
+if all_managed_running; then
+  log "all managed GUI services are already running; nothing to do"
+  STARTUP_SUCCESS=1
+  exit 0
+fi
+
+# A partial or stale state is not adopted. Stop only entries whose PID and
+# private environment marker still match; mismatched/reused PIDs are never signalled.
+for service in "${SERVICES[@]}"; do
+  if read_record "$service"; then
+    terminate_record "$service" "$RECORD_PID" "$RECORD_IDENTITY"
+  else
+    rm -f "$(pid_file "$service")"
+  fi
+done
+
+for binary in Xvfb openbox x11vnc websockify python3 flock; do
+  command -v "$binary" >/dev/null 2>&1 || fail "missing '$binary'. Install the documented Codespaces GUI prerequisites first."
+done
+[[ -d "$NOVNC_WEB_ROOT" ]] || fail "noVNC web root not found at $NOVNC_WEB_ROOT; install the novnc package or set MOCHI_GUI_NOVNC_WEB_ROOT"
+
+check_port_available() {
+  local port="$1"
+  python3 - "$port" <<'PY'
+import socket, sys
+port = int(sys.argv[1])
+sock = socket.socket()
+try:
+    sock.bind(("127.0.0.1", port))
+except OSError:
+    sys.exit(1)
+finally:
+    sock.close()
+PY
+}
+check_port_available "$VNC_PORT" || fail "127.0.0.1:$VNC_PORT is already in use; stop the unmanaged listener or choose another port"
+check_port_available "$WEB_PORT" || fail "127.0.0.1:$WEB_PORT is already in use; stop the unmanaged listener or choose another port"
+
+DISPLAY_NUMBER="${DISPLAY_VALUE#:}"
+X_SOCKET="/tmp/.X11-unix/X${DISPLAY_NUMBER}"
+X_LOCK="/tmp/.X${DISPLAY_NUMBER}-lock"
+if [[ "$TEST_MODE" != 1 ]] && { [[ -e "$X_SOCKET" ]] || [[ -e "$X_LOCK" ]]; }; then
+  fail "X display $DISPLAY_VALUE already has a socket or lock ($X_SOCKET / $X_LOCK); refusing to interfere with it"
+fi
+
+wait_ready() {
+  local name="$1" kind="$2" target="$3" attempt
+  for ((attempt=0; attempt<READY_TIMEOUT*10; attempt++)); do
+    if ! read_record "$name" || ! process_matches "$RECORD_PID" "$RECORD_IDENTITY"; then
+      fail "$name exited during startup; inspect $(log_file "$name")"
+    fi
+    if [[ "$TEST_MODE" == 1 ]]; then
+      sleep 0.1
+      return 0
+    fi
+    case "$kind" in
+      display) [[ -S "$target" ]] && return 0 ;;
+      port) port_is_listening "$target" && return 0 ;;
+      process) sleep 0.1; return 0 ;;
+    esac
+    sleep 0.1
+  done
+  fail "$name did not become ready within ${READY_TIMEOUT}s; inspect $(log_file "$name")"
+}
+
+start_service() {
+  local name="$1" binary="$2" readiness="$3" target="$4" identity pid
+  shift 4
+  identity="mochi-codespaces-gui-${INSTANCE}-${name}"
+  log "starting $name"
+  ( exec 9>&-; export MOCHI_GUI_PROCESS_IDENTITY="$identity"; exec -a "$identity" "$binary" "$@" ) >"$(log_file "$name")" 2>&1 &
+  pid=$!
+  printf '%s\n%s\n' "$pid" "$identity" >"$(pid_file "$name").tmp"
+  mv "$(pid_file "$name").tmp" "$(pid_file "$name")"
+  STARTED+=("$name")
+  wait_ready "$name" "$readiness" "$target"
+}
+
+XVFB_BIN="$(command -v Xvfb)"
+OPENBOX_BIN="$(command -v openbox)"
+X11VNC_BIN="$(command -v x11vnc)"
+WEBSOCKIFY_BIN="$(command -v websockify)"
+
+start_service xvfb "$XVFB_BIN" display "$X_SOCKET" "$DISPLAY_VALUE" -screen 0 1280x800x24 -nolisten tcp -noreset -ac
+start_service openbox "$OPENBOX_BIN" process "" --sm-disable
+start_service x11vnc "$X11VNC_BIN" port "127.0.0.1:$VNC_PORT" -display "$DISPLAY_VALUE" -localhost -rfbport "$VNC_PORT" -forever -shared -nopw -noxdamage
+start_service websockify "$WEBSOCKIFY_BIN" port "127.0.0.1:$WEB_PORT" --web="$NOVNC_WEB_ROOT" "127.0.0.1:$WEB_PORT" "127.0.0.1:$VNC_PORT"
+
+STARTUP_SUCCESS=1
+log "GUI services are ready. noVNC listens on http://127.0.0.1:$WEB_PORT (forward this Codespaces port as Private)."
+log "Start Mochi separately with: DISPLAY=$DISPLAY_VALUE npm run dev --workspace @mochi/desktop"
