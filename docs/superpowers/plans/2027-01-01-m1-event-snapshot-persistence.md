@@ -108,6 +108,16 @@
 - Review Focus: each listed concurrent, corruption, and symlink scenario has an explicit test in the owning task.
 - No task modifies the already completed Event/Snapshot contracts or introduces replay/runtime behavior.
 
+### Post-review finding: storage read TOCTOU
+
+- [x] Open the parent storage directory and retain its handle during the read.
+- [x] Open the child file with no-follow semantics where supported; compare the opened handle's device/inode and file type against the inspected entry.
+- [x] Read from the opened file handle, not by resolving the pathname a second time.
+- [x] Revalidate the parent directory identity and canonical path around the child open.
+- [x] Add a concurrent replacement/symlink regression test.
+- [ ] Run focused storage tests, repository typecheck, full tests, and desktop build on the fix branch.
+- [ ] Complete review of the revised diff and update this record with the resulting CI run.
+
 ## Final review
 
 - Review type: documented self-review; no subagent dispatch capability was available.
