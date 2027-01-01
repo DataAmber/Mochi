@@ -107,6 +107,13 @@ Expose the following operations from @mochi/storage:
 - [x] Focused storage tests, repository typecheck, full tests, and desktop build pass.
 - [x] No Event replay, Markdown transformation, garbage collection, IPC, UI, CLI, or Workflow Runtime is introduced.
 
+## Post-Review Security Hardening
+
+- Storage reads now open the parent directory and child file handles, reject a symlink at the final file component with `O_NOFOLLOW` where supported, compare the opened file's device/inode with the pre-open entry, and read from the validated file handle rather than reopening the pathname.
+- The parent directory handle is checked against the live directory entry before and after the child is opened; the canonical parent path is also revalidated.
+- A regression test repeatedly swaps the storage entry with a symlink while reads are attempted and asserts that the external target is never returned.
+- This hardening is tracked in PR #21. The original PR #20 verification record below describes the pre-review implementation and is superseded for the updated branch by the new PR's CI results.
+
 ## Verification Record
 
 - Pull request: https://github.com/DataAmber/Mochi/pull/20
