@@ -106,7 +106,7 @@
 
 ## Verification record
 
-- GitHub Actions CI ran `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` on this branch. The final branch CI result is recorded in the PR checks.
+- Final GitHub Actions verification: [run 53177472177](https://github.com/DataAmber/Mochi/actions/runs/53177472177), on commit `d3533c765be491ebac0cd32c0aa9d4f7ae2a76c3`. `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
 - The complete test suite includes 14 desktop tests, 109 contract tests, and 20 storage tests (143 total).
 - CI reported zero npm audit vulnerabilities.
 - Local execution was unavailable in this session; verification was performed on GitHub Actions.
