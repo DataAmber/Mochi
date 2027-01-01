@@ -1,5 +1,11 @@
 # Mochi
 
+## The Name: Mochi
+
+**Mochi** is inspired by the Chinese word **默契** (*mò qì*), meaning tacit understanding — the ability to understand and work together without needing too many words.
+
+Interestingly, **mochi** is also a Japanese rice cake, giving the name a second, friendly association.
+
 ## What is Mochi?
 
 Mochi is a local-first workspace for human-in-the-loop collaboration, organized around Topics and centered on reviewing document and file changes.
