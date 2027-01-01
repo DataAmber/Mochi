@@ -1,0 +1,32 @@
+name: Landlock Topic-containment PoC
+
+on:
+  push:
+    branches:
+      - spike/landlock-topic-containment
+  pull_request:
+    paths:
+      - tools/landlock-poc/**
+      - .github/workflows/landlock-poc.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  landlock-poc:
+    name: Ubuntu 24.04 Landlock adversarial test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Compile PoC with warnings as errors
+        run: |
+          gcc --version
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            -o /tmp/landlock-poc tools/landlock-poc/landlock-poc.c
+
+      - name: Run detached-directory and symlink tests
+        run: /tmp/landlock-poc
