@@ -22,7 +22,7 @@ The Markdown file on disk is the sole source of truth for document body content.
 - Per-record schemaVersion: 1.
 - Strict object validation; unknown properties are rejected.
 - Stable ULID identifiers.
-- UTC ISO 8601 timestamps, with updatedAt not earlier than createdAt.
+- UTC ISO 8601 timestamps at millisecond precision (the Date.toISOString() form), with updatedAt not earlier than createdAt.
 - Document path validation as a relative POSIX-style Markdown path within its Topic directory.
 - Public exports from @mochi/contracts.
 - Focused Vitest coverage for valid and invalid records.
@@ -44,7 +44,7 @@ Required fields:
 - schemaVersion: literal 1.
 - id: ULID string (26 Crockford Base32 characters; first character 0–7).
 - name: non-empty string containing at least one non-whitespace character.
-- createdAt, updatedAt: UTC ISO 8601 datetime strings; updatedAt >= createdAt.
+- createdAt, updatedAt: UTC ISO 8601 datetime strings at millisecond precision; updatedAt >= createdAt.
 
 ### Document
 
