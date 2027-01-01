@@ -161,3 +161,13 @@
 - Earlier CI run 53198435876 failed typecheck because the then-current test file still called the updated handle-based helper API with string paths. The test file was subsequently rewritten to use the retained directory handle.
 - CI for the updated head is pending. No claim is made that the remediation has passed verification.
 - Platform verification currently covers the repository's Ubuntu 24.04 CI environment only. macOS descriptor-path behavior and Windows fail-closed behavior have not yet been executed in CI.
+
+
+### Cross-platform verification adjustment
+
+- Added CI runners for Ubuntu 24.04, macOS 15, and Windows Server 2022.
+- Linux/macOS execute the full test suite, including descriptor-relative Storage race tests.
+- Windows executes the full repository test suite; platform-specific Storage behavior tests are skipped there, while a dedicated test asserts `getTopicStorageContext()` fails closed with `ERR_UNSUPPORTED_PLATFORM`. Typecheck and desktop build also run on Windows.
+- The first Windows matrix attempt exposed two existing desktop test assumptions that hard-coded POSIX paths. Updated those assertions to derive the renderer file URL and path using `pathToFileURL()` and `join()`, then restored full-suite execution on Windows.
+- Current matrix run: https://github.com/DataAmber/Mochi/actions/runs/53199607828 — pending on the final head at the time of this record.
+- TDD deviation: remediation production changes were made before regression tests were executed. The regression tests are present and have been run in CI, but a deliberate RED run against the vulnerable implementation was not captured. Do not claim full TDD compliance for this remediation.
