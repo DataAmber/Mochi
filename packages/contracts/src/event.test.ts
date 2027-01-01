@@ -56,6 +56,65 @@ describe('EventSchema', () => {
     ).toBe(true);
   });
 
+  it('accepts a workflow.started event', () => {
+    const run = {
+      schemaVersion: 1,
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FB0',
+      topicId: topic.id,
+      workflowId: '01ARZ3NDEKTSV4RRFFQ69G5FB1',
+      workflowVersion: 1,
+      startedAt: '2027-01-01T10:00:00.000Z',
+    };
+    expect(EventSchema.safeParse(event('workflow.started', { run })).success)
+      .toBe(true);
+  });
+
+  it('accepts a workflow.evaluated event', () => {
+    const evaluation = {
+      schemaVersion: 1,
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FB2',
+      workflowRunId: '01ARZ3NDEKTSV4RRFFQ69G5FB0',
+      workflowId: '01ARZ3NDEKTSV4RRFFQ69G5FB1',
+      workflowVersion: 1,
+      topicId: topic.id,
+      evaluatedAt: '2027-01-01T10:01:00.000Z',
+      documentSnapshots: [],
+      stepAssessments: [],
+    };
+    expect(
+      EventSchema.safeParse(event('workflow.evaluated', { evaluation })).success,
+    ).toBe(true);
+  });
+
+  it('rejects Workflow event records owned by another Topic', () => {
+    const otherTopicId = '01ARZ3NDEKTSV4RRFFQ69G5FB3';
+    const run = {
+      schemaVersion: 1,
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FB0',
+      topicId: otherTopicId,
+      workflowId: '01ARZ3NDEKTSV4RRFFQ69G5FB1',
+      workflowVersion: 1,
+      startedAt: '2027-01-01T10:00:00.000Z',
+    };
+    expect(EventSchema.safeParse(event('workflow.started', { run })).success)
+      .toBe(false);
+
+    const evaluation = {
+      schemaVersion: 1,
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FB2',
+      workflowRunId: '01ARZ3NDEKTSV4RRFFQ69G5FB0',
+      workflowId: '01ARZ3NDEKTSV4RRFFQ69G5FB1',
+      workflowVersion: 1,
+      topicId: otherTopicId,
+      evaluatedAt: '2027-01-01T10:01:00.000Z',
+      documentSnapshots: [],
+      stepAssessments: [],
+    };
+    expect(
+      EventSchema.safeParse(event('workflow.evaluated', { evaluation })).success,
+    ).toBe(false);
+  });
+
   it('rejects an unknown event type', () => {
     expect(
       EventSchema.safeParse(event('document.restored', {})).success,

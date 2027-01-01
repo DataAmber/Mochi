@@ -15,3 +15,22 @@ export type { Snapshot } from './snapshot.js';
 
 export { EventSchema } from './event.js';
 export type { Event } from './event.js';
+
+export {
+  WorkflowDefinitionSchema,
+  WorkflowStepDefinitionSchema,
+} from './workflow.js';
+export type {
+  WorkflowDefinition,
+  WorkflowStepDefinition,
+} from './workflow.js';
+
+export { WorkflowRunSchema } from './workflow-run.js';
+export type { WorkflowRun } from './workflow-run.js';
+
+export { WorkflowEvaluationSchema } from './workflow-evaluation.js';
+export type {
+  WorkflowEvaluation,
+  WorkflowEvidence,
+  WorkflowStepAssessment,
+} from './workflow-evaluation.js';
