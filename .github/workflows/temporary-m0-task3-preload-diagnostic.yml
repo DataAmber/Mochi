@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - validation/m0-task3-dependency-check-20270101
+  pull_request:
+    branches:
+      - main
 
 permissions:
   actions: read
