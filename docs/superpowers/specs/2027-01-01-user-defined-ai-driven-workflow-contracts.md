@@ -1,6 +1,6 @@
 # User-defined AI-driven Workflow Contracts
 
-**Status:** Implemented — PR #17 CI verified
+**Status:** In Review
 
 ## Intent
 
