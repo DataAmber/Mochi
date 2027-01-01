@@ -6,6 +6,7 @@ import {
   mkdir,
   open,
   link,
+  readFile,
   realpath,
   unlink,
 } from 'node:fs/promises';
