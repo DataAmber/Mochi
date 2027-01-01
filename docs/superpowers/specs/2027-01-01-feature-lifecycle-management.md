@@ -1,6 +1,6 @@
 # Governance Feature — Feature Lifecycle Management
 
-**Status:** Draft
+**Status:** In Progress
 
 ## Intent
 
