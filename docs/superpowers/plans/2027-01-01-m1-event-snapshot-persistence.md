@@ -118,7 +118,8 @@
 
 ## Verification Record
 
-- Final GitHub Actions run: https://github.com/DataAmber/Mochi/actions/runs/53194483956
+- Final implementation CI: https://github.com/DataAmber/Mochi/actions/runs/53194483956
+- Final PR-head CI: https://github.com/DataAmber/Mochi/actions/runs/53194613141 (success on c4ef2b1100f04769bf0d09ce75636ac260d15655)
 - Commit: 9a375b16a0fc124a37b86a57ae61c5ee936c403e
 - Result: `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all completed successfully.
 - Local command execution was unavailable because this environment could not resolve github.com; verification was performed by the repository's GitHub Actions workflow.
