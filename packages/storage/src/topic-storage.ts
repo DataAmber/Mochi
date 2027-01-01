@@ -40,9 +40,9 @@ function isErrno(error: unknown, code: string): boolean {
 }
 
 function assertDescriptorRelativeSupport(path: string): string {
-  if (process.platform !== 'linux' && process.platform !== 'darwin') {
+  if (process.platform !== 'linux') {
     throw new StorageError(
-      'Secure Topic storage is unavailable on this platform because descriptor-relative filesystem operations are not supported',
+      'Secure Topic storage is currently supported only on Linux because Node does not expose safe descriptor-relative child operations on this platform',
       path,
       undefined,
       'ERR_UNSUPPORTED_PLATFORM',
@@ -51,7 +51,7 @@ function assertDescriptorRelativeSupport(path: string): string {
   if (fsConstants.O_DIRECTORY === undefined || fsConstants.O_NOFOLLOW === undefined) {
     throw new StorageError('Required no-follow directory operations are unavailable on this platform', path, undefined, 'ERR_UNSUPPORTED_PLATFORM');
   }
-  return process.platform === 'linux' ? '/proc/self/fd' : '/dev/fd';
+  return '/proc/self/fd';
 }
 
 function descriptorPath(fd: number, root: string): string {
