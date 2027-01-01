@@ -1,5 +1,5 @@
 import { EventSchema, type Event } from '@mochi/contracts';
-import { readFile, readdir } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   atomicCreateFile,
