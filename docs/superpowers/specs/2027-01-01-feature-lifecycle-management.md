@@ -1,6 +1,6 @@
 # Governance Feature — Feature Lifecycle Management
 
-**Status:** In Review
+**Status:** Done
 
 ## Intent
 
@@ -95,11 +95,11 @@ The migration must include all existing Specs, not only M1 Feature Specs. It inc
 
 ## Acceptance Criteria
 
-- [ ] `docs/engineering/feature-lifecycle.md` defines all canonical Status values, their meanings, permitted transitions, and update rules.
-- [ ] The definition of `Done` explicitly requires passed review, verified CI, and verified Acceptance Criteria, but does not require PR merge.
-- [ ] `AGENTS.md` contains a concise reference to the lifecycle standard and does not duplicate its detailed rules.
-- [ ] Every Markdown Spec under `docs/superpowers/specs/` has exactly one canonical Status value.
-- [ ] Every migrated Status is supported by repository evidence; no Spec is marked `Done` without all required evidence.
-- [ ] The migration Verification Record identifies every migrated Spec and records its resulting Status and any evidence gaps.
-- [ ] Existing Feature requirements, Acceptance Criteria, and implementation behavior remain unchanged.
-- [ ] Documentation links and references are valid, and the repository's required verification checks pass.
+- [x] `docs/engineering/feature-lifecycle.md` defines all canonical Status values, their meanings, permitted transitions, and update rules.
+- [x] The definition of `Done` explicitly requires passed review, verified CI, and verified Acceptance Criteria, but does not require PR merge.
+- [x] `AGENTS.md` contains a concise reference to the lifecycle standard and does not duplicate its detailed rules.
+- [x] Every Markdown Spec under `docs/superpowers/specs/` has exactly one canonical Status value.
+- [x] Every migrated Status is supported by repository evidence; no Spec is marked `Done` without all required evidence.
+- [x] The migration Verification Record identifies every migrated Spec and records its resulting Status and any evidence gaps.
+- [x] Existing Feature requirements, Acceptance Criteria, and implementation behavior remain unchanged.
+- [x] Documentation links and references are valid, and the repository's required verification checks pass.
