@@ -33,11 +33,13 @@ describe('DocumentSchema', () => {
     { ...validDocument, path: 'notes/../research.md' },
     { ...validDocument, path: 'notes\\research.md' },
     { ...validDocument, path: '.mochi/events/event.md' },
+    { ...validDocument, path: '.MOCHI/events/event.md' },
     { ...validDocument, path: 'notes//research.md' },
     { ...validDocument, path: './research.md' },
     { ...validDocument, path: 'notes/research.txt' },
     { ...validDocument, path: 'notes/research.md/' },
     { ...validDocument, createdAt: '2027-01-01T10:00:00+01:00' },
+    { ...validDocument, createdAt: '2027-01-01T10:00:00.0001Z' },
     {
       ...validDocument,
       createdAt: '2027-01-02T10:00:00.000Z',
