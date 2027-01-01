@@ -8,7 +8,6 @@ WEB_PORT="${MOCHI_GUI_WEB_PORT:-6080}"
 READY_TIMEOUT="${MOCHI_GUI_READY_TIMEOUT:-15}"
 STATE_DIR="${MOCHI_GUI_STATE_DIR:-${XDG_RUNTIME_DIR:-/tmp}/mochi-codespaces-gui-${UID}}"
 NOVNC_WEB_ROOT="${MOCHI_GUI_NOVNC_WEB_ROOT:-/usr/share/novnc}"
-TEST_MODE="${MOCHI_GUI_TEST_MODE:-0}"
 SERVICES=(xvfb openbox x11vnc websockify)
 STARTED=()
 STARTUP_SUCCESS=0
@@ -191,12 +190,10 @@ all_managed_running() {
     read_record "$name" || return 1
     process_matches "$RECORD_PID" "$RECORD_IDENTITY" || return 1
   done
-  if [[ "$TEST_MODE" != 1 ]]; then
-    display_number="${DISPLAY_VALUE#:}"
-    [[ -S "/tmp/.X11-unix/X${display_number}" ]] || return 1
-    port_is_listening "127.0.0.1:$VNC_PORT" || return 1
-    port_is_listening "127.0.0.1:$WEB_PORT" || return 1
-  fi
+  display_number="${DISPLAY_VALUE#:}"
+  [[ -S "/tmp/.X11-unix/X${display_number}" ]] || return 1
+  port_is_listening "127.0.0.1:$VNC_PORT" || return 1
+  port_is_listening "127.0.0.1:$WEB_PORT" || return 1
 }
 
 if all_managed_running; then
@@ -242,7 +239,7 @@ check_port_available "$WEB_PORT" || fail "127.0.0.1:$WEB_PORT is already in use;
 DISPLAY_NUMBER="${DISPLAY_VALUE#:}"
 X_SOCKET="/tmp/.X11-unix/X${DISPLAY_NUMBER}"
 X_LOCK="/tmp/.X${DISPLAY_NUMBER}-lock"
-if [[ "$TEST_MODE" != 1 ]] && { [[ -e "$X_SOCKET" ]] || [[ -e "$X_LOCK" ]]; }; then
+if [[ -e "$X_SOCKET" || -e "$X_LOCK" ]]; then
   fail "X display $DISPLAY_VALUE already has a socket or lock ($X_SOCKET / $X_LOCK); refusing to interfere with it"
 fi
 
@@ -251,10 +248,6 @@ wait_ready() {
   for ((attempt=0; attempt<READY_TIMEOUT*10; attempt++)); do
     if ! read_record "$name" || ! process_matches "$RECORD_PID" "$RECORD_IDENTITY"; then
       fail "$name exited during startup; inspect $(log_file "$name")"
-    fi
-    if [[ "$TEST_MODE" == 1 ]]; then
-      sleep 0.1
-      return 0
     fi
     case "$kind" in
       display) [[ -S "$target" ]] && return 0 ;;
