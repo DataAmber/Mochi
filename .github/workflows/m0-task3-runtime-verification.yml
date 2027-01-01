@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           command -v xvfb-run
-          xvfb-run -a ./node_modules/.bin/electron apps/desktop --remote-debugging-port=9222 > /tmp/mochi-electron.log 2>&1 &
+          xvfb-run -a ./node_modules/.bin/electron --remote-debugging-port=9222 apps/desktop > /tmp/mochi-electron.log 2>&1 &
           electron_pid=$!
           cleanup() {
             kill "$electron_pid" 2>/dev/null || true
@@ -109,3 +109,7 @@ jobs:
           NODE
         env:
           ELECTRON_DISABLE_SECURITY_WARNINGS: "true"
+
+      - name: Show Electron startup log
+        if: always()
+        run: cat /tmp/mochi-electron.log || true
