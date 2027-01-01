@@ -1,0 +1,108 @@
+# M1 Feature — Event Persistence and Snapshot Storage
+
+**Status:** Approved
+
+## Intent
+
+Persist Topic-scoped domain Events as append-only records and preserve exact Markdown review baselines as content-addressed Snapshot blobs. This completes the M1 storage capability built on the already completed Event and Snapshot contracts and Workspace loader.
+
+## Approaches
+
+### Event persistence
+
+- **One JSON file per Event (chosen):** matches the project data layout, permits create-only writes without rewriting a shared log, and isolates concurrent appends.
+- **Single JSONL stream:** fewer files, but concurrent appends, torn final lines, and recovery require additional coordination.
+- **Embedded event array in Topic metadata:** rejected because every append rewrites shared mutable state and risks lost updates.
+
+### Snapshot storage
+
+- **Content-addressed immutable blobs (chosen):** matches the existing .mochi/snapshots/<content-hash> layout, deduplicates identical Markdown bytes, and keeps content separate from metadata.
+- **Versioned copies per review:** simpler history browsing but duplicates identical content and conflicts with the established content-addressed direction.
+- **Store content inside Snapshot JSON:** rejected because Snapshot is already defined as a descriptor and content belongs in a separate blob.
+
+## Goals
+
+- Append one validated Event as .mochi/events/<event-id>.json, without overwriting an existing Event.
+- Load all Events for one Topic, validate every persisted record, and return a deterministic order.
+- Store exact UTF-8 Markdown content at .mochi/snapshots/<sha256>.
+- Return the lowercase SHA-256 digest when storing content.
+- Read a Snapshot blob only after validating its requested hash and verifying the bytes match that hash.
+- Make writes atomic and create-only; concurrent writes of different Event IDs must not overwrite one another.
+- Reject corrupt, malformed, conflicting, symlinked, or out-of-bound storage entries with actionable path context.
+- Reuse the completed Event, Snapshot, and Topic contracts; add no dependencies.
+
+## Non-goals
+
+- Event replay, reducers, current-state derivation, or domain command handling.
+- Snapshot descriptor creation or review.completed event generation.
+- Markdown parsing, normalization, newline conversion, or text editing.
+- Cross-process transactions spanning multiple Events and Snapshots.
+- Garbage collection, retention, migrations, UI, IPC, CLI, or Workflow Runtime.
+- Generic filesystem APIs exposed to the Renderer.
+
+## Storage layout
+
+    <topic>/.mochi/topic.json
+    <topic>/.mochi/events/<event-ulid>.json
+    <topic>/.mochi/snapshots/<lowercase-sha256>
+
+The Topic metadata directory and its storage subdirectories must be real directories, not symbolic links. Storage paths must remain inside the canonical Topic directory. Existing .mochi/topic.json is the authoritative Topic identity.
+
+## Public API
+
+Expose the following operations from @mochi/storage:
+
+    appendEvent(topicDirectoryPath: string, event: Event): Promise<void>
+    loadEvents(topicDirectoryPath: string): Promise<Event[]>
+    storeSnapshot(topicDirectoryPath: string, content: string): Promise<string>
+    readSnapshot(topicDirectoryPath: string, contentHash: string): Promise<Buffer>
+
+- appendEvent validates runtime input with EventSchema, verifies event.topicId matches .mochi/topic.json, and creates exactly one event file.
+- loadEvents returns [] when the events directory does not yet exist. It reads only .json entries, but every such entry must be a regular non-symlink file containing a valid Event. The filename stem must equal event.id; Event.topicId must match Topic metadata. Any invalid record rejects the whole load. Non-JSON entries, including abandoned temporary files, are ignored.
+- Event order is occurredAt ascending, then id ascending lexically. This is deterministic ordering, not a causal-order guarantee.
+- storeSnapshot encodes the supplied string as UTF-8 without normalization, computes SHA-256 over those exact bytes, and returns the lowercase 64-character hash.
+- If a Snapshot blob already exists, storeSnapshot verifies it is a regular file and byte-identical; identical content is idempotent, while a mismatch is a corruption error. It never replaces existing content.
+- readSnapshot accepts only lowercase 64-character hexadecimal hashes, reads the corresponding regular non-symlink file, recomputes SHA-256, and rejects content whose digest differs from the requested hash.
+
+## Atomicity and concurrency
+
+- Create parent storage directories only after validating the Topic root and existing .mochi directory. Do not follow symbolic links.
+- Write to a uniquely named temporary file in the same target directory, flush and close it, then publish it with an atomic create-only filesystem operation that fails if the destination already exists. Remove the temporary file in a finally path.
+- Never use an overwrite-capable rename for an Event or Snapshot destination.
+- A duplicate Event ID is a conflict and must fail; it must not replace the first record, even if payloads happen to match.
+- Concurrent writes with distinct Event IDs are independent. Identical Snapshot content converges on one immutable blob; a competing writer verifies the winner's bytes.
+- A process crash may leave an unreferenced temporary file. Readers ignore non-.json Event temp files. Automatic temp cleanup is out of scope.
+- Atomic publication is guaranteed on the same filesystem. This Feature does not claim multi-file transactions or causal ordering across processes.
+
+## Error behavior and security
+
+- Introduce a storage-specific error carrying the affected path and original cause where available.
+- Missing .mochi/events means an empty Event stream; missing .mochi/snapshots/<hash> is a read error.
+- Missing or invalid .mochi/topic.json, mismatched Topic identity, malformed JSON, invalid Event data, filename/ID mismatch, symlinked storage directories/files, non-regular files, permission failures, and hash mismatches are explicit errors.
+- Reject a symlink at .mochi, events, or snapshots; reject any canonical path outside the Topic root.
+- Do not silently skip malformed .json Event records or return a partial Event stream.
+- Do not read, normalize, or rewrite the Topic's Markdown source file as part of this API.
+
+## Compatibility
+
+- Reuse EventSchema, SnapshotSchema, and TopicSchema from @mochi/contracts.
+- Persist Event JSON using the existing version 1 contract; do not alter contract schemas or file formats.
+- Snapshot blobs are raw UTF-8 bytes, not JSON.
+- Add no runtime dependencies; use Node.js filesystem and node:crypto.
+
+## Acceptance criteria
+
+- [ ] Public Event and Snapshot storage APIs are exported from @mochi/storage with the exact signatures above.
+- [ ] A valid Event is persisted as one JSON file under the correct Topic and can be loaded again.
+- [ ] Invalid Events and Events belonging to another Topic are rejected before publication.
+- [ ] Duplicate Event IDs never overwrite an existing Event.
+- [ ] Event loading is deterministic by occurredAt, then Event ID.
+- [ ] A missing Event directory returns an empty list; malformed, invalid, mismatched, or symlinked JSON records reject the entire load.
+- [ ] Snapshot storage hashes exact UTF-8 bytes and returns a lowercase SHA-256 hash.
+- [ ] Identical Snapshot content is idempotent; existing different/corrupt content is never overwritten.
+- [ ] Snapshot reads validate hash syntax and verify content integrity.
+- [ ] Writes use same-directory temporary files and atomic create-only publication; temp files are cleaned on normal completion/failure.
+- [ ] Topic metadata and storage paths are checked for symlinks and canonical containment.
+- [ ] Tests cover successful round trips, ordering, corruption, conflicts, path escapes, and concurrent create attempts.
+- [ ] Focused storage tests, repository typecheck, full tests, and desktop build pass.
+- [ ] No Event replay, Markdown transformation, garbage collection, IPC, UI, CLI, or Workflow Runtime is introduced.
