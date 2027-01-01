@@ -23,15 +23,19 @@ export async function storeSnapshot(topicDirectoryPath: string, content: string)
     throw new StorageError('Unable to create Snapshots directory', join(context.metadataDirectoryPath, 'snapshots'));
   }
   try {
-    await atomicCreateFile(snapshotsDirectory, contentHash, bytes);
-    return contentHash;
-  } catch (error) {
-    if (!(error instanceof StorageError) || error.code !== 'EEXIST') throw error;
-    const existing = await readStorageFile(snapshotsDirectory, contentHash);
-    if (!existing.equals(bytes)) {
-      throw new StorageError('Existing Snapshot blob does not match its content hash', join(snapshotsDirectory, contentHash), error);
+    try {
+      await atomicCreateFile(snapshotsDirectory, contentHash, bytes);
+      return contentHash;
+    } catch (error) {
+      if (!(error instanceof StorageError) || error.code !== 'EEXIST') throw error;
+      const existing = await readStorageFile(snapshotsDirectory, contentHash);
+      if (!existing.equals(bytes)) {
+        throw new StorageError('Existing Snapshot blob does not match its content hash', join(snapshotsDirectory.path, contentHash), error);
+      }
+      return contentHash;
     }
-    return contentHash;
+  } finally {
+    await snapshotsDirectory.close();
   }
 }
 
@@ -44,10 +48,14 @@ export async function readSnapshot(topicDirectoryPath: string, contentHash: stri
   if (!snapshotsDirectory) {
     throw new StorageError('Snapshots directory does not exist', join(context.metadataDirectoryPath, 'snapshots'));
   }
-  const bytes = await readStorageFile(snapshotsDirectory, contentHash);
-  const actualHash = getContentHash(bytes);
-  if (actualHash !== contentHash) {
-    throw new StorageError('Snapshot content hash verification failed', join(snapshotsDirectory, contentHash));
+  try {
+    const bytes = await readStorageFile(snapshotsDirectory, contentHash);
+    const actualHash = getContentHash(bytes);
+    if (actualHash !== contentHash) {
+      throw new StorageError('Snapshot content hash verification failed', join(snapshotsDirectory.path, contentHash));
+    }
+    return bytes;
+  } finally {
+    await snapshotsDirectory.close();
   }
-  return bytes;
 }
