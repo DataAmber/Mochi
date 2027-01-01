@@ -70,6 +70,14 @@ describe('Snapshot storage', () => {
     await expect(readSnapshot(topicPath, contentHash)).rejects.toThrow(/symbolic link/i);
   });
 
+  it('rejects a symbolic-link Snapshots directory', async () => {
+    const topicPath = await createTopic();
+    const outside = join(topicPath, 'outside-snapshots');
+    await mkdir(outside);
+    await symlink(outside, join(topicPath, '.mochi', 'snapshots'), 'dir');
+    await expect(storeSnapshot(topicPath, 'content')).rejects.toThrow(/symbolic link/i);
+  });
+
   it('converges concurrent writes of identical content on one immutable blob', async () => {
     const topicPath = await createTopic();
     const content = 'concurrent content';
