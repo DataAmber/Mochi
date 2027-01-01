@@ -102,7 +102,7 @@
 
 ## Verification record
 
-- GitHub Actions PR run: https://github.com/DataAmber/Mochi/actions/runs/53146435993
+- GitHub Actions PR run: https://github.com/DataAmber/Mochi/actions/runs/53146638814
 - Result: `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all completed successfully.
 - Local command execution was unavailable in this session; verification was performed by the repository's GitHub Actions workflow.
 - Test files were committed before their corresponding schemas. An assertion-level RED run was not observed, so the RED phase is not claimed as verified.
