@@ -110,14 +110,14 @@ Expose the following operations from @mochi/storage:
 ## Post-Review Security Hardening
 
 - Storage reads now open the parent directory and child file handles, reject a symlink at the final file component with `O_NOFOLLOW` where supported, compare the opened file's device/inode with the pre-open entry, and read from the validated file handle rather than reopening the pathname.
-- The parent directory handle is checked against the live directory entry before and after the child is opened; the canonical parent path is also revalidated.
+- On Linux/macOS, child lookup is relative to the already-open parent directory descriptor. On other platforms, the parent directory identity is checked before and after the child open, and the canonical path is verified to resolve to the same device/inode as the opened file.
 - A regression test repeatedly swaps the storage entry with a symlink while reads are attempted and asserts that the external target is never returned.
 - The fix is included directly in PR #20. Updated-head GitHub Actions run 53196346398 passed dependency installation, typecheck, all tests, and desktop build. The original verification record below describes the pre-review implementation.
 
 ## Post-Review Verification
 
-- Updated PR head: `2e64b3d482b001aaefe82671f436cffca2d4aadd`.
-- GitHub Actions: https://github.com/DataAmber/Mochi/actions/runs/53196346398 — `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
+- Updated implementation PR head: `c58da58d97efe24bb73506f3e58ecbe016d57637`.
+- GitHub Actions: https://github.com/DataAmber/Mochi/actions/runs/53196612188 — `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all passed.
 
 ## Verification Record
 
