@@ -39,9 +39,9 @@
 - Produces TopicSchema and inferred Topic.
 
 - [x] Write Topic tests for a valid record, invalid version/ULID/name/timestamps, timestamp ordering, and unknown fields.
-- [x] Run npm test --workspace @mochi/contracts and observe the expected missing-module/schema failure.
+- [x] Push the test-first commit and inspect CI: TypeScript reports TS2307 for the not-yet-created topic.js module; the test step is skipped until the schema exists.
 - [x] Implement the minimal shared primitives and Topic schema.
-- [x] Run the focused Topic tests and contracts suite; both must pass.
+- [x] Run the full CI after implementation; the contracts suite executes and the Topic tests pass.
 
 ### Task 2: Document contract
 
@@ -54,9 +54,9 @@
 - Produces DocumentSchema and inferred Document.
 
 - [x] Write Document tests for a valid metadata record and invalid version, IDs, format, timestamps, path traversal, absolute/backslash paths, reserved metadata path, invalid extension, empty segments, unknown fields, and a content field.
-- [x] Run the focused test and observe failure before implementation.
+- [x] Push the test-first commit and inspect CI: TypeScript reports TS2307 for the not-yet-created document.js module; the test step is skipped until the schema exists.
 - [x] Implement the minimal strict Document schema and lexical path validator.
-- [x] Run focused Document tests and the complete contracts suite; both must pass.
+- [x] Run the full CI after implementation; the contracts suite executes and the Document tests pass.
 
 ### Task 3: Public exports and full verification
 
@@ -70,3 +70,7 @@
 - [x] Review the final diff against every acceptance criterion and confirm no out-of-scope functionality was added.
 - [ ] Open a PR targeting main; inspect its CI runs, review comments, and final diff.
 
+
+## Verification note
+
+The tests were committed before their corresponding schemas. Because the repository CI runs TypeScript type checking before Vitest, the initial red runs stopped at TS2307 (missing schema modules) and skipped Vitest; they were not assertion-level RED runs. The final green CI runs executed the complete test suite successfully. Local execution was unavailable because this session's container could not resolve github.com.
