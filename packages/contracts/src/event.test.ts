@@ -105,25 +105,28 @@ describe('EventSchema', () => {
     ).toBe(false);
   });
 
-  it('rejects a Topic record whose ID differs from the event Topic', () => {
-    const otherTopic = { ...topic, id: '01ARZ3NDEKTSV4RRFFQ69G5FB0' };
-    expect(
-      EventSchema.safeParse(event('topic.created', { topic: otherTopic }))
-        .success,
-    ).toBe(false);
-  });
+  it.each(['topic.created', 'topic.updated'])(
+    'rejects a %s Topic record whose ID differs from the event Topic',
+    (type) => {
+      const otherTopic = { ...topic, id: '01ARZ3NDEKTSV4RRFFQ69G5FB0' };
+      expect(EventSchema.safeParse(event(type, { topic: otherTopic })).success)
+        .toBe(false);
+    },
+  );
 
-  it('rejects a Document record owned by another Topic', () => {
-    const otherTopicId = '01ARZ3NDEKTSV4RRFFQ69G5FB0';
-    expect(
-      EventSchema.safeParse(
-        event(
-          'document.updated',
-          { document: { ...document, topicId: otherTopicId } },
-        ),
-      ).success,
-    ).toBe(false);
-  });
+  it.each(['document.created', 'document.updated'])(
+    'rejects a %s Document record owned by another Topic',
+    (type) => {
+      const otherTopicId = '01ARZ3NDEKTSV4RRFFQ69G5FB0';
+      expect(
+        EventSchema.safeParse(
+          event(type, {
+            document: { ...document, topicId: otherTopicId },
+          }),
+        ).success,
+      ).toBe(false);
+    },
+  );
 
   it('rejects review snapshots owned by another Topic', () => {
     const otherTopicId = '01ARZ3NDEKTSV4RRFFQ69G5FB0';
