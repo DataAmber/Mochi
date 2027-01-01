@@ -1,6 +1,6 @@
 # M1 Feature 3 — Workspace Discovery and Loading
 
-**Status:** Implemented — CI verified; PR pending review
+**Status:** Done
 
 ## Intent
 
