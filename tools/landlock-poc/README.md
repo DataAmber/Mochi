@@ -55,3 +55,24 @@ All programs fail if Landlock is unavailable. Experiment 1 must block both post-
 - Experiment 4 tests whether read access and the bytes observed through an already-open file FD remain available after the file is moved outside the Topic and modified there.
 - Even if Experiments 1 and 3 behave as expected, this is only evidence for these sequences. More tests are required for races around link publication, rename/reparent operations, reads through already-open file descriptors, and concurrent mutation.
 - No production helper or Storage implementation is accepted or introduced here. PR #20 remains unchanged.
+
+
+## Verified results
+
+Ubuntu 24.04 GitHub Actions run: https://github.com/DataAmber/Mochi/actions/runs/53202835620
+
+- Kernel Landlock ABI: 8.
+- Experiment 1: baseline in-Topic write succeeded; both post-move new-file creates were denied with `EACCES` (through the retained directory FD and through the symlink path).
+- Experiment 2: write through a named temporary file FD opened before the move succeeded after the directory was moved; the file was visible outside the Topic.
+- Experiment 3: `O_TMPFILE` publication inside the Topic succeeded as a control; anonymous writes after the move succeeded, but `linkat(AT_EMPTY_PATH)` publication through the detached directory FD was denied with `EACCES`; no outside file appeared.
+- Experiment 4: read through a regular-file FD opened before the move succeeded after the move. The parent modified the moved file outside the Topic first, and the worker read the modified bytes.
+
+All four programs compiled with GCC 13.3.0 using `-Wall -Wextra -Werror`; all four experiment steps completed successfully in the dedicated workflow.
+
+## Conclusion
+
+**Landlock alone is not sufficient to guarantee that every Storage read and write remains inside the Topic under an untrusted concurrent rename/reparent threat model.**
+
+It blocks new path-based operations after detachment and the tested `O_TMPFILE + linkat` publication after detachment. However, it does not revoke access rights already granted to regular-file descriptors: both writes and reads through pre-opened file FDs remain possible after the containing directory is moved outside the Topic.
+
+Therefore, do not integrate a Landlock-only helper into PR #20 as a complete containment fix. The `O_TMPFILE` result is useful for a future write-path design, but it does not solve the read-FD boundary. A production design would need a stronger isolation/ownership boundary or an explicitly narrower threat model, followed by a separately approved design. No production code has been changed.
