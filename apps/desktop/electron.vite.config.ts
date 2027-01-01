@@ -72,11 +72,11 @@ export default defineConfig({
   preload: {
     build: {
       externalizeDeps: false,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
           format: 'cjs',
           entryFileNames: '[name].cjs',
-          inlineDynamicImports: true,
+          codeSplitting: false,
         },
       },
     },
