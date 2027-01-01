@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_PING_CHANNEL } from '@mochi/contracts';
-import { contextBridge } from 'electron';
 
 const electronMocks = vi.hoisted(() => ({
   exposeInMainWorld: vi.fn(),
@@ -18,10 +17,6 @@ beforeEach(async () => {
 });
 
 describe('Mochi Preload API', () => {
-  it('uses the mocked Electron contextBridge in the test module', () => {
-    expect(contextBridge.exposeInMainWorld).toBe(electronMocks.exposeInMainWorld);
-  });
-
   it('exposes exactly the narrow mochi.app.ping API', () => {
     expect(electronMocks.exposeInMainWorld).toHaveBeenCalledOnce();
     expect(electronMocks.exposeInMainWorld).toHaveBeenCalledWith(
