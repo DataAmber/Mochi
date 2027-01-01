@@ -19,6 +19,9 @@ export DISPLAY="$DISPLAY_VALUE"
 fail() { printf 'start-gui: ERROR: %s\n' "$*" >&2; exit 1; }
 log() { printf 'start-gui: %s\n' "$*"; }
 
+pid_file() { printf '%s/%s.pid' "$STATE_DIR" "$1"; }
+log_file() { printf '%s/logs/%s.log' "$STATE_DIR" "$1"; }
+
 [[ "$DISPLAY_VALUE" =~ ^:[0-9]+$ ]] || fail "MOCHI_GUI_DISPLAY must use the form :N (received: $DISPLAY_VALUE)"
 [[ "$VNC_PORT" =~ ^[0-9]+$ ]] && (( VNC_PORT >= 1 && VNC_PORT <= 65535 )) || fail "invalid VNC port: $VNC_PORT"
 [[ "$WEB_PORT" =~ ^[0-9]+$ ]] && (( WEB_PORT >= 1 && WEB_PORT <= 65535 )) || fail "invalid web port: $WEB_PORT"
@@ -44,11 +47,22 @@ if [[ ! -e "$STATE_DIR/logs" ]]; then
 fi
 [[ -d "$STATE_DIR/logs" ]] || fail "the logs path is not a directory"
 [[ "$(stat -c '%u' "$STATE_DIR/logs")" == "$UID" && "$(stat -c '%a' "$STATE_DIR/logs")" == 700 ]] || fail "the logs directory must be owned by the current user with permissions 700"
-exec 9>"$STATE_DIR/lock"
+[[ ! -L "$STATE_DIR/lock" ]] || fail "the lock path must not be a symbolic link"
+[[ ! -e "$STATE_DIR/lock" || -f "$STATE_DIR/lock" ]] || fail "the lock path must be a regular file"
+if [[ -e "$STATE_DIR/lock" ]]; then
+  [[ "$(stat -c '%u' "$STATE_DIR/lock")" == "$UID" && "$(stat -c '%h' "$STATE_DIR/lock")" == 1 ]] || fail "the lock file must be owned by the current user and have one hard link"
+fi
+for service in "${SERVICES[@]}"; do
+  log_path="$(log_file "$service")"
+  [[ ! -L "$log_path" ]] || fail "service log path must not be a symbolic link: $log_path"
+  [[ ! -e "$log_path" || -f "$log_path" ]] || fail "service log path must be a regular file: $log_path"
+  if [[ -e "$log_path" ]]; then
+    [[ "$(stat -c '%u' "$log_path")" == "$UID" && "$(stat -c '%h' "$log_path")" == 1 ]] || fail "service log file must be owned by the current user and have one hard link: $log_path"
+    chmod 600 "$log_path"
+  fi
+done
+exec 9>>"$STATE_DIR/lock"
 flock -n 9 || fail "another GUI start/stop operation is in progress for $STATE_DIR"
-
-pid_file() { printf '%s/%s.pid' "$STATE_DIR" "$1"; }
-log_file() { printf '%s/logs/%s.log' "$STATE_DIR" "$1"; }
 
 process_matches() {
   local pid="$1" identity="$2"
@@ -154,6 +168,8 @@ command -v python3 >/dev/null 2>&1 || fail "missing 'python3'; it is required fo
 command -v flock >/dev/null 2>&1 || fail "missing 'flock'; install util-linux"
 command -v grep >/dev/null 2>&1 || fail "missing 'grep'"
 command -v sed >/dev/null 2>&1 || fail "missing 'sed'"
+command -v mktemp >/dev/null 2>&1 || fail "missing 'mktemp'"
+command -v mv >/dev/null 2>&1 || fail "missing 'mv'"
 python3 - <<'PY_PIDFD' || fail "Python/kernel pidfd support is required for PID-reuse-safe shutdown"
 import os, signal, sys
 sys.exit(0 if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal") else 1)
@@ -251,14 +267,23 @@ wait_ready() {
 }
 
 start_service() {
-  local name="$1" binary="$2" readiness="$3" target="$4" identity pid
+  local name="$1" binary="$2" readiness="$3" target="$4" identity pid temp_file
   shift 4
   identity="mochi-codespaces-gui-${INSTANCE}-${name}"
+  temp_file="$(mktemp "$STATE_DIR/.${name}.pid.XXXXXX")" || fail "cannot create PID record for $name"
   log "starting $name"
   ( exec 9>&-; export MOCHI_GUI_PROCESS_IDENTITY="$identity"; exec -a "$identity" "$binary" "$@" ) >"$(log_file "$name")" 2>&1 &
   pid=$!
-  printf '%s\n%s\n' "$pid" "$identity" >"$(pid_file "$name").tmp"
-  mv "$(pid_file "$name").tmp" "$(pid_file "$name")"
+  if ! printf '%s\n%s\n' "$pid" "$identity" >"$temp_file"; then
+    signal_managed_process "$pid" "$identity" 15 || true
+    rm -f "$temp_file"
+    fail "cannot write PID record for $name; attempted to stop the just-started process"
+  fi
+  if ! mv -f -- "$temp_file" "$(pid_file "$name")"; then
+    signal_managed_process "$pid" "$identity" 15 || true
+    rm -f "$temp_file"
+    fail "cannot install PID record for $name; attempted to stop the just-started process"
+  fi
   STARTED+=("$name")
   wait_ready "$name" "$readiness" "$target"
 }
