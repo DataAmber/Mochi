@@ -32,7 +32,7 @@ describe('registerAppPingHandler', () => {
 
   it('registers the shared app:ping channel and returns the valid result for the expected main frame', () => {
     const mainFrame = {};
-    const expectedSender = { mainFrame } as WebContents;
+    const expectedSender = { mainFrame } as unknown as WebContents;
     registerAppPingHandler(() => expectedSender);
 
     expect(ipcMain.handle).toHaveBeenCalledOnce();
@@ -46,8 +46,8 @@ describe('registerAppPingHandler', () => {
   });
 
   it('rejects a sender other than the expected application webContents', () => {
-    const expectedSender = { mainFrame: {} } as WebContents;
-    const unexpectedSender = { mainFrame: {} } as WebContents;
+    const expectedSender = { mainFrame: {} } as unknown as WebContents;
+    const unexpectedSender = { mainFrame: {} } as unknown as WebContents;
     registerAppPingHandler(() => expectedSender);
 
     expect(() =>
@@ -57,7 +57,7 @@ describe('registerAppPingHandler', () => {
 
   it('rejects a call from a non-main frame', () => {
     const mainFrame = {};
-    const expectedSender = { mainFrame } as WebContents;
+    const expectedSender = { mainFrame } as unknown as WebContents;
     registerAppPingHandler(() => expectedSender);
 
     expect(() =>
@@ -66,7 +66,7 @@ describe('registerAppPingHandler', () => {
   });
 
   it('rejects a call when the sender frame is missing', () => {
-    const expectedSender = { mainFrame: {} } as WebContents;
+    const expectedSender = { mainFrame: {} } as unknown as WebContents;
     registerAppPingHandler(() => expectedSender);
 
     expect(() =>
@@ -76,7 +76,7 @@ describe('registerAppPingHandler', () => {
 
   it('rejects an invalid internal result through the production schema validation path', () => {
     const mainFrame = {};
-    const expectedSender = { mainFrame } as WebContents;
+    const expectedSender = { mainFrame } as unknown as WebContents;
     registerAppPingHandler(
       () => expectedSender,
       () => ({ ok: true, message: 'invalid' }),
@@ -89,7 +89,7 @@ describe('registerAppPingHandler', () => {
 
   it('rejects calls while no application window is available', () => {
     registerAppPingHandler(() => null);
-    const sender = { mainFrame: {} } as WebContents;
+    const sender = { mainFrame: {} } as unknown as WebContents;
 
     expect(() =>
       getRegisteredHandler()(createEvent(sender, sender.mainFrame)),
