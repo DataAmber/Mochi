@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { atomicCreateFile, getTopicStorageContext, StorageError } from './topic-storage.js';
+import { atomicCreateFile, getTopicStorageContext, readStorageFile, StorageError } from './topic-storage.js';
 
 const topic = {
   schemaVersion: 1,
@@ -54,6 +54,68 @@ describe('Topic storage helpers', () => {
     await createTopic(outside);
     await symlink(join(outside, 'alpha', '.mochi'), join(topicPath, '.mochi'), 'dir');
     await expect(getTopicStorageContext(topicPath)).rejects.toThrow(/symbolic link/i);
+  });
+
+
+  it('rejects a symbolic-link storage file without reading its target', async () => {
+    const root = await createRoot();
+    const outside = join(root, 'outside.txt');
+    const directory = join(root, 'events');
+    await mkdir(directory);
+    await writeFile(outside, 'outside');
+    await symlink(outside, join(directory, 'event.json'));
+    await expect(readStorageFile(directory, 'event.json')).rejects.toThrow(/symbolic link/i);
+  });
+
+  it('never reads a replacement symlink target while the storage entry is being swapped', async () => {
+    const root = await createRoot();
+    const outside = join(root, 'outside.txt');
+    const directory = join(root, 'events');
+    const filePath = join(directory, 'event.json');
+    const originalPath = join(directory, 'event.original');
+    const outsideContent = 'must-not-be-read';
+    const originalContent = Buffer.alloc(1024 * 1024, 'a');
+
+    await mkdir(directory);
+    await writeFile(outside, outsideContent);
+    await writeFile(filePath, originalContent);
+
+    let swapping = true;
+    const swap = async (): Promise<void> => {
+      while (swapping) {
+        try {
+          await rename(filePath, originalPath);
+          await symlink(outside, filePath);
+          await rm(filePath, { force: true });
+          await rename(originalPath, filePath);
+        } catch {
+          // A read or the previous swap may temporarily own the path.
+        }
+      }
+    };
+    const swapTask = swap();
+
+    try {
+      const reads = await Promise.all(
+        Array.from({ length: 20 }, async () => {
+          try {
+            return await readStorageFile(directory, 'event.json');
+          } catch (error) {
+            expect(error).toBeInstanceOf(StorageError);
+            return undefined;
+          }
+        }),
+      );
+      for (const result of reads) {
+        if (result !== undefined) {
+          expect(result.equals(originalContent)).toBe(true);
+          expect(result.toString()).not.toBe(outsideContent);
+        }
+      }
+    } finally {
+      swapping = false;
+      await swapTask;
+    }
   });
 
   it('publishes a file atomically without replacing an existing destination', async () => {
