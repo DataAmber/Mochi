@@ -69,7 +69,7 @@ By default, the script stores its private runtime state under:
 - `$XDG_RUNTIME_DIR/mochi-codespaces-gui-$UID`, when `XDG_RUNTIME_DIR` is set;
 - otherwise `/tmp/mochi-codespaces-gui-$UID`.
 
-Service logs are in the `logs/` subdirectory. The directory is restricted to the current user. PID records are checked against a unique process identity before any signal is sent. Stale or mismatched records are ignored; unrelated processes are not adopted or terminated.
+Service logs are in the `logs/` subdirectory. The state and log directories are restricted to the current user (mode `700`). A custom `MOCHI_GUI_STATE_DIR` must be a dedicated directory owned by the current user; shared/system directories, symlink paths, and existing directories with broader permissions are rejected rather than chmodded. PID records are checked against a unique process identity before any signal is sent. Stale or mismatched records are ignored; unrelated processes are not adopted or terminated.
 
 ## 4. Open noVNC in a browser
 
@@ -114,7 +114,7 @@ The defaults are intended for the documented Codespaces setup. Advanced users ma
 | `MOCHI_GUI_VNC_PORT` | `5901` | Loopback-only VNC port. |
 | `MOCHI_GUI_WEB_PORT` | `6080` | Loopback-only noVNC/websockify port; forward this port as Private. |
 | `MOCHI_GUI_READY_TIMEOUT` | `15` | Maximum readiness wait in seconds for each service. |
-| `MOCHI_GUI_STATE_DIR` | XDG runtime directory or `/tmp` | Private directory for PID records, lock, and logs. |
+| `MOCHI_GUI_STATE_DIR` | XDG runtime directory or `/tmp` | Dedicated private directory for PID records, lock, and logs; it must be owned by the current user and mode `700`. |
 | `MOCHI_GUI_NOVNC_WEB_ROOT` | `/usr/share/novnc` | Directory containing `vnc.html` and the noVNC web assets. |
 
 For example, to use another display, set it for both startup and the Electron command:
