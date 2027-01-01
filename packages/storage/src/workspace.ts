@@ -211,7 +211,6 @@ async function loadDocuments(
     (left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0),
   );
   const documents: WorkspaceDocument[] = [];
-  const documentIds = new Set<string>();
   const documentPaths = new Set<string>();
   const resolvedDocumentPaths = new Set<string>();
 
@@ -248,10 +247,6 @@ async function loadDocuments(
         metadataPath,
       );
     }
-    if (documentIds.has(document.id)) {
-      throw createLoadError('Duplicate Document ID', metadataPath);
-    }
-
     const normalizedDocumentPath = posix.normalize(document.path);
     if (documentPaths.has(normalizedDocumentPath)) {
       throw createLoadError('Duplicate Document path', metadataPath);
@@ -305,7 +300,6 @@ async function loadDocuments(
       throw createLoadError('Duplicate Document path', metadataPath);
     }
 
-    documentIds.add(document.id);
     documentPaths.add(normalizedDocumentPath);
     resolvedDocumentPaths.add(canonicalFilePath);
     documents.push({ filePath: canonicalFilePath, document });
