@@ -1,6 +1,6 @@
 # M1 Feature — Event Persistence and Snapshot Storage
 
-**Status:** Done
+**Status:** In Review
 
 ## Intent
 
@@ -103,16 +103,22 @@ Expose the following operations from @mochi/storage:
 - [x] Snapshot reads validate hash syntax and verify content integrity.
 - [x] Writes use same-directory temporary files and atomic create-only publication; temp files are cleaned on normal completion/failure.
 - [x] Topic metadata and storage paths are checked for symlinks and canonical containment.
+- [x] Metadata reads and storage operations are bound to validated directory/file handles on supported platforms.
+- [x] Unsupported platforms fail closed rather than use pathname-only fallback.
 - [x] Tests cover successful round trips, ordering, corruption, conflicts, path escapes, and concurrent create attempts.
 - [x] Focused storage tests, repository typecheck, full tests, and desktop build pass.
 - [x] No Event replay, Markdown transformation, garbage collection, IPC, UI, CLI, or Workflow Runtime is introduced.
 
 ## Post-Review Security Hardening
 
-- Storage reads now open the parent directory and child file handles, reject a symlink at the final file component with `O_NOFOLLOW` where supported, compare the opened file's device/inode with the pre-open entry, and read from the validated file handle rather than reopening the pathname.
-- On Linux/macOS, child lookup is relative to the already-open parent directory descriptor. On other platforms, the parent directory identity is checked before and after the child open, and the canonical path is verified to resolve to the same device/inode as the opened file.
-- A regression test repeatedly swaps the storage entry with a symlink while reads are attempted and asserts that the external target is never returned.
-- The fix is included directly in PR #20. Updated-head GitHub Actions run 53196346398 passed dependency installation, typecheck, all tests, and desktop build. The original verification record below describes the pre-review implementation.
+- Storage reads open and retain the parent directory handle, open the child with `O_NOFOLLOW`, compare device/inode identity, and read from that same file handle.
+- Topic metadata is now read through an opened `.mochi` directory handle and a no-follow `topic.json` file handle. Validation and content reading therefore apply to the same filesystem object.
+- Event/Snapshot storage directories are opened relative to the validated metadata-directory handle. Their handles remain open for enumeration, reads, temporary-file creation, hard-link publication, and temporary-file cleanup.
+- Atomic publication uses descriptor-anchored temporary and destination paths on the same directory object. The destination remains create-only; no overwrite-capable rename is used.
+- A regression test replaces the storage directory pathname with a symlink after the directory handle is acquired and verifies publication remains in the originally validated directory, not the symlink target.
+- A concurrent metadata replacement/symlink test verifies that the external Topic metadata target is never accepted.
+- **Platform policy:** secure Storage operations are supported only on Linux and macOS, where this implementation can use `/proc/self/fd` or `/dev/fd` descriptor paths together with `O_DIRECTORY` and `O_NOFOLLOW`. On Windows and any platform lacking these primitives, Storage fails closed with `ERR_UNSUPPORTED_PLATFORM`; it does not fall back to pathname-only checks. This is an intentional security-over-availability decision, not a claim of equivalent Windows protection.
+- Updated-head CI verification is pending for this remediation. Previous green CI runs apply only to earlier commits and do not verify these changes.
 
 ## Post-Review Verification
 
