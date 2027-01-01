@@ -38,10 +38,10 @@
 - Consumes: `UlidSchema`, `UtcDateTimeSchema` from `./primitives.js`.
 - Produces: `SnapshotSchema`, inferred `Snapshot`.
 
-- [ ] Write tests for a valid descriptor, SHA-256 hash format, invalid version/IDs/timestamp, and unknown fields.
+- [x] Write tests for a valid descriptor, SHA-256 hash format, invalid version/IDs/timestamp, and unknown fields.
 - [ ] Run the focused test and confirm it fails because `snapshot.ts` does not yet exist.
-- [ ] Implement the minimal strict Snapshot schema with fields `schemaVersion`, `id`, `topicId`, `documentId`, `contentHash`, and `createdAt`.
-- [ ] Run the focused test and confirm it passes.
+- [x] Implement the minimal strict Snapshot schema with fields `schemaVersion`, `id`, `topicId`, `documentId`, `contentHash`, and `createdAt`.
+- [x] Full Vitest suite passed in GitHub Actions (focused local execution unavailable).
 
 ### Task 2: Event discriminated union
 
@@ -53,23 +53,23 @@
 - Consumes: `TopicSchema`, `DocumentSchema`, `UlidSchema`, `UtcDateTimeSchema`, and `SnapshotSchema`.
 - Produces: `EventSchema`, inferred discriminated union `Event`.
 
-- [ ] Write tests for valid `topic.created`, `topic.updated`, `document.created`, `document.updated`, `document.deleted`, and `review.completed` events.
-- [ ] Write rejection tests for invalid envelope fields, unknown event type, unknown envelope/payload fields, invalid nested records, mismatched Topic IDs, cross-Topic snapshots, and duplicate snapshots for one Document.
-- [ ] Write an acceptance test for `review.completed` with an empty snapshots array.
+- [x] Write tests for valid `topic.created`, `topic.updated`, `document.created`, `document.updated`, `document.deleted`, and `review.completed` events.
+- [x] Write rejection tests for invalid envelope fields, unknown event type, unknown envelope/payload fields, invalid nested records, mismatched Topic IDs, cross-Topic snapshots, and duplicate snapshots for one Document.
+- [x] Write an acceptance test for `review.completed` with an empty snapshots array.
 - [ ] Run the focused test and confirm it fails because `event.ts` does not yet exist.
-- [ ] Implement strict payload schemas and `z.discriminatedUnion('type', ...)`; enforce the cross-field invariants from the Spec.
-- [ ] Run the focused test and confirm it passes.
+- [x] Implement strict payload schemas and `z.discriminatedUnion('type', ...)`; enforce the cross-field invariants from the Spec.
+- [x] Full Vitest suite passed in GitHub Actions (focused local execution unavailable).
 
 ### Task 3: Public exports and full verification
 
 **Files:**
 - Modify: `packages/contracts/src/index.ts`
 
-- [ ] Export `SnapshotSchema`, `Snapshot`, `EventSchema`, and `Event`.
-- [ ] Run `npm run typecheck`.
-- [ ] Run `npm test`.
-- [ ] Run `npm run build`.
-- [ ] Review the final diff against every acceptance criterion and confirm no out-of-scope functionality was added.
+- [x] Export `SnapshotSchema`, `Snapshot`, `EventSchema`, and `Event`.
+- [x] Run `npm run typecheck` (GitHub Actions).
+- [x] Run `npm test` (GitHub Actions).
+- [x] Run `npm run build` (GitHub Actions).
+- [x] Review the final diff against every acceptance criterion and confirm no out-of-scope functionality was added.
 
 ## Plan self-review
 
@@ -77,3 +77,11 @@
 - Interface consistency: Task 1 exports `SnapshotSchema` and `Snapshot`; Task 2 imports the schema and infers Event; Task 3 exports both public contracts.
 - TDD: each new schema has a focused test file created before its implementation.
 - No task introduces storage behavior or other future M1 features.
+
+
+## Verification record
+
+- GitHub Actions CI run: https://github.com/DataAmber/Mochi/actions/runs/53139036513
+- Result: `npm ci`, `npm run typecheck`, `npm test`, and `npm run build` all completed successfully.
+- Local execution was unavailable because this environment could not resolve `github.com`; the full verification therefore ran on GitHub Actions.
+- Tests were committed before their corresponding implementation files. The intermediate push runs were cancelled by the workflow's `cancel-in-progress` concurrency policy before a complete assertion-level RED run could be observed. The final full test suite is green; the RED phase is not claimed as verified.
