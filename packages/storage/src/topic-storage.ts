@@ -253,6 +253,14 @@ export async function readStorageFile(directoryPath: string, fileName: string): 
 
     const canonicalPath = await realpath(openedFilePath);
     assertWithinDirectory(canonicalDirectory, canonicalPath, 'Storage file', filePath);
+    const canonicalFileStats = await lstat(canonicalPath);
+    if (
+      !canonicalFileStats.isFile()
+      || canonicalFileStats.dev !== openedFileStats.dev
+      || canonicalFileStats.ino !== openedFileStats.ino
+    ) {
+      throw new StorageError('Canonical storage path does not identify the opened file', filePath);
+    }
 
     // Re-check the parent after opening the child so a replaced storage
     // directory cannot silently redirect the pathname-based open.
