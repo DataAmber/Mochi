@@ -107,8 +107,8 @@ A Snapshot descriptor is a reference to immutable content, not a domain event. C
 
 - `occurredAt` is the event's domain timestamp; it is not a storage-write timestamp.
 - ULID lexical order is not a causal-order guarantee, especially across processes.
-- For deterministic ordering when timestamps are equal, consumers may use ascending lexical Event `id` as a tie-breaker.
-- This contract does not claim that timestamp-plus-ID ordering reconstructs causality under clock skew or concurrent writers. The storage/domain features must define and enforce their stream-ordering and concurrency rules.
+- A deterministic ordering is `occurredAt` ascending, then Event `id` ascending lexically when timestamps are equal.
+- This ordering is deterministic, not causal: it does not reconstruct causality under clock skew or concurrent writers. The storage/domain features must define and enforce their stream-ordering and concurrency rules.
 
 ## Compatibility
 
