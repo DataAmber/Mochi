@@ -1,4 +1,4 @@
-import { externalizeDepsPlugin, defineConfig } from 'electron-vite';
+import { defineConfig } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 
 const developmentContentSecurityPolicy = [
@@ -39,15 +39,15 @@ export const contentSecurityPolicyPlugin = {
       }
 
       const policy = context.server
-            ? undefined
-            : productionContentSecurityPolicy;
+        ? undefined
+        : productionContentSecurityPolicy;
 
-          if (!policy) {
-            return html.replace(cspMarker, '');
-          }
+      if (!policy) {
+        return html.replace(cspMarker, '');
+      }
 
-          const metaTag = `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
-          return html.replace(cspMarker, metaTag);
+      const metaTag = `<meta http-equiv="Content-Security-Policy" content="${policy}">`;
+      return html.replace(cspMarker, metaTag);
     },
   },
 };
@@ -63,7 +63,23 @@ export const rendererServerConfig = {
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin()],
+    build: {
+      externalizeDeps: {
+        exclude: ['@mochi/contracts'],
+      },
+    },
+  },
+  preload: {
+    build: {
+      externalizeDeps: false,
+      rolldownOptions: {
+        output: {
+          format: 'cjs',
+          entryFileNames: '[name].cjs',
+          codeSplitting: false,
+        },
+      },
+    },
   },
   renderer: {
     plugins: [react(), contentSecurityPolicyPlugin],

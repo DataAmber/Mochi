@@ -1,6 +1,6 @@
 # M0 Task 3 — Typed IPC Ping
 
-**Status:** Proposed
+**Status:** Approved
 
 ## Objective
 

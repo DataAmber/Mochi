@@ -1,0 +1,41 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_PING_CHANNEL } from '@mochi/contracts';
+
+const electronMocks = vi.hoisted(() => ({
+  exposeInMainWorld: vi.fn(),
+  invoke: vi.fn(),
+}));
+
+vi.mock('electron', () => ({
+  contextBridge: { exposeInMainWorld: electronMocks.exposeInMainWorld },
+  ipcRenderer: { invoke: electronMocks.invoke },
+}));
+
+beforeEach(async () => {
+  vi.resetModules();
+  await import('./index.js');
+});
+
+describe('Mochi Preload API', () => {
+  it('exposes exactly the narrow mochi.app.ping API', () => {
+    expect(electronMocks.exposeInMainWorld).toHaveBeenCalledOnce();
+    expect(electronMocks.exposeInMainWorld).toHaveBeenCalledWith(
+      'mochi',
+      { app: { ping: expect.any(Function) } },
+    );
+  });
+
+  it('invokes the shared app:ping channel with zero arguments and returns the invocation promise', () => {
+    const invocation = Promise.resolve({ ok: true, message: 'pong' });
+    electronMocks.invoke.mockReturnValue(invocation);
+    const exposedApi = electronMocks.exposeInMainWorld.mock.calls[0]?.[1] as {
+      app: { ping: () => Promise<unknown> };
+    };
+
+    const result = exposedApi.app.ping();
+
+    expect(electronMocks.invoke).toHaveBeenCalledOnce();
+    expect(electronMocks.invoke).toHaveBeenCalledWith(APP_PING_CHANNEL);
+    expect(result).toBe(invocation);
+  });
+});

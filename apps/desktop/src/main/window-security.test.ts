@@ -25,6 +25,7 @@ const electronMocks = vi.hoisted(() => ({
   getAllWindows: vi.fn(() => []),
   loadURL: vi.fn(() => Promise.resolve()),
   loadFile: vi.fn(() => Promise.resolve()),
+  ipcHandle: vi.fn(),
 }));
 
 vi.mock('electron', () => ({
@@ -33,6 +34,9 @@ vi.mock('electron', () => ({
     getAppPath: () => electronMocks.appPath,
     on: electronMocks.appOn,
     quit: electronMocks.quit,
+  },
+  ipcMain: {
+    handle: electronMocks.ipcHandle,
   },
   BrowserWindow: class {
     webContents = {
@@ -85,12 +89,13 @@ function transformRendererHtml(html: string, development: boolean): string {
 }
 
 describe('desktop window security', () => {
-  it('passes explicit security settings to the application BrowserWindow', () => {
+  it('passes explicit security settings and the built Preload path to the application BrowserWindow', () => {
     process.env.ELECTRON_RENDERER_URL = 'http://127.0.0.1:5173/';
 
     createMainWindow();
 
-    expect(electronMocks.browserWindowOptions).toMatchObject({
+    const options = electronMocks.browserWindowOptions;
+    expect(options).toMatchObject({
       webPreferences: {
         nodeIntegration: false,
         contextIsolation: true,
@@ -98,9 +103,10 @@ describe('desktop window security', () => {
         webSecurity: true,
       },
     });
-    expect(electronMocks.browserWindowOptions).not.toHaveProperty(
-      'webPreferences.preload',
-    );
+    const webPreferences = options?.webPreferences as
+      | { preload?: string }
+      | undefined;
+    expect(webPreferences?.preload).toMatch(/[/\\]preload[/\\]index\.cjs$/);
   });
 
   it('blocks navigation outside the configured local Renderer origin', () => {
