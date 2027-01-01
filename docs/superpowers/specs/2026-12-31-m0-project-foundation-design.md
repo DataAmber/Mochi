@@ -1,6 +1,6 @@
 # M0 — Project Foundation Design
 
-**Status:** Approved by product owner
+**Status:** In Review
 
 ## 1. Objective
 
