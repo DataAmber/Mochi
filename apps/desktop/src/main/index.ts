@@ -38,7 +38,7 @@ export function createMainWindow(): BrowserWindow {
   const rendererFilePath = join(app.getAppPath(), 'out', 'renderer', 'index.html');
   const rendererFileUrl = pathToFileURL(rendererFilePath).toString();
   const preloadPath = fileURLToPath(
-    new URL('../preload/index.js', import.meta.url),
+    new URL('../preload/index.cjs', import.meta.url),
   );
   const window = new BrowserWindow({
     width: 1000,

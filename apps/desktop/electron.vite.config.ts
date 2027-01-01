@@ -69,6 +69,8 @@ export default defineConfig({
     build: {
       rollupOptions: {
         output: {
+          format: 'cjs',
+          entryFileNames: '[name].cjs',
           inlineDynamicImports: true,
         },
       },

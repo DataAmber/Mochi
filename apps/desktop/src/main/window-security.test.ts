@@ -106,7 +106,7 @@ describe('desktop window security', () => {
     const webPreferences = options?.webPreferences as
       | { preload?: string }
       | undefined;
-    expect(webPreferences?.preload).toMatch(/[/\\]preload[/\\]index\.js$/);
+    expect(webPreferences?.preload).toMatch(/[/\\]preload[/\\]index\.cjs$/);
   });
 
   it('blocks navigation outside the configured local Renderer origin', () => {
