@@ -34,3 +34,12 @@ export type {
   WorkflowEvidence,
   WorkflowStepAssessment,
 } from './workflow-evaluation.js';
+
+export {
+  WorkspaceRegistrySchema,
+  WorkspaceTopicRegistrationSchema,
+} from './workspace.js';
+export type {
+  WorkspaceRegistry,
+  WorkspaceTopicRegistration,
+} from './workspace.js';
