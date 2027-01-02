@@ -302,6 +302,7 @@ export async function reconcileWorkspace(
         directoryName: match.candidateDirectoryName,
       });
     } catch {
+      await getWorkspaceStorageAccess(context);
       unavailableTopics.push({
         topicId: registration.topicId,
         directoryName: registration.directoryName,
@@ -331,6 +332,7 @@ export async function reconcileWorkspace(
     });
   }
 
+  await getWorkspaceStorageAccess(context);
   return { updatedTopics: updates, unavailableTopics };
 }
 
