@@ -360,7 +360,15 @@ async function ensureDirectory(path: string, description: string): Promise<void>
       throw new StorageError(`Unable to create ${description}`, path, error);
     }
   }
-  await assertRealDirectory(path, description);
+  let stats;
+  try {
+    stats = await lstat(path, { bigint: true });
+  } catch (error) {
+    throw new StorageError(`Unable to inspect ${description}`, path, error);
+  }
+  if (stats.isSymbolicLink() || !stats.isDirectory()) {
+    throw new StorageError(`${description} must be a real directory`, path);
+  }
 }
 
 async function writeAtomicReplace(path: string, bytes: Buffer, description: string): Promise<void> {
@@ -456,10 +464,10 @@ async function copyImmutableFile(
   }
 
   const access = await getWorkspaceStorageAccess(storageContext);
-  const destinationPath = join(access.topicsDescriptorPath, ...file.destinationPath.split('/'));
+  const destinationPath = join(access.storageDescriptorPath, ...file.destinationPath.split('/'));
   const destinationParent = dirname(destinationPath);
-  const relativeParent = relative(access.topicsDescriptorPath, destinationParent);
-  let current = access.topicsDescriptorPath;
+  const relativeParent = relative(access.storageDescriptorPath, destinationParent);
+  let current = access.storageDescriptorPath;
   for (const segment of relativeParent.split(sep).filter(Boolean)) {
     current = join(current, segment);
     await ensureDirectory(current, 'central migration destination directory');
@@ -671,16 +679,26 @@ export async function migrateWorkspaceStorageInternal(
 
   if (storageStats) {
     const registryPath = join(storagePath, 'workspace.json');
+    let registryStats;
     try {
+      registryStats = await lstat(registryPath, { bigint: true });
+    } catch (error) {
+      if (!isErrno(error, 'ENOENT')) throw new StorageError('Unable to inspect existing Workspace registry', registryPath, error);
+    }
+    if (registryStats) {
+      if (registryStats.isSymbolicLink() || !registryStats.isFile()) {
+        throw new StorageError('Existing Workspace registry must be a regular file', registryPath);
+      }
       const registryBytes = await readRegularFile(registryPath, 'Workspace registry');
       const registryValue = parseJson(registryBytes, registryPath, 'Workspace registry');
       const parsedRegistry = WorkspaceRegistrySchema.safeParse(registryValue);
-      if (!parsedRegistry.success) throw new StorageError('Existing Workspace registry is invalid', registryPath, parsedRegistry.error);
+      if (!parsedRegistry.success) {
+        throw new StorageError('Existing Workspace registry is invalid', registryPath, parsedRegistry.error);
+      }
       if (inventory.topics.length === 0) {
         return { migrationId: 'already-migrated', status: 'already-migrated', topicCount: parsedRegistry.data.topics.length, fileCount: 0 };
       }
-    } catch (error) {
-      if (!isErrno(error, 'ENOENT')) throw error;
+      throw new StorageError('Workspace registry already exists alongside legacy Topic storage; explicit conflict resolution is required', registryPath, undefined, 'ERR_MIGRATION_CONFLICT');
     }
   }
 
