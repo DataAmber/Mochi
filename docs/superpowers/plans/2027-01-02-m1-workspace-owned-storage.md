@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace Topic-local Mochi metadata and persistence with one Workspace-owned `.mochi` store, preserving Topic identity across supported direct-child renames and safely migrating existing data.
+**Goal:** Replace Topic-local Mochi metadata and persistence with one Workspace-owned `.mochi` store, preserving Topic identity across supported direct-child renames.
 
-**Architecture:** `@mochi/storage` owns a strict Workspace registry, central Topic/Document/Event/Snapshot records, Workspace-bound filesystem access, reconciliation, and a native filesystem watcher. The registry maps stable Topic ULIDs to direct-child directory names; Topic folders contain only user-owned files. Migration copies and verifies legacy data before switching the registry, leaving originals intact.
+**Architecture:** `@mochi/storage` owns a strict Workspace registry, central Topic/Document/Event/Snapshot records, Workspace-bound filesystem access, reconciliation, and a native filesystem watcher. The registry maps stable Topic ULIDs to direct-child directory names; Topic folders contain only user-owned files. New Workspaces initialize directly into the central layout; legacy Topic-local development data is not imported.
 
 **Tech Stack:** TypeScript strict, Node.js `node:fs/promises` and `node:fs`, Zod 4, Vitest 5, Node crypto, npm workspaces. No new runtime dependencies.
 
@@ -16,12 +16,12 @@
 - Topic directories are immediate children of the Workspace; nested Topic directories are unsupported.
 - Topic IDs remain stable across directory renames; directory names are mutable.
 - No Mochi-owned marker or metadata file is written inside a Topic directory.
-- Markdown document bodies remain in their existing user-owned files and are never rewritten by Storage or migration.
+- Markdown document bodies remain in their existing user-owned files and are never rewritten by Storage.
 - All persisted metadata, Events, and Snapshot blobs are stored beneath Workspace `.mochi`.
 - Reuse the existing strict version 1 Topic, Document, Event, and Snapshot contracts.
 - Add no runtime dependencies; use Node built-ins and existing packages.
-- Reject symlinked managed directories/files, malformed records, duplicate identities, ambiguous recovery, and conflicting migration destinations.
-- Do not silently delete, overwrite, or discard data. Keep legacy data after migration.
+- Reject symlinked managed directories/files, malformed records, duplicate identities, and ambiguous recovery.
+- Do not silently delete or overwrite active Workspace-managed data. Legacy development-only Topic-local data is not imported or maintained.
 - Do not modify `.gitignore`, `.git/info/exclude`, or other Git configuration.
 - The configured canonical Workspace root is the ownership boundary. Deliberate external movement of the Workspace-owned `.mochi` directory is outside the threat model; opening it in an unexpected or unsafe location must fail closed.
 - Do not use `realpath` followed by an unbound pathname operation as the sole defense against symlink/TOCTOU races. Unsupported platforms fail closed for operations that cannot meet the required guarantees.
@@ -32,7 +32,6 @@
 - **Filesystem identity unavailable or unstable:** a rename must become an explicit relink requirement, never a guess based on a directory name.
 - **Two candidate directories match a missing Topic:** preserve the registration and central data; do not auto-select either candidate.
 - **A registered directory is replaced by a symlink or a different inode:** reject it and do not read/write through it.
-- **Migration is interrupted after some files have been copied:** resume only after verifying existing destinations; never overwrite a mismatch or remove legacy sources.
 - **Registry write is interrupted:** readers must see a complete old or new registry, never truncated JSON. In-process registry mutations are serialized; cross-process concurrent writers are outside this increment.
 - **A Topic is moved outside the Workspace or into a nested directory:** retain central data and report the Topic unavailable; never recursively discover or delete it.
 
@@ -192,10 +191,10 @@
 - [x] **Step 3: Run focused package tests**: `npm run test --workspace @mochi/contracts` and `npm run test --workspace @mochi/storage`.
 - [x] **Step 4: Run repository verification**: `npm run typecheck`, `npm test`, and `npm run build`.
 - [x] **Step 5: Verify supported-platform behavior** with CI on Linux, macOS, and Windows. Run full Storage functional tests only on platforms where secure filesystem primitives are supported; assert explicit fail-closed behavior elsewhere.
-- [ ] **Step 6: Remove migration-only code and verify legacy data is ignored** without importing or modifying it. Remove the migration CI step and all migration-only tests/fixtures.
-- [ ] **Step 7: Review the complete diff** against every design acceptance criterion, this Plan, root `AGENTS.md`, and existing storage security requirements.
-- [ ] **Step 8: Record acceptance evidence** and keep the Spec in `In Review` until independent PR review is complete.
-- [ ] **Step 9: Commit** the final fixture, documentation, and verification record.
+- [x] **Step 6: Remove migration-only code and verify legacy data is ignored** without importing or modifying it. Remove the migration CI step and all migration-only tests/fixtures. RED observed on CI run `53274813202` for the updated no-import behavior; GREEN verified in run `53275109280`.
+- [x] **Step 7: Review the complete diff** against every design acceptance criterion, this Plan, root `AGENTS.md`, and existing storage security requirements. Confirmed Workspace-owned initialization and normal storage security paths remain intact.
+- [x] **Step 8: Record acceptance evidence** and keep the Spec in `In Review` until independent PR review is complete.
+- [x] **Step 9: Commit** the final fixture, documentation, and verification record.
 
 ## Plan self-review
 
@@ -223,7 +222,6 @@
 - **Task 5 — complete:** RED observed on CI run `53265661081` (the new Topic/Event/Snapshot tests failed against the unimplemented Workspace-context APIs). GREEN verified on CI run `53266274001`: `npm run typecheck`, `npm test` (contracts: 9 files / 135 tests passed; Storage: 10 files / 83 tests passed; desktop: 3 files / 14 tests passed), and `npm run build` all passed. Run: https://github.com/DataAmber/Mochi/actions/runs/53266274001. The focused Topic/Event/Snapshot test files ran within the full Storage test suite; a separate focused-only command was not run.
 - **Task 5 implementation:** Event and Snapshot APIs now take `WorkspaceStorageContext + topicId`; data is stored centrally under `.mochi/topics/<topic-id>/events|snapshots`. Create-only Event publication, deterministic ordering, exact UTF-8 SHA-256, immutable Snapshot blobs, and hash verification are retained. All public operations validate Topic registration and central Topic metadata. Descriptor-relative operations verify the Workspace `.mochi` root, Topic storage directory, and child storage directory; symlinks, non-regular entries, detached directories, and replaced Workspace roots fail closed. Topic-folder removal does not break Event/Snapshot access.
 - **Platform ruling:** secure descriptor-relative storage is enabled only on Linux when both `O_DIRECTORY` and `O_NOFOLLOW` are available. Pure guard tests explicitly cover Linux, macOS (`darwin`), Windows (`win32`), and missing flags; non-Linux platforms have no pathname-only fallback.
-- **Task 6 — scope revised by PR review:** The former migration implementation and its tests were completed and verified in CI run `53272703419`, but reviewer comment [#8303105233](https://github.com/DataAmber/Mochi/pull/23#issuecomment-8303105233) established that legacy compatibility is unnecessary for this development-stage project. The migration subsystem has therefore been removed rather than hardened. The prior CI result is historical evidence for code that is no longer present, not verification of the current branch.
-- **Superseded migration implementation (historical):** The legacy inventory, copy, journal, recovery, migration API, and migration-specific loader gates described in the original Task 6 were removed after the scope decision. The active design has no legacy source-reading or migration code.
+- **Task 6 — complete:** Reviewer scope decision [#8303105233](https://github.com/DataAmber/Mochi/pull/23#issuecomment-8303105233) removed legacy migration from this feature. Deleted `workspace-migration.ts` and its test suite; removed migration exports, legacy inventory and journal detection from `loadWorkspace`, migration-specific CI, and migration documentation. New Workspaces use `initializeWorkspaceStorage` directly. A regression test proves a Topic-local `.mochi` is not imported and no Workspace `.mochi` is created by `loadWorkspace`. RED: CI run `53274813202` (the expected `ERR_MIGRATION_REQUIRED` vs `ERR_WORKSPACE_NOT_INITIALIZED` mismatch). GREEN: CI run `53275109280`; focused contracts 9 files / 135 tests, focused Storage 11 files / 86 passed / 1 skipped, full contracts 135, Storage 86 / 1 skipped, desktop 14; typecheck and build passed. Ubuntu, macOS, and Windows all passed. Run: https://github.com/DataAmber/Mochi/actions/runs/53275109280.
 - **Task 6 ruling:** no legacy migration or compatibility layer is maintained because the project has no external users or production data. New Workspaces are initialized directly through `initializeWorkspaceStorage`; existing Topic-local `.mochi` directories are ignored and not modified. Cost if wrong: any future requirement to preserve such development data would need a separately designed import tool.
-- **Task 7 — submitted for review:** Steps 1–8 are complete. PR #23 is open and the Spec is `In Review`. The demo fixture is Workspace-owned; tests verify all five Markdown Git blob hashes (allowing Git's LF/CRLF checkout conversion), all three Topic IDs, and all five Document IDs. The relinking test uses a temporary copy and does not mutate the checked-in fixture. The README documents Workspace-context Event/Snapshot APIs, explicit migration and recovery, first-run relinking, Linux-only secure persistence, and manual Git ignore behavior. CI run `53272703419` passed focused contracts, focused Storage, focused migration tests, typecheck, full tests, and build on Ubuntu, macOS, and Windows. Full diff self-review against `AGENTS.md`, the approved Spec/Plan, and PR #20 security findings found and resolved the cross-context registry race, orphaned central data, descriptor-bound metadata reads, migration recovery (including stale journal temporaries), unnecessary Markdown content reads, and timing-sensitive watcher test waits. No Git ignore/attributes/configuration files are changed. No unresolved Critical/Important findings remain; independent PR review is pending. Run: https://github.com/DataAmber/Mochi/actions/runs/53272703419.
+- **Task 6 fixture/documentation verification:** The demo fixture remains Workspace-owned; tests verify all five Markdown Git blob hashes (allowing Git's LF/CRLF checkout conversion), all three Topic IDs, and all five Document IDs. The relinking test uses a temporary copy and does not mutate the checked-in fixture. README documents Workspace-context Event/Snapshot APIs, direct Workspace initialization, first-run relinking, Linux-only secure persistence, and manual Git ignore behavior. The final diff contains no Git ignore/attributes/configuration changes. Independent PR review remains pending.
