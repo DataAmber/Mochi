@@ -215,7 +215,7 @@
 - [x] **Step 4: Run repository verification**: `npm run typecheck`, `npm test`, and `npm run build`.
 - [x] **Step 5: Verify supported-platform behavior** with CI on Linux, macOS, and Windows. Run full Storage functional tests only on platforms where the required secure filesystem primitives are supported; assert explicit fail-closed behavior on unsupported platforms.
 - [x] **Step 6: Review the complete diff** against every design acceptance criterion, the Plan, root `AGENTS.md`, and PR #20 security findings. Resolve all Critical/Important findings with regression tests.
-- [ ] **Step 7: Record each acceptance criterion's verification evidence** and update Spec Status to `In Review` only after implementation is submitted for review.
+- [x] **Step 7: Record each acceptance criterion's verification evidence** and update Spec Status to `In Review` only after implementation is submitted for review. The implementation is submitted in [PR #23](https://github.com/DataAmber/Mochi/pull/23); every Spec acceptance criterion is checked with evidence from the final cross-platform CI run.
 - [x] **Step 8: Commit** the fixture, documentation, and verification record.
 
 ---
