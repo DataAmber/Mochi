@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { initializeWorkspaceStorage } from '@mochi/storage';
+import { initializeWorkspaceStorage, openWorkspaceStorage, registerTopic } from '@mochi/storage';
+import type { WorkspaceState } from '@mochi/contracts';
 import { createWorkspaceManager } from './workspace-manager.js';
 
 const linuxDescribe = describe.skipIf(process.platform !== 'linux');
@@ -12,6 +13,7 @@ linuxDescribe('createWorkspaceManager', () => {
   let userDataPath: string;
   let selectedPath: string | undefined;
   let chooseDirectory: () => Promise<string | undefined>;
+  let stateChanges: (state: WorkspaceState) => void;
   let manager: ReturnType<typeof createWorkspaceManager>;
 
   beforeEach(async () => {
@@ -19,7 +21,8 @@ linuxDescribe('createWorkspaceManager', () => {
     userDataPath = join(root, 'user-data');
     selectedPath = undefined;
     chooseDirectory = vi.fn(async () => selectedPath);
-    manager = createWorkspaceManager({ userDataPath, chooseDirectory });
+    stateChanges = vi.fn();
+    manager = createWorkspaceManager({ userDataPath, chooseDirectory, onStateChanged: stateChanges });
   });
 
   afterEach(async () => {
@@ -106,6 +109,43 @@ linuxDescribe('createWorkspaceManager', () => {
     await expect(access(join(workspacePath, '.mochi'))).rejects.toMatchObject({
       code: 'ENOENT',
     });
+  });
+
+  it('refreshes Renderer state after the Storage watcher reconciles a Topic directory rename', async () => {
+    const workspacePath = join(root, 'watched-workspace');
+    await mkdir(workspacePath);
+    selectedPath = workspacePath;
+    await manager.selectWorkspace();
+
+    const topicId = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
+    const topicDirectory = join(workspacePath, 'topic-folder');
+    await mkdir(topicDirectory);
+    const context = await openWorkspaceStorage(workspacePath);
+    try {
+      await registerTopic(
+        context,
+        {
+          schemaVersion: 1,
+          id: topicId,
+          name: 'Watcher integration',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        },
+        'topic-folder',
+      );
+    } finally {
+      await context.close();
+    }
+
+    await rename(topicDirectory, join(workspacePath, 'renamed-topic'));
+
+    await vi.waitFor(() => {
+      expect(manager.getState()).toMatchObject({
+        status: 'ready',
+        topics: [{ id: topicId, name: 'Watcher integration' }],
+      });
+    }, { timeout: 5000 });
+    expect(stateChanges).toHaveBeenCalled();
   });
 
   it('does not replace the active Workspace when a selected directory is invalid', async () => {
