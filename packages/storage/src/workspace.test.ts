@@ -56,6 +56,7 @@ const writeDocument = async (
   topic: typeof topicA,
   id: string,
   path: string,
+  directoryName = 'alpha',
 ): Promise<void> => {
   const document = {
     schemaVersion: 1,
@@ -66,8 +67,8 @@ const writeDocument = async (
     createdAt: '2027-01-01T10:00:00.000Z',
     updatedAt: '2027-01-01T10:00:00.000Z',
   };
-  await mkdir(dirname(join(root, 'alpha', path)), { recursive: true });
-  await writeFile(join(root, 'alpha', path), '# content');
+  await mkdir(dirname(join(root, directoryName, path)), { recursive: true });
+  await writeFile(join(root, directoryName, path), '# content');
   await writeFile(
     join(root, '.mochi', 'topics', topic.id, 'documents', `${id}.json`),
     JSON.stringify(document),
@@ -98,8 +99,8 @@ describe('loadWorkspace', () => {
     const context = await createStorage(root);
     await register(root, context, 'zeta', topicB);
     await register(root, context, 'alpha', topicA);
-    await writeDocument(root, topicB, '01ARZ3NDEKTSV4RRFFQ69G5FAX', 'zeta.md');
-    await writeDocument(root, topicB, '01ARZ3NDEKTSV4RRFFQ69G5FAY', 'alpha.md');
+    await writeDocument(root, topicB, '01ARZ3NDEKTSV4RRFFQ69G5FAX', 'zeta.md', 'zeta');
+    await writeDocument(root, topicB, '01ARZ3NDEKTSV4RRFFQ69G5FAY', 'alpha.md', 'zeta');
 
     const result = await loadWorkspace(root);
     expect(result.rootPath).toBe(root);
