@@ -1,6 +1,12 @@
 # Mochi — Project Plan
 
+> **Plan Version:** 2.0.0  
+> **Updated:** 2027-01-02  
+> **Baseline:** Mobile-first, multi-platform product direction  
+>
 > Product plan for Mochi's current phase. This document is the authoritative product direction, scope, platform strategy, architecture boundaries, roadmap, and delivery principles. Feature requirements and implementation details belong in separate Specs.
+>
+> **Versioning:** This version tracks changes to the Project Plan document and roadmap, not the Mochi application release version. A major version denotes a material change to product direction or roadmap structure.
 
 ## 1. Product Vision
 
@@ -20,6 +26,8 @@ The product's primary interaction target is a real Android smartphone. Multi-pla
 ## 2. Platform Strategy
 
 The detailed strategic decision is recorded in [Mobile-First, Multi-Platform Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md).
+
+The phased transition is tracked in the [Mobile-First Platform Transition Implementation Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md).
 
 | Platform | Priority | Role |
 |---|---:|---|
@@ -323,6 +331,9 @@ The first usable release under this strategy is Android-first. A user must be ab
 The first usable mobile release does not require simultaneous iOS, Web, or Windows feature parity. Desktop remains a supported future target, not the current development priority.
 
 ## 14. Current Repository Baseline (2027-01-02)
+
+- Project Plan Version 2.0.0 introduces the mobile-first, multi-platform product direction and replaces the previous desktop-first roadmap ordering.
+- The [Mobile-First Platform Transition Implementation Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md) defines phase gates from architecture decision through Android delivery and later platform expansion.
 
 - Main baseline reviewed: `2a7c7d02e07c2239c87b0260c6fdacdb4b87bde2` — merged Workspace integration (PR #24).
 - M0 foundation and multiple M1 contracts/discovery/storage capabilities are already merged.
