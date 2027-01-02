@@ -42,7 +42,7 @@
 - Modify `packages/contracts/src/index.ts`
 
 - [x] Write schema tests first for shared identity, SourceReference, valid Project/Work, strictness, ULIDs, timestamps, duplicate source identity, dependency/self-dependency, owner, authority, and conflict invariants.
-- [x] Commit tests before implementation. A clean pre-implementation RED Actions run was not available because push-triggered runs were not observed; no RED result is claimed.
+- [x] Commit tests before implementation and verify the RED run: Actions run `53335571407` on test-first commit `01b7d3f43b0431123cfb2bc3648c426630f9c71f` failed 36 new contract tests because the schemas/exports were absent; 140 existing tests passed.
 - [x] Implement shared SourceRecordIdentitySchema with providerKey, recordKind, externalRecordId, and optional canonical HTTP(S) canonicalUrl.
 - [x] Implement SourceReferenceSchema as local ULID + shared identity + optional sourceRevision + observedAt.
 - [x] Implement strict Project and Work schemas with shared cross-field local-reference and dependency checks.
@@ -58,7 +58,7 @@
 - Create `packages/domain/src/index.ts`
 
 - [x] Write tests first for valid, incomplete, invalid, conflicted, unsupported numeric version, malformed version, stable issues, deterministic ordering, and deep-frozen input immutability.
-- [x] Commit tests before implementation. A clean pre-implementation RED Actions run was not available; no RED result is claimed.
+- [x] Commit tests before implementation. No separate domain-only RED Actions run was observed before the implementation commit; final domain GREEN is verified in the final CI matrix.
 - [x] Add the one-way `@mochi/contracts` workspace dependency and the public package entry point/exports.
 - [x] Implement schema dispatch, stable issue projection, completeness classification, and canonical metadata sorting.
 - [x] Export normalizers and result types.
@@ -83,4 +83,4 @@
 
 ## Environment
 
-This session had GitHub branch/commit/PR and Actions inspection, but no local Git/Shell execution workspace. Contract and domain tests were committed before their implementations; push-triggered Actions did not provide a clean pre-implementation RED run, so no RED result is claimed. Final verification is based on the PR Actions matrix, not local command execution.
+This session had GitHub branch/commit/PR and Actions inspection, but no local Git/Shell execution workspace. Contract tests had a verified RED run (36 failures caused by absent schemas/exports) before implementation. Domain tests were committed before implementation, but no separate domain-only RED Actions run was observed. Final verification is based on the PR Actions matrix, not local command execution.
