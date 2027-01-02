@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import {
   initializeWorkspaceStorage,
   registerTopic,
+  readWorkspaceRegistry,
   StorageError,
 } from './index.js';
 
@@ -113,6 +114,24 @@ describe.skipIf(!supportsSecureStorage)('registerTopic', () => {
     await expect(
       registerTopic(context, { ...topic, schemaVersion: 2 } as unknown as Topic, 'research'),
     ).rejects.toBeInstanceOf(StorageError);
+  });
+
+  it('serializes concurrent Topic registrations without losing either entry', async () => {
+    const root = await createWorkspace();
+    const context = await createStorage(root);
+    await mkdir(join(root, 'research'));
+    await mkdir(join(root, 'another'));
+
+    await Promise.all([
+      registerTopic(context, topic, 'research'),
+      registerTopic(context, duplicateTopic, 'another'),
+    ]);
+
+    const registry = await readWorkspaceRegistry(context);
+    expect(registry.topics.map((item) => item.topicId).sort()).toEqual([
+      topic.id,
+      duplicateTopic.id,
+    ].sort());
   });
 
   it('does not overwrite an existing central Topic record', async () => {
