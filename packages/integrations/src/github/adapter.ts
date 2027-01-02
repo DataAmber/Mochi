@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   SourceProviderSchema,
   SourcePageSchema,
@@ -200,11 +201,11 @@ export function createGitHubSourceAdapter(
     }
     return makeObservation(
       kind,
-      `${parsed.data.head_sha}:${parsed.data.id}`,
+      String(parsed.data.id),
       parsed.data.html_url,
       parsed.data,
       endpoint,
-      parsed.data.updated_at,
+      parsed.data.head_sha,
     );
   }
 
@@ -329,26 +330,13 @@ export function createGitHubSourceAdapter(
         endpoint = `${repositoryPath}/actions/runs/${encodeURIComponent(reference.externalId)}`;
         payload = await options.client.get<unknown>(endpoint);
       } else if (kind === 'check_run') {
-        const [sha, checkRunId] = reference.externalId.split(':');
-        if (!sha || !checkRunId) {
-          throw new SourceAdapterError('invalid-response', 'GitHub check-run reference must contain SHA and ID.', {
+        if (!/^\\d+$/.test(reference.externalId)) {
+          throw new SourceAdapterError('invalid-response', 'GitHub check-run ID must be numeric.', {
             retryable: false,
           });
         }
-        endpoint = `${repositoryPath}/commits/${encodeURIComponent(sha)}/check-runs?per_page=100`;
-        const result = await options.client.get<{ check_runs?: unknown[] }>(endpoint);
-        payload = result.check_runs?.find(
-          (item) =>
-            typeof item === 'object' &&
-            item !== null &&
-            'id' in item &&
-            String(item.id) === checkRunId,
-        );
-        if (payload === undefined) {
-          throw new SourceAdapterError('not-found', 'GitHub check run was not found.', {
-            retryable: false,
-          });
-        }
+        endpoint = `${repositoryPath}/check-runs/${encodeURIComponent(reference.externalId)}`;
+        payload = await options.client.get<unknown>(endpoint);
       } else {
         throw new SourceAdapterError('invalid-response', 'Unsupported GitHub record kind.', {
           retryable: false,
@@ -377,14 +365,14 @@ export function createGitHubSourceAdapter(
       }
 
       if (error instanceof SourceAdapterError && error.category === 'permission-denied') {
-        return {
+        return SourceReadResultSchema.parse({
           status: 'unavailable',
           reference,
           availability: 'inaccessible',
           retrievedAt: retrievedAt(),
-          provenance: provenance(''),
+          provenance: provenance(endpoint),
           retryable: false,
-        };
+        }) as SourceReadResult<GitHubPayload>;
       }
 
       throw error;
@@ -436,6 +424,11 @@ export function createGitHubSourceAdapter(
     },
     async listChanges(request: SourceChangesRequest): Promise<SourcePage<GitHubPayload>> {
       const pageSize = validatePageSize(request.pageSize);
+      if (request.since !== undefined && !z.iso.datetime().safeParse(request.since).success) {
+        throw new SourceAdapterError('invalid-response', 'GitHub change timestamp must be ISO 8601.', {
+          retryable: false,
+        });
+      }
       if (request.recordKind === 'issue' || request.recordKind === 'pull_request') {
         return listPage(
           request.recordKind,

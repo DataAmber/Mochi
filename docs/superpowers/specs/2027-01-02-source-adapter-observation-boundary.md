@@ -106,7 +106,7 @@ All public adapter operations are reads. No mutation method is exposed. Tests mu
 - [x] Missing revision, unavailable access, not-found/possibly-deleted records, malformed payloads, and partial page failures remain explicit; none are silently converted to successful empty data.
 - [x] Pagination and incremental cursor semantics are opaque, deterministic, and tested, including duplicate delivery and failed-page cursor behavior.
 - [x] GitHub adapter reads the scoped resource set using injected transport/auth and normalizes results into the observation envelope.
-- [x] GitHub rate limiting (403/429), retryability, permission errors, not-found/possibly-deleted records, malformed responses, and pagination are tested.
+- [x] GitHub primary and secondary rate limiting (403/429), retryability, permission errors, not-found/possibly-deleted records, malformed responses, and pagination are tested.
 - [x] Automated tests prove that the adapter issues only GET requests.
 - [x] No credential is stored in connection metadata, observations, logs, or fixtures.
 - [x] Integration package does not depend on desktop/Electron or storage internals.

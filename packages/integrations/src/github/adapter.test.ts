@@ -164,7 +164,6 @@ describe('GitHub source adapter', () => {
       id: 42,
       head_sha: sha,
       html_url: `https://github.com/acme/mochi/runs/42`,
-      updated_at: '2027-01-02T11:00:00Z',
       conclusion: 'success',
     };
     const client = {
@@ -176,13 +175,14 @@ describe('GitHub source adapter', () => {
     const result = await adapter.getRecord({
       providerId: 'github',
       recordKind: 'check_run',
-      externalId: `${sha}:42`,
+      externalId: '42',
     });
 
     expect(result).toMatchObject({
       status: 'observed',
       observation: {
-        reference: { recordKind: 'check_run', externalId: `${sha}:42` },
+        reference: { recordKind: 'check_run', externalId: '42' },
+        sourceRevision: sha,
         payload: { conclusion: 'success' },
       },
     });
@@ -249,6 +249,15 @@ describe('GitHub source adapter', () => {
       reference: { recordKind: 'commit', externalId: sha },
       sourceRevision: sha,
     });
+  });
+
+  it('rejects malformed incremental timestamps before making a provider request', async () => {
+    const { adapter, client } = adapterWithPage([]);
+
+    await expect(
+      adapter.listChanges({ recordKind: 'issue', since: 'not-a-date' }),
+    ).rejects.toThrow('GitHub change timestamp must be ISO 8601.');
+    expect(client.getPage).not.toHaveBeenCalled();
   });
 
   it('rejects invalid page sizes before making a provider request', async () => {

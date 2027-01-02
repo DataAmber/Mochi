@@ -107,6 +107,23 @@ describe('GitHub REST client', () => {
     ).toThrow('GitHub API base URL must use HTTPS');
   });
 
+  it('classifies secondary 403 rate limits when Retry-After is supplied', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      response(
+        { message: 'Secondary rate limit' },
+        403,
+        { 'x-ratelimit-remaining': '50', 'retry-after': '7' },
+      ),
+    );
+    const client = createGitHubClient({ fetch: fetcher as typeof fetch });
+
+    await expect(client.get('/repos/acme/project')).rejects.toMatchObject({
+      category: 'rate-limited',
+      retryable: true,
+      retryAfterMs: 7_000,
+    });
+  });
+
   it('maps missing resources and permission failures distinctly', async () => {
     const missingClient = createGitHubClient({
       fetch: vi.fn<typeof fetch>(async () => response({ message: 'Not Found' }, 404)) as typeof fetch,

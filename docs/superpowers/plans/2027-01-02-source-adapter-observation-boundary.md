@@ -250,6 +250,10 @@
 - [ ] **Step 5: Commit**
   - `test(integrations): verify source adapter domain compatibility`
 
+## Execution Rulings
+
+- Ruling: Start the #30 adapter branch before #29 merges, under the user's explicit parallel-development instruction; keep all changes isolated to `packages/integrations` and defer shared identity/domain mapping until #29 is merged — this avoids idle time without duplicating or modifying #29's contracts — cost if wrong: a rebase and contract reconciliation may be needed if #29 changes before merge.
+
 ## Verification Record
 
 - Task 1 RED: CI run [53335794861](https://github.com/DataAmber/Mochi/actions/runs/53335794861), typecheck failed on the intentionally missing contracts module. GREEN: [53336072313](https://github.com/DataAmber/Mochi/actions/runs/53336072313), Ubuntu/macOS/Windows all passed typecheck, tests, and build.

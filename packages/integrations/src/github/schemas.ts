@@ -51,6 +51,5 @@ export const GitHubCheckRunSchema = z
     id: z.number().int().positive(),
     html_url: GitHubUrlSchema,
     head_sha: z.string().regex(/^[0-9a-f]{40,64}$/i),
-    updated_at: GitHubTimestampSchema,
   })
   .passthrough();
