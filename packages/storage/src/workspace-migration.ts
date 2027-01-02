@@ -678,6 +678,7 @@ export async function migrateWorkspaceStorageInternal(
     throw new StorageError('Workspace .mochi must be a real directory', storagePath);
   }
 
+  let existingRegistry: ReturnType<typeof WorkspaceRegistrySchema.parse> | undefined;
   if (storageStats) {
     const registryPath = join(storagePath, 'workspace.json');
     let registryStats;
@@ -696,13 +697,14 @@ export async function migrateWorkspaceStorageInternal(
       if (!parsedRegistry.success) {
         throw new StorageError('Existing Workspace registry is invalid', registryPath, parsedRegistry.error);
       }
+      existingRegistry = parsedRegistry.data;
       if (inventory.topics.length === 0) {
-        return { migrationId: 'already-migrated', status: 'already-migrated', topicCount: parsedRegistry.data.topics.length, fileCount: 0 };
+        return { migrationId: 'already-migrated', status: 'already-migrated', topicCount: existingRegistry.topics.length, fileCount: 0 };
       }
-      throw new StorageError('Workspace registry already exists alongside legacy Topic storage; explicit conflict resolution is required', registryPath, undefined, 'ERR_MIGRATION_CONFLICT');
     }
   }
 
+  await preflightDestinations(rootPath, storagePath, inventory.files);
   if (!storageStats) await ensureDirectory(storagePath, 'Workspace .mochi directory');
   const topicsPath = join(storagePath, 'topics');
   const migrationsPath = join(storagePath, journalDirectoryName);
@@ -723,7 +725,9 @@ export async function migrateWorkspaceStorageInternal(
       throw new StorageError('Legacy Workspace inventory changed since migration started', journalPath, undefined, 'ERR_MIGRATION_SOURCE_CHANGED');
     }
   } else {
-    await preflightDestinations(rootPath, storagePath, inventory.files);
+    if (existingRegistry) {
+      throw new StorageError('Workspace registry already exists alongside legacy Topic storage without a migration journal', join(storagePath, 'workspace.json'), undefined, 'ERR_MIGRATION_CONFLICT');
+    }
     const migrationId = randomUUID();
     journalPath = join(migrationsPath, `${migrationId}.json`);
     journal = {
@@ -735,6 +739,20 @@ export async function migrateWorkspaceStorageInternal(
       copiedFiles: [],
     };
     await saveJournal(journalPath, journal);
+  }
+
+  if (existingRegistry) {
+    if (JSON.stringify(existingRegistry.topics) !== JSON.stringify(journal.topics)) {
+      throw new StorageError('Committed Workspace registry does not match the migration journal', join(storagePath, 'workspace.json'), undefined, 'ERR_MIGRATION_CONFLICT');
+    }
+    if (journal.phase === 'ready-to-commit') {
+      journal.phase = 'registry-committed';
+      await saveJournal(journalPath, journal);
+    } else if (journal.phase === 'copying') {
+      throw new StorageError('Workspace registry exists before migration reached its commit phase', join(storagePath, 'workspace.json'), undefined, 'ERR_MIGRATION_CONFLICT');
+    }
+  } else if (journal.phase === 'registry-committed' || journal.phase === 'complete') {
+    throw new StorageError('Migration journal records a committed registry that is missing', join(storagePath, 'workspace.json'), undefined, 'ERR_MIGRATION_INCOMPLETE');
   }
 
   if (journal.phase === 'complete') {
