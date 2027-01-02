@@ -21,6 +21,8 @@ import { readWorkspaceRegistry } from './workspace-registry.js';
 import { readRegisteredTopicMetadata } from './topic-registry.js';
 import { validateDocumentFiles } from './document-validation.js';
 import type { Document, Topic } from '@mochi/contracts';
+import { WorkspaceLoadError } from './workspace-errors.js';
+export { WorkspaceLoadError } from './workspace-errors.js';
 
 export type WorkspaceDocument = {
   filePath: string;
@@ -45,17 +47,6 @@ export type Workspace = {
   unavailableTopics: WorkspaceUnavailableTopic[];
 };
 
-export class WorkspaceLoadError extends Error {
-  constructor(
-    message: string,
-    readonly path: string,
-    cause?: unknown,
-    readonly code?: string,
-  ) {
-    super(message, cause === undefined ? undefined : { cause });
-    this.name = 'WorkspaceLoadError';
-  }
-}
 
 function createLoadError(
   message: string,
