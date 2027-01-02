@@ -632,6 +632,73 @@ async function preflightDestinations(
   }
   await assertRealDirectory(topicsPath, 'central Topic storage directory');
 
+  const expectedTopicIds = new Set(
+    files.map((file) => file.destinationPath.split('/')[1]!),
+  );
+  const expectedDestinations = new Set(files.map((file) => file.destinationPath));
+  const existingTopics = await readDirectoryEntries(topicsPath, 'central Topic storage directory');
+  for (const topicEntry of existingTopics) {
+    const topicPath = join(topicsPath, topicEntry.name);
+    if (!expectedTopicIds.has(topicEntry.name)) {
+      throw new StorageError(
+        'Central Topic data has no matching legacy Topic registration',
+        topicPath,
+        undefined,
+        'ERR_MIGRATION_CONFLICT',
+      );
+    }
+    if (!topicEntry.isDirectory()) {
+      throw new StorageError('Central Topic entries must be real directories', topicPath);
+    }
+
+    const topicEntries = await readDirectoryEntries(topicPath, 'central Topic migration directory');
+    for (const child of topicEntries) {
+      const childPath = join(topicPath, child.name);
+      if (child.name.startsWith('.tmp-')) {
+        if (!child.isFile()) {
+          throw new StorageError('Central migration temporary entries must be regular files', childPath);
+        }
+        continue;
+      }
+
+      if (child.name === 'topic.json') {
+        const destination = `topics/${topicEntry.name}/topic.json`;
+        if (!child.isFile() || !expectedDestinations.has(destination)) {
+          throw new StorageError('Unexpected central Topic metadata entry', childPath, undefined, 'ERR_MIGRATION_CONFLICT');
+        }
+        continue;
+      }
+
+      if (child.name === 'documents' || child.name === 'events' || child.name === 'snapshots') {
+        if (!child.isDirectory()) {
+          throw new StorageError('Central Topic collection entries must be real directories', childPath);
+        }
+        const collectionEntries = await readDirectoryEntries(childPath, 'central Topic collection directory');
+        for (const collectionEntry of collectionEntries) {
+          const collectionFilePath = join(childPath, collectionEntry.name);
+          if (collectionEntry.name.startsWith('.tmp-')) {
+            if (!collectionEntry.isFile()) {
+              throw new StorageError('Central migration temporary entries must be regular files', collectionFilePath);
+            }
+            continue;
+          }
+          const destination = `topics/${topicEntry.name}/${child.name}/${collectionEntry.name}`;
+          if (!collectionEntry.isFile() || !expectedDestinations.has(destination)) {
+            throw new StorageError(
+              'Central Topic contains data that is not present in the validated legacy inventory',
+              collectionFilePath,
+              undefined,
+              'ERR_MIGRATION_CONFLICT',
+            );
+          }
+        }
+        continue;
+      }
+
+      throw new StorageError('Unsupported central Topic migration entry', childPath, undefined, 'ERR_MIGRATION_CONFLICT');
+    }
+  }
+
   for (const file of files) {
     const destination = join(topicsPath, ...file.destinationPath.split('/').slice(1));
     let current = topicsPath;
