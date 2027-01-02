@@ -16,6 +16,12 @@ function render(state: WorkspaceState, selecting = false, selectionError: string
 }
 
 describe('WorkspaceView', () => {
+  it('uses compact, wrapping layout styles that remain usable in a narrow mobile window', () => {
+    const html = render({ status: 'unconfigured' });
+    expect(html).toContain('padding:clamp(16px, 5vw, 32px)');
+    expect(html).toContain('flex-wrap:wrap');
+  });
+
   it('explains that first-run Workspace selection is persistent', () => {
     const html = render({ status: 'unconfigured' });
     expect(html).toContain('Set up your Workspace');

@@ -5,6 +5,7 @@ umask 077
 DISPLAY_VALUE="${MOCHI_GUI_DISPLAY:-:1}"
 VNC_PORT="${MOCHI_GUI_VNC_PORT:-5901}"
 WEB_PORT="${MOCHI_GUI_WEB_PORT:-6080}"
+SCREEN_GEOMETRY="${MOCHI_GUI_SCREEN_GEOMETRY:-1280x800x24}"
 READY_TIMEOUT="${MOCHI_GUI_READY_TIMEOUT:-15}"
 STATE_DIR="${MOCHI_GUI_STATE_DIR:-${XDG_RUNTIME_DIR:-/tmp}/mochi-codespaces-gui-${UID}}"
 NOVNC_WEB_ROOT="${MOCHI_GUI_NOVNC_WEB_ROOT:-/usr/share/novnc}"
@@ -25,6 +26,7 @@ log_file() { printf '%s/logs/%s.log' "$STATE_DIR" "$1"; }
 [[ "$VNC_PORT" =~ ^[0-9]+$ ]] && (( VNC_PORT >= 1 && VNC_PORT <= 65535 )) || fail "invalid VNC port: $VNC_PORT"
 [[ "$WEB_PORT" =~ ^[0-9]+$ ]] && (( WEB_PORT >= 1 && WEB_PORT <= 65535 )) || fail "invalid web port: $WEB_PORT"
 [[ "$VNC_PORT" != "$WEB_PORT" ]] || fail "VNC and web ports must be different"
+[[ "$SCREEN_GEOMETRY" =~ ^[1-9][0-9]*x[1-9][0-9]*x24$ ]] || fail "MOCHI_GUI_SCREEN_GEOMETRY must use WIDTHxHEIGHTx24 (received: $SCREEN_GEOMETRY)"
 [[ "$READY_TIMEOUT" =~ ^[1-9][0-9]*$ ]] || fail "MOCHI_GUI_READY_TIMEOUT must be a positive integer"
 
 command -v realpath >/dev/null 2>&1 || fail "missing 'realpath'"
@@ -200,6 +202,9 @@ all_managed_running() {
 }
 
 if all_managed_running; then
+  if ! xdpyinfo -display "$DISPLAY_VALUE" 2>/dev/null | grep -Eq "dimensions:[[:space:]]+${SCREEN_GEOMETRY%x24}[[:space:]]+pixels"; then
+    fail "managed GUI is already running with a different screen size; close its Electron app, run scripts/codespaces/stop-gui.sh, then retry"
+  fi
   log "all managed GUI services are already running; nothing to do"
   STARTUP_SUCCESS=1
   exit 0
@@ -296,10 +301,14 @@ OPENBOX_BIN="$(command -v openbox)"
 X11VNC_BIN="$(command -v x11vnc)"
 WEBSOCKIFY_BIN="$(command -v websockify)"
 
-start_service xvfb "$XVFB_BIN" display "$X_SOCKET" "$DISPLAY_VALUE" -screen 0 1280x800x24 -nolisten tcp -noreset -ac
+NOVNC_RUNTIME_WEB_ROOT="$STATE_DIR/novnc-webroot"
+SCRIPT_DIR="$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")"
+bash "$SCRIPT_DIR/prepare-novnc-webroot.sh" "$NOVNC_WEB_ROOT" "$NOVNC_RUNTIME_WEB_ROOT"
+
+start_service xvfb "$XVFB_BIN" display "$X_SOCKET" "$DISPLAY_VALUE" -screen 0 "$SCREEN_GEOMETRY" -nolisten tcp -noreset -ac
 start_service openbox "$OPENBOX_BIN" process "" --sm-disable
 start_service x11vnc "$X11VNC_BIN" port "127.0.0.1:$VNC_PORT" -display "$DISPLAY_VALUE" -auth /dev/null -localhost -rfbport "$VNC_PORT" -forever -shared -nopw -noxdamage
-start_service websockify "$WEBSOCKIFY_BIN" port "127.0.0.1:$WEB_PORT" --web="$NOVNC_WEB_ROOT" "127.0.0.1:$WEB_PORT" "127.0.0.1:$VNC_PORT"
+start_service websockify "$WEBSOCKIFY_BIN" port "127.0.0.1:$WEB_PORT" --web="$NOVNC_RUNTIME_WEB_ROOT" "127.0.0.1:$WEB_PORT" "127.0.0.1:$VNC_PORT"
 
 STARTUP_SUCCESS=1
 log "GUI services are ready. noVNC listens on http://127.0.0.1:$WEB_PORT (forward this Codespaces port as Private)."

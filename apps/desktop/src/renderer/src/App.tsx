@@ -30,8 +30,8 @@ export function WorkspaceView({
         : 'Choose Workspace';
 
   return (
-    <main style={{ maxWidth: 960, margin: '0 auto', padding: 32, fontFamily: 'system-ui, sans-serif' }}>
-      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
+    <main style={{ maxWidth: 960, margin: '0 auto', padding: 'clamp(16px, 5vw, 32px)', fontFamily: 'system-ui, sans-serif' }}>
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
         <div>
           <h1>Mochi</h1>
           <p>Local-first workspace for document review.</p>
@@ -55,7 +55,7 @@ export function WorkspaceView({
 
       {state.status === 'ready' && (
         <section>
-          <p><strong>Workspace:</strong> <code>{state.workspacePath}</code></p>
+          <p><strong>Workspace:</strong> <code style={{ overflowWrap: 'anywhere' }}>{state.workspacePath}</code></p>
           {state.topics.length === 0 && <p>No Topics in this Workspace yet.</p>}
           <div>
             {state.topics.map((topic) => (
@@ -66,7 +66,7 @@ export function WorkspaceView({
                 ) : (
                   <ul>
                     {topic.documents.map((document) => (
-                      <li key={document.id}>{document.path}</li>
+                      <li key={document.id} style={{ overflowWrap: 'anywhere' }}>{document.path}</li>
                     ))}
                   </ul>
                 )}

@@ -59,6 +59,7 @@ vi.mock('electron', () => ({
 }));
 
 const originalRendererUrl = process.env.ELECTRON_RENDERER_URL;
+const originalGuiProfile = process.env.MOCHI_GUI_PROFILE;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -67,6 +68,7 @@ beforeEach(() => {
   electronMocks.loadURL.mockResolvedValue(undefined);
   electronMocks.loadFile.mockResolvedValue(undefined);
   delete process.env.ELECTRON_RENDERER_URL;
+  delete process.env.MOCHI_GUI_PROFILE;
 });
 
 afterEach(() => {
@@ -74,6 +76,11 @@ afterEach(() => {
     delete process.env.ELECTRON_RENDERER_URL;
   } else {
     process.env.ELECTRON_RENDERER_URL = originalRendererUrl;
+  }
+  if (originalGuiProfile === undefined) {
+    delete process.env.MOCHI_GUI_PROFILE;
+  } else {
+    process.env.MOCHI_GUI_PROFILE = originalGuiProfile;
   }
 });
 
@@ -91,6 +98,16 @@ function transformRendererHtml(html: string, development: boolean): string {
 }
 
 describe('desktop window security', () => {
+  it('uses a compact portrait window only for the mobile GUI profile', () => {
+    process.env.MOCHI_GUI_PROFILE = 'mobile';
+    createMainWindow();
+    expect(electronMocks.browserWindowOptions).toMatchObject({ width: 440, height: 820 });
+
+    delete process.env.MOCHI_GUI_PROFILE;
+    createMainWindow();
+    expect(electronMocks.browserWindowOptions).toMatchObject({ width: 1000, height: 700 });
+  });
+
   it('passes explicit security settings and the built Preload path to the application BrowserWindow', () => {
     process.env.ELECTRON_RENDERER_URL = 'http://127.0.0.1:5173/';
 

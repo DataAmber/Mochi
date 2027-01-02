@@ -47,6 +47,10 @@ jobs:
         if: runner.os == 'Linux'
         run: npm run test --workspace @mochi/storage
 
+      - name: Run Codespaces GUI script tests
+        if: runner.os == 'Linux'
+        run: bash -n scripts/codespaces/start-gui.sh scripts/codespaces/start-gui-mobile.sh scripts/codespaces/prepare-novnc-webroot.sh scripts/codespaces/test-prepare-novnc-webroot.sh scripts/codespaces/test-start-gui-mobile.sh && bash scripts/codespaces/test-prepare-novnc-webroot.sh && bash scripts/codespaces/test-start-gui-mobile.sh
+
       - name: Type check
         run: npm run typecheck
 
