@@ -43,3 +43,11 @@ export type {
   WorkspaceRegistry,
   WorkspaceTopicRegistration,
 } from './workspace.js';
+
+export {
+  WORKSPACE_GET_STATE_CHANNEL,
+  WORKSPACE_SELECT_CHANNEL,
+  WORKSPACE_STATE_CHANGED_CHANNEL,
+  WorkspaceStateSchema,
+} from './ipc.js';
+export type { WorkspaceState } from './ipc.js';

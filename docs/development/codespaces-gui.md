@@ -29,6 +29,7 @@ sudo apt-get install -y \
   x11vnc \
   novnc \
   websockify \
+  x11-utils \
   python3 \
   util-linux
 ```
@@ -38,7 +39,7 @@ The `novnc` package is in Ubuntu's `universe` component and depends on `websocki
 Verify the required commands and noVNC web assets:
 
 ```bash
-command -v Xvfb openbox x11vnc websockify python3 flock
+command -v Xvfb openbox x11vnc websockify xdpyinfo python3 flock
 test -d /usr/share/novnc
 test -f /usr/share/novnc/vnc.html
 ```
@@ -60,7 +61,7 @@ The script starts these services in order:
 3. x11vnc on `127.0.0.1:5901`.
 4. websockify/noVNC on `127.0.0.1:6080`.
 
-The script waits for the display socket and listening ports, records process identities and PIDs, and writes one log per service. Re-running the start script while the same managed services are healthy is safe; it detects the existing instance rather than launching duplicates.
+The script waits until the X11 display accepts a real client connection (using `xdpyinfo`) and until both listening ports are ready. It then records process identities and PIDs and writes one log per service. Re-running the start script while the same managed services are healthy is safe; it detects the existing instance rather than launching duplicates.
 
 ### Runtime state and logs
 
