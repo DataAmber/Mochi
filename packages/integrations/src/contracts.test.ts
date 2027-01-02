@@ -102,10 +102,20 @@ describe('source integration contracts', () => {
       SourcePageSchema.parse({
         observations: [],
         failures: [{ category: 'rate-limited', message: 'Retry later', retryable: true }],
-        nextCursor: 'opaque:provider-cursor',
         complete: false,
       }),
-    ).toMatchObject({ nextCursor: 'opaque:provider-cursor', complete: false });
+    ).toMatchObject({ complete: false });
+  });
+
+  it('only advances an opaque cursor after a fully processed page', () => {
+    expect(
+      SourcePageSchema.parse({
+        observations: [],
+        failures: [],
+        nextCursor: 'opaque:provider-cursor',
+        complete: true,
+      }),
+    ).toMatchObject({ nextCursor: 'opaque:provider-cursor', complete: true });
   });
 
   it('does not allow unavailable records to masquerade as observations', () => {

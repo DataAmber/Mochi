@@ -75,7 +75,7 @@ The adapter exposes read operations for:
 
 List/change results include items, an opaque next cursor when more data exists, and explicit completeness/partial-failure information. Cursors are provider-scoped opaque values; consumers must not inspect or construct them. A cursor advances only when the provider response establishes the next page boundary. Duplicate delivery is allowed and expected; consumers deduplicate using source-record reference and revision, not cursor position alone.
 
-A page may return successful observations and item-level failures together. A failed page must not report successful completion or advance its cursor. Transient transport/rate-limit failures are distinguishable from permanent permission/not-found/validation failures. Retry-after metadata is preserved when supplied.
+A page may return successful observations and item-level failures together. Any page with item-level failures is incomplete and must not advance its cursor; consumers retry from the same cursor, accepting duplicate delivery. A next cursor is emitted only after the current page has been fully processed. A transport/rate-limit/parse failure likewise never advances the cursor. Transient transport/rate-limit failures are distinguishable from permanent permission/not-found/validation failures. Retry-after metadata is preserved when supplied.
 
 ### 4.6 GitHub read-only adapter
 

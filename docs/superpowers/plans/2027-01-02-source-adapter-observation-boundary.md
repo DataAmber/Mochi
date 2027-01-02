@@ -53,7 +53,8 @@
   - Test observation requires UTC retrieval time and provenance.
   - Test absent source revision remains valid and absent.
   - Test unavailable/deleted/access-denied states cannot be represented as successful observations.
-  - Test page cursor is opaque and partial failures can coexist with successful observations.
+  - Test page cursor is opaque; partial item failures can coexist with successful observations but must prevent cursor advancement.
+  - Test a fully processed page may return an opaque next cursor.
 
 - [ ] **Step 2: Run focused tests and verify failure**
   - Run: `npm run test --workspace @mochi/integrations`
@@ -87,7 +88,8 @@
 - [ ] **Step 1: Write tests first**
   - Verify duplicate observations are preserved for downstream deduplication (adapter does not silently drop records).
   - Verify partial item failures can coexist with observations.
-  - Verify a failed page is not complete and does not return a next cursor.
+  - Verify a page with item-level failures is not complete and does not return a next cursor.
+  - Verify a fully processed page can return an opaque next cursor.
   - Verify transient and permanent failures are distinguishable.
   - Verify no adapter write operation exists in the public interface.
 
