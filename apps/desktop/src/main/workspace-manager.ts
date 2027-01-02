@@ -262,7 +262,12 @@ export function createWorkspaceManager(
 
     try {
       const workspace = await loadWorkspace(settings.workspacePath);
+      if (closed) return state;
       const context = await openWorkspaceStorage(workspace.rootPath);
+      if (closed) {
+        await context.close();
+        return state;
+      }
       return await activate(workspace, context);
     } catch (error) {
       publishUnavailable(settings.workspacePath, error);
@@ -297,6 +302,10 @@ export function createWorkspaceManager(
     } catch (error) {
       await context.close();
       throw error;
+    }
+    if (closed) {
+      await context.close();
+      throw new Error('Workspace manager is closed');
     }
 
     return activate(workspace, context);

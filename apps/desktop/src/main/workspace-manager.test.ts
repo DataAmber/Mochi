@@ -166,6 +166,25 @@ linuxDescribe('createWorkspaceManager', () => {
     await writeFile(settingsPath, settingsBefore);
   });
 
+  it('does not activate a Workspace when shutdown occurs while the native picker is open', async () => {
+    let resolveSelection: (path: string | undefined) => void = () => undefined;
+    chooseDirectory = vi.fn(
+      () => new Promise<string | undefined>((resolve) => {
+        resolveSelection = resolve;
+      }),
+    );
+    const pendingSelection = manager.selectWorkspace();
+
+    await manager.close();
+    const selectedPathAfterClose = join(root, 'selected-after-close');
+    resolveSelection(selectedPathAfterClose);
+
+    await expect(pendingSelection).rejects.toThrow(/manager is closed/i);
+    await expect(access(selectedPathAfterClose)).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
   it('closes the active Workspace and rejects selection after shutdown', async () => {
     const workspacePath = join(root, 'workspace-before-close');
     await mkdir(workspacePath);
