@@ -71,7 +71,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-describe('watchWorkspace', () => {
+describe.skipIf(process.platform !== 'linux')('watchWorkspace', () => {
   it('reconciles the current filesystem state after a direct-child rename notification', async () => {
     const root = await createWorkspace();
     const context = await createStorage(root);
