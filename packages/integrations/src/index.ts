@@ -33,3 +33,10 @@ export type {
 } from './adapter.js';
 export { SourceAdapterError } from './errors.js';
 export type { SourceAdapterErrorOptions, SourceAdapterErrorCategory } from './errors.js';
+
+export { createGitHubClient } from './github/client.js';
+export type {
+  GitHubClient,
+  GitHubClientOptions,
+  GitHubPage,
+} from './github/client.js';
