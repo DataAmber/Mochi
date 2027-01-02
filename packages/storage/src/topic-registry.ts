@@ -313,6 +313,10 @@ export async function readRegisteredTopicMetadata(
   );
 
   try {
+    const expectedCentralPath = join(access.storagePath, 'topics', topicId);
+    if (await realpath(centralTopicPath) !== expectedCentralPath) {
+      throw new StorageError('Central Topic storage resolves outside Workspace .mochi', expectedCentralPath);
+    }
     const rawTopic = await readJsonFile(
       descriptorChildPath(centralTopicPath, 'topic.json'),
       'Topic metadata',
@@ -349,6 +353,9 @@ export async function readRegisteredTopicMetadata(
 
     const documentsHandle = await openRealDirectory(documentsPath, 'Document metadata directory');
     try {
+      if (await realpath(documentsPath) !== join(access.storagePath, 'topics', topicId, 'documents')) {
+        throw new StorageError('Document metadata directory resolves outside Workspace .mochi', join(access.storagePath, 'topics', topicId, 'documents'));
+      }
       const entries = (await readdir(documentsPath, { withFileTypes: true })).sort((left, right) =>
         left.name < right.name ? -1 : left.name > right.name ? 1 : 0,
       );
