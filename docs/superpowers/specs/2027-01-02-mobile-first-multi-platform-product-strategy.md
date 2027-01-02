@@ -237,7 +237,7 @@ Retrieval is not verification. Partial source failure, stale data, and unavailab
 |---|---|
 | Project / Work Owner (human) | Creates and prioritizes Projects/Works; defines goals, constraints, acceptance expectations; makes decisions and confirms outcomes |
 | Workflow Definition Owner | Defines and versions the reusable process, Stage requirements, dependencies, transitions, and completion rules; may be the Work owner or a delegated maintainer |
-| AI Agent / executor | Decomposes and manages concrete execution Tasks; performs work; updates artifacts it owns; reports claims and results |
+| AI Agent / executor | Owns creation, decomposition, sequencing, dependency management, maintenance, status, and lifecycle of execution Tasks; performs work; updates artifacts it owns; reports claims and results |
 | Source adapter | Retrieves Contracts, Workflow Definitions, Tasks, activities, artifacts, revisions, Evidence, errors, and access constraints |
 | Mochi | Observes and maps execution, validates Contracts, records Workflow Runs, links Stage Evidence, assesses progress, presents attention, supports Review, and prepares Handoffs |
 | Human Reviewer | Reviews Evidence and assessments, resolves conflicts, makes material decisions, and confirms acceptance |
