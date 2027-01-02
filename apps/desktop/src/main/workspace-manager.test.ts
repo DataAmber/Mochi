@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { initializeWorkspaceStorage } from '@mochi/storage';
@@ -122,4 +122,40 @@ linuxDescribe('createWorkspaceManager', () => {
     expect(state).toMatchObject({ status: 'error' });
     await expect(readFile(settingsPath, 'utf8')).resolves.toBe(malformed);
   });
+  it('keeps the active Workspace when replacing application settings fails', async () => {
+    const currentPath = join(root, 'current-workspace');
+    await mkdir(currentPath);
+    selectedPath = currentPath;
+    const currentState = await manager.selectWorkspace();
+    const settingsPath = join(userDataPath, 'settings.json');
+    const settingsBefore = await readFile(settingsPath, 'utf8');
+
+    await rm(settingsPath);
+    await mkdir(settingsPath);
+    const replacementPath = join(root, 'replacement-workspace');
+    await mkdir(replacementPath);
+    selectedPath = replacementPath;
+
+    await expect(manager.selectWorkspace()).rejects.toThrow(
+      /unable to persist the selected mochi workspace/i,
+    );
+    expect(manager.getState()).toEqual(currentState);
+    expect(await readdir(userDataPath)).toEqual(['settings.json']);
+
+    await rm(settingsPath, { recursive: true });
+    await writeFile(settingsPath, settingsBefore);
+  });
+
+  it('closes the active Workspace and rejects selection after shutdown', async () => {
+    const workspacePath = join(root, 'workspace-before-close');
+    await mkdir(workspacePath);
+    selectedPath = workspacePath;
+    await manager.selectWorkspace();
+
+    await manager.close();
+
+    await expect(manager.selectWorkspace()).rejects.toThrow(/manager is closed/i);
+    expect(chooseDirectory).toHaveBeenCalledOnce();
+  });
+
 });

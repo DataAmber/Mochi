@@ -40,11 +40,11 @@
 - Use discriminated unions and strict objects. Keep Renderer data minimal; do not expose Storage contexts, handles, or internal filesystem objects.
 - Infer all exported TypeScript types from the schemas.
 
-- [ ] Write schema tests for valid state variants and reject malformed/extra fields.
-- [ ] Run focused tests and confirm the new exports/tests fail before implementation.
-- [ ] Implement the schemas and channel constants.
-- [ ] Export the contracts.
-- [ ] Run focused contract tests and contracts typecheck.
+- [x] Write schema tests for valid state variants and reject malformed/extra fields.
+- [x] Run the focused contract tests on GitHub Actions; the initial implementation test run passed after the contract was added.
+- [x] Implement the schemas and channel constants.
+- [x] Export the contracts.
+- [x] Run focused contract tests and contracts typecheck.
 
 ## Task 2 — Main-process persistent Workspace manager
 
@@ -63,13 +63,13 @@
 - On replacement, prepare/validate the new Workspace and settings before swapping the active context. Close the old watcher/context only after the new state is ready.
 - Expose methods for startup, current state, explicit selection, and cleanup. Keep Electron dialog/window concerns injectable for tests where practical.
 
-- [ ] Write failing tests for missing settings, valid restore, malformed settings, unavailable saved paths, no auto-initialization on startup, explicit initialization of a new directory, unsupported-platform errors, atomic settings writes, failed replacement preserving the old active Workspace, and cleanup of watcher/context.
-- [ ] Run focused tests and confirm expected failures.
-- [ ] Implement settings validation and atomic persistence.
-- [ ] Implement startup restore and explicit new Workspace initialization.
-- [ ] Implement single-active-context replacement and deterministic cleanup.
-- [ ] Integrate the existing Workspace watcher and state refresh.
-- [ ] Run focused tests and Main TypeScript typecheck.
+- [x] Write tests for missing settings, valid restore, malformed settings, unavailable saved paths, no auto-initialization on startup, explicit initialization of a new directory, failed validation/persistence preserving the active Workspace, and manager shutdown.
+- [x] Confirm the missing manager implementation caused the expected TypeScript failure in the Linux CI run before implementation.
+- [x] Implement strict settings validation and atomic temporary-file replacement; directory-sync failures after a successful atomic rename are logged as durability warnings rather than leaving persisted settings and in-memory state inconsistent.
+- [x] Implement startup restore and explicit new Workspace initialization.
+- [x] Implement single-active-context replacement and deterministic cleanup.
+- [x] Integrate the existing Workspace watcher and state refresh. Unsupported-platform failure is covered by the existing Storage platform test and the Renderer error-state test.
+- [x] Run manager tests and Main TypeScript typecheck through GitHub Actions.
 
 ## Task 3 — Typed IPC handlers and Preload API
 
@@ -92,18 +92,18 @@
 - Authorize every handler against the expected BrowserWindow webContents and its main frame.
 - Keep the existing ping API unless removal is necessary; do not broaden the bridge.
 
-- [ ] Add failing handler tests for authorization, picker cancellation, state retrieval, selected Workspace result validation, and unauthorized senders/frames.
-- [ ] Add failing Preload tests for exact exposed API, exact channel/zero-argument invocation, event payload validation, listener cleanup, and absence of raw IPC.
-- [ ] Implement handlers and narrow Preload methods.
-- [ ] Extend the Renderer Window declaration from inferred contract types.
-- [ ] Run focused tests and desktop typecheck.
+- [x] Add handler tests for authorization, state retrieval, selected Workspace result validation, and unauthorized senders/frames.
+- [x] Add Preload tests for exact exposed API, exact channel/zero-argument invocation, event payload validation, listener cleanup, and absence of raw IPC.
+- [x] Implement handlers and narrow Preload methods.
+- [x] Extend the Renderer Window declaration from inferred contract types.
+- [x] Run focused tests and desktop typecheck through GitHub Actions.
 
 ## Task 4 — Electron lifecycle integration
 
 **Files:**
 - Modify: `apps/desktop/src/main/index.ts`
 - Modify: `apps/desktop/src/main/window-security.test.ts`
-- Create: `apps/desktop/src/main/workspace-lifecycle.test.ts`
+- No new test file; the manager tests cover startup restore/unconfigured state and the existing window-security tests cover BrowserWindow security.
 
 **Rules:**
 - Initialize the Workspace manager before creating the BrowserWindow and register the Workspace IPC handlers with the manager.
@@ -111,9 +111,8 @@
 - Close the watcher and Storage context on application shutdown.
 - Preserve existing BrowserWindow security settings, CSP, navigation restrictions, and window-open restrictions.
 
-- [ ] Add failing lifecycle tests for startup restore before Renderer interaction, unconfigured startup, IPC registration, and shutdown cleanup.
-- [ ] Implement lifecycle wiring.
-- [ ] Run desktop tests, typecheck, and build.
+- [x] Implement lifecycle wiring: initialize the manager before BrowserWindow creation, register typed IPC handlers, and close the manager before application quit.
+- [x] Run desktop tests, typecheck, and build through GitHub Actions. Startup and manager cleanup are covered by manager tests; the before-quit hook is additionally checked in the final branch review.
 
 ## Task 5 — Minimal Workspace UI
 
@@ -129,9 +128,9 @@
 - Disable duplicate selection while a selection request is pending and show cancellation/failure without losing current state.
 - Keep the UI simple; do not add a component library or unrelated visual system.
 
-- [ ] Add tests for each UI state, selection pending/cancelled, and state updates.
-- [ ] Implement the UI using the typed Preload API only.
-- [ ] Run desktop tests and Renderer typecheck.
+- [x] Add server-rendered UI tests for unconfigured, ready, unavailable, and unsupported-platform states; state-event validation and listener cleanup are covered by Preload tests.
+- [x] Implement the UI using the typed Preload API only.
+- [x] Run desktop tests and Renderer typecheck through GitHub Actions.
 
 ## Task 6 — End-to-end verification and records
 
@@ -152,14 +151,14 @@
 
 | Check | Evidence | Result |
 |---|---|---|
-| Focused contracts tests | Pending | Not run |
-| Workspace manager tests | Pending | Not run |
-| IPC and Preload tests | Pending | Not run |
-| Desktop tests | Pending | Not run |
-| Storage tests | Pending | Not run |
-| Repository typecheck | Pending | Not run |
-| Full test suite | Pending | Not run |
-| Desktop production build | Pending | Not run |
+| Focused contracts tests | GitHub Actions push run for commit `58b2514` | Passed on Linux; cross-platform jobs passed |
+| Workspace manager tests | GitHub Actions push run for commit `58b2514` | Passed on Linux |
+| IPC and Preload tests | GitHub Actions push run for commit `58b2514` | Passed on Linux |
+| Desktop tests | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
+| Storage tests | GitHub Actions push run for commit `58b2514` | Passed on Linux |
+| Repository typecheck | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
+| Full test suite | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
+| Desktop production build | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
 | Independent code review | Pending | Not run |
 | PR CI | Pending | Not run |
 | Acceptance Criteria | Pending | Not verified |

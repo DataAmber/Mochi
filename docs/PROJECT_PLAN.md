@@ -179,6 +179,8 @@ M1 — Local Data Foundation
 
 - Define versioned contracts for topics, documents, events, and snapshots.
 - Discover and load topics/documents from a working directory.
+- Integrate one persistently configured Workspace in the desktop app and restore it automatically on startup.
+- Show available Topics and Documents in the desktop Workspace overview.
 - Implement append-only event persistence and snapshot storage.
 - Implement path boundary checks, atomic writes, and concurrency handling.
 - Make corruption and persistence errors visible.

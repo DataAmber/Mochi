@@ -123,11 +123,18 @@ async function writeSettings(
     temporaryCreated = false;
 
     if (process.platform === 'linux') {
-      const directoryHandle = await open(userDataPath, fsConstants.O_RDONLY);
+      let directoryHandle: Awaited<ReturnType<typeof open>> | undefined;
       try {
+        directoryHandle = await open(userDataPath, fsConstants.O_RDONLY);
         await directoryHandle.sync();
+      } catch (error) {
+        console.warn('Workspace settings were replaced atomically, but directory sync failed', error);
       } finally {
-        await directoryHandle.close();
+        if (directoryHandle) {
+          await directoryHandle.close().catch((error: unknown) => {
+            console.warn('Unable to close the Workspace settings directory handle', error);
+          });
+        }
       }
     }
   } catch (error) {

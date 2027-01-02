@@ -1,6 +1,6 @@
 # M1 Feature — Persistent Workspace Integration
 
-**Status:** Approved
+**Status:** In Progress
 
 ## Intent
 
