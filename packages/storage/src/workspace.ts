@@ -19,6 +19,7 @@ import {
 } from './workspace-storage.js';
 import { readWorkspaceRegistry } from './workspace-registry.js';
 import { readRegisteredTopicMetadata } from './topic-registry.js';
+import { reconcileWorkspace } from './workspace-reconciliation.js';
 import { validateDocumentFiles } from './document-validation.js';
 import type { Document, Topic } from '@mochi/contracts';
 import { WorkspaceLoadError } from './workspace-errors.js';
@@ -39,6 +40,7 @@ export type WorkspaceUnavailableTopic = {
   topicId: string;
   directoryName: string;
   reason: 'missing-directory' | 'needs-relink';
+  candidateDirectoryNames?: string[];
 };
 
 export type Workspace = {
@@ -253,6 +255,7 @@ export async function loadWorkspace(
   }
 
   try {
+    const reconciliation = await reconcileWorkspace(context);
     const registry = await readWorkspaceRegistry(context);
     const access = await getWorkspaceStorageAccess(context);
     const topics: WorkspaceTopic[] = [];
@@ -267,6 +270,11 @@ export async function loadWorkspace(
     );
 
     for (const registration of registrations) {
+      const recovery = reconciliation.unavailableTopics.find((item) => item.topicId === registration.topicId);
+      if (recovery) {
+        unavailableTopics.push(recovery);
+        continue;
+      }
       const directory = await openRegisteredTopicDirectory(
         context,
         registration.directoryName,
