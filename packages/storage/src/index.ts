@@ -6,6 +6,7 @@ export type {
   Workspace,
   WorkspaceDocument,
   WorkspaceTopic,
+  WorkspaceUnavailableTopic,
 } from './workspace.js';
 
 export {
