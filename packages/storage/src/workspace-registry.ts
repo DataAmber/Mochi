@@ -68,6 +68,7 @@ export async function readWorkspaceRegistry(
   const displayPath = registryPath(access.storagePath);
   const descriptorRegistryPath = join(access.storageDescriptorPath, 'workspace.json');
   const bytes = await readRegistryFile(descriptorRegistryPath, displayPath);
+  await getWorkspaceStorageAccess(context);
 
   let value: unknown;
   try {
@@ -142,6 +143,7 @@ async function replaceRegistryFile(
 
     await rename(temporaryPath, descriptorRegistryPath);
     temporaryCreated = false;
+    await getWorkspaceStorageAccess(context);
     await access.storageHandle.sync();
   } catch (error) {
     if (error instanceof StorageError) throw error;
