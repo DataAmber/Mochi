@@ -72,7 +72,7 @@ linuxDescribe('createWorkspaceManager', () => {
 
   it('rejects overlapping Workspace selections and keeps persisted and active paths consistent', async () => {
     let resolveSelection: (path: string | undefined) => void = () => undefined;
-    chooseDirectory = vi.fn(
+    vi.mocked(chooseDirectory).mockImplementation(
       () => new Promise<string | undefined>((resolve) => {
         resolveSelection = resolve;
       }),
