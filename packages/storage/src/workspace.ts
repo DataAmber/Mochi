@@ -92,65 +92,6 @@ function assertWithinDirectory(
   }
 }
 
-async function hasLegacyTopicStorage(rootPath: string): Promise<boolean> {
-  let entries;
-  try {
-    entries = await readdir(rootPath, { withFileTypes: true });
-  } catch (error) {
-    throw createLoadError('Unable to inspect Workspace directories', rootPath, error);
-  }
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const metadataPath = join(rootPath, entry.name, '.mochi');
-    let metadataStats;
-    try {
-      metadataStats = await lstat(metadataPath);
-    } catch (error) {
-      if (isErrno(error, 'ENOENT')) continue;
-      throw createLoadError('Unable to inspect legacy Topic metadata', metadataPath, error);
-    }
-    if (metadataStats.isSymbolicLink()) {
-      throw createLoadError('Symbolic link is not allowed for legacy Topic metadata', metadataPath);
-    }
-    if (metadataStats.isDirectory()) return true;
-  }
-  return false;
-}
-
-async function hasIncompleteMigrationJournal(storagePath: string): Promise<boolean> {
-  const migrationsPath = join(storagePath, 'migrations');
-  let migrationsStats;
-  try {
-    migrationsStats = await lstat(migrationsPath);
-  } catch (error) {
-    if (isErrno(error, 'ENOENT')) return false;
-    throw createLoadError('Unable to inspect Workspace migration journal directory', migrationsPath, error);
-  }
-  if (migrationsStats.isSymbolicLink()) {
-    throw createLoadError('Symbolic link is not allowed for Workspace migration journal directory', migrationsPath);
-  }
-  if (!migrationsStats.isDirectory()) {
-    throw createLoadError('Workspace migration journal path must be a directory', migrationsPath);
-  }
-
-  let entries;
-  try {
-    entries = await readdir(migrationsPath, { withFileTypes: true });
-  } catch (error) {
-    throw createLoadError('Unable to enumerate Workspace migration journals', migrationsPath, error);
-  }
-  for (const entry of entries) {
-    const journalPath = join(migrationsPath, entry.name);
-    const journalStats = await lstat(journalPath);
-    if (journalStats.isSymbolicLink() || !journalStats.isFile()) {
-      throw createLoadError('Migration journal entries must be regular files', journalPath);
-    }
-    if (entry.name.endsWith('.json')) return true;
-  }
-  return false;
-}
-
 async function openRegisteredTopicDirectory(
   context: WorkspaceStorageContext,
   directoryName: string,
@@ -241,14 +182,6 @@ export async function loadWorkspace(
     if (!isErrno(error, 'ENOENT')) {
       throw createLoadError('Unable to inspect Workspace storage', storagePath, error);
     }
-    if (await hasLegacyTopicStorage(rootPath)) {
-      throw createLoadError(
-        'Legacy Topic-local Storage requires explicit migration',
-        storagePath,
-        undefined,
-        'ERR_MIGRATION_REQUIRED',
-      );
-    }
     throw createLoadError(
       'Workspace Storage has not been initialized',
       storagePath,
@@ -268,22 +201,6 @@ export async function loadWorkspace(
     await lstat(registryPath);
   } catch (error) {
     if (isErrno(error, 'ENOENT')) {
-      if (await hasIncompleteMigrationJournal(storagePath)) {
-        throw createLoadError(
-          'Workspace migration is incomplete; resume the explicit migration before loading',
-          registryPath,
-          error,
-          'ERR_MIGRATION_INCOMPLETE',
-        );
-      }
-      if (await hasLegacyTopicStorage(rootPath)) {
-        throw createLoadError(
-          'Legacy Topic-local Storage requires explicit migration',
-          registryPath,
-          error,
-          'ERR_MIGRATION_REQUIRED',
-        );
-      }
     }
   }
 
