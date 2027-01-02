@@ -30,7 +30,7 @@ The human-facing management hierarchy and execution model are:
 |---|---|---|
 | Project | A substantial goal or initiative | Human-managed; P0 |
 | Work | An independently meaningful outcome within a Project | Human-managed; primary unit of priority, supervision, and acceptance; P0 |
-| Workflow Definition | A reusable, immutable, versioned process Contract | Defines Stages, requirements, dependencies, and completion rules; P0 |
+| Workflow Definition | A reusable, immutable, versioned process Contract | Discovered as a candidate or authored directly; human-confirmed before binding; P0 |
 | Workflow Run | One Work's execution under an exact Definition version | Preserves execution and assessment history; P0 |
 | Workflow Stage / Stage Run | A required outcome/verification boundary and its Run instance | Supports dependencies, conditions, parallelism, attempts, and rework; P0 |
 | Workflow Discovery / Candidate | An inferred process model derived from existing work artifacts, awaiting human confirmation | Discovery-first default; provenance/confidence retained; P0 |
@@ -43,7 +43,7 @@ The conceptual relationship is:
 
 AI Executor Tasks and source activities are mapped explicitly to Stage Runs. Stage assessments inform Workflow Run and Work assessment; Works inform Project assessment.
 
-Humans own Project/Work management: goals, desired outcomes, priority, scope, constraints, acceptance expectations, and material decisions. The AI Executor owns creation, decomposition, sequencing, maintenance, status, and lifecycle management of all execution-level Tasks it performs. Humans do not manually maintain this execution hierarchy as a normal Mochi responsibility. Mochi observes executor-owned Tasks and maps them to Workflow Stages without silently mutating their records. A Stage may be supported by multiple Tasks; a Task may support multiple Stages only through explicit, traceable mappings. Task completion alone never completes a Stage.
+Humans own Project/Work management: goals, desired outcomes, priority, scope, constraints, acceptance expectations, and material decisions. The AI Executor owns creation, decomposition, sequencing, maintenance, status, and lifecycle management of all execution-level Tasks it performs. Humans do not manually maintain this execution hierarchy as a normal Mochi responsibility. Mochi observes executor-owned Tasks and maps them to Workflow Stages without silently mutating their records. Any future Task write-back requires an explicit supported integration, permission, and authority model. A Stage may be supported by multiple Tasks; a Task may support multiple Stages only through explicit, traceable mappings. Task completion alone never completes a Stage.
 
 **Terminology boundary:** checklist items in the Product Development Plan are Mochi engineering/planning tasks, not AI Executor Task records in a user's Work.
 
@@ -286,7 +286,7 @@ M0/M1 remain historical implementation. Their existence does not imply the new P
 
 - Project Plan 2.0.0 established an Android-P0, mobile-first Topic/document-review direction.
 - Project Plan 3.0.0 replaced that product definition with the Contract-driven Personal Work Command Center.
-- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence.
+- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence. The associated Product Development Plan remains **pending review** until the user accepts the baseline.
 - Existing M0/M1 work and Topic-scoped Workflow contracts remain historical implementation and potential reuse; they do not prove the new Work-level model is implemented.
 - PR #27 carries the strategy, development plan, and Project Plan refinements. It remains open and unmerged pending user review.
 - No new application implementation, Work-level Workflow runtime, Agent integration, Stage Evidence assessment engine, or Runtime Enforcement is claimed by this documentation update.
