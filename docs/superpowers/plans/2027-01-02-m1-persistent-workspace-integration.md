@@ -70,6 +70,7 @@
 - [x] Implement single-active-context replacement and deterministic cleanup.
 - [x] Integrate the existing Workspace watcher and state refresh. Unsupported-platform failure is covered by the existing Storage platform test and the Renderer error-state test.
 - [x] Run manager tests and Main TypeScript typecheck through GitHub Actions.
+- [x] Serialize the complete selection transaction in WorkspaceManager and add a deterministic overlapping-request regression test; CI verification for this review fix is pending.
 
 ## Task 3 — Typed IPC handlers and Preload API
 
@@ -157,6 +158,7 @@
 
 ## Independent Review Record
 
+- **Follow-up review finding:** The initial review identified an Important race: overlapping `selectWorkspace()` calls could interleave validation, settings persistence, and activation. WorkspaceManager now rejects a second in-flight selection before opening another picker, with a `finally`-protected guard covering the complete transaction. A deterministic manager test verifies the second request is rejected and the persisted path matches the active state. Awaiting CI verification and a fresh independent review.
 - **Base:** `b6632f34964d7b91da972043180e30823b0b62d3` (`main` at feature start)
 - **Head:** `ad5b3bee71c7f685f19daf318f34037108cd5ad6`
 - **Review:** Read-only review of all changed implementation, tests, contracts, and documentation against this Spec and Plan.
