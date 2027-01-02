@@ -763,24 +763,33 @@ export async function migrateWorkspaceStorageInternal(
 
   const storageContext = await openWorkspaceStorage(rootPath);
   try {
-    if (journal.phase === 'copying') {
+    if (journal.phase === 'copying' || journal.phase === 'ready-to-commit' || journal.phase === 'registry-committed') {
       for (const file of journal.files) {
-        if (journal.copiedFiles.includes(file.destinationPath)) continue;
+        const alreadyRecorded = journal.copiedFiles.includes(file.destinationPath);
         await copyImmutableFile(rootPath, storageContext, file);
-        journal.copiedFiles.push(file.destinationPath);
-        await saveJournal(journalPath, journal);
-        await hooks.afterCopy?.();
+        if (!alreadyRecorded) {
+          journal.copiedFiles.push(file.destinationPath);
+          await saveJournal(journalPath, journal);
+          if (journal.phase === 'copying') await hooks.afterCopy?.();
+        }
       }
-      journal.phase = 'ready-to-commit';
-      await saveJournal(journalPath, journal);
+      if (journal.phase === 'copying') {
+        journal.phase = 'ready-to-commit';
+        await saveJournal(journalPath, journal);
+      }
     }
 
     if (journal.phase === 'ready-to-commit') {
-      await hooks.beforeRegistryCommit?.();
-      await getWorkspaceStorageAccess(storageContext);
-      await publishRegistry(storageContext, journal.topics);
-      journal.phase = 'registry-committed';
-      await saveJournal(journalPath, journal);
+      if (existingRegistry) {
+        journal.phase = 'registry-committed';
+        await saveJournal(journalPath, journal);
+      } else {
+        await hooks.beforeRegistryCommit?.();
+        await getWorkspaceStorageAccess(storageContext);
+        await publishRegistry(storageContext, journal.topics);
+        journal.phase = 'registry-committed';
+        await saveJournal(journalPath, journal);
+      }
     }
 
     if (journal.phase === 'registry-committed') {
