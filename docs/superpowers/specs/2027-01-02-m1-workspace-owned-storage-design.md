@@ -230,14 +230,13 @@ The migration implementation plan must define the exact journal/phase model, rol
 
 ## Compatibility and supersession
 
-This design supersedes the Topic-local storage layout selected in:
+This design replaces the Topic-local persistence layout assumption in the completed historical Workspace Discovery Spec:
 
 - `docs/superpowers/specs/2027-01-01-m1-workspace-discovery-loading.md`
-- `docs/superpowers/specs/2027-01-01-m1-event-snapshot-persistence.md`
 
-The historical Specs should not be silently rewritten as if the original decisions had never existed. Their status/history should be updated through the repository's feature lifecycle conventions, and implementation-facing requirements should be amended or replaced by an approved successor Spec.
+That Spec remains a historical `Done` record under the Feature Lifecycle rules; it is not reopened or rewritten. Its discovery and validation behavior remains relevant, while its former Topic-local storage layout is superseded by this design.
 
-PR #20 must not be merged as-is if its Topic-local path API and Topic-directory containment requirements conflict with the approved Workspace-owned design. Its implementation and security findings must be re-evaluated against the new Workspace boundary before acceptance.
+The Event and Snapshot record contracts remain defined by `docs/superpowers/specs/2027-01-01-m1-event-snapshot-contracts.md`; those schemas and semantics are reused, not superseded. PR #20 contains the separate Topic-local persistence implementation and API design. It must not be merged as-is because its Topic-path API and Topic-directory containment boundary conflict with this Workspace-owned architecture. Re-evaluate its implementation and security findings against the new Workspace boundary before acceptance.
 
 ## Acceptance criteria
 
@@ -260,12 +259,14 @@ PR #20 must not be merged as-is if its Topic-local path API and Topic-directory 
 - [ ] Git configuration is never modified without explicit user action.
 - [ ] Storage tests, typecheck, full test suite, desktop build, migration tests, and supported-platform security tests pass before implementation is considered complete.
 
-## Decisions and implementation details left to the builder
+## Resolved implementation decisions
 
-- Define the exact Workspace registry Zod schema and whether a Workspace ULID is necessary.
-- Define a portable representation of directory identity. Filesystem device/inode values may be used only where their semantics are reliable; they are hints to verify, not permission to guess. Manual relink is the fallback.
-- Define watcher lifecycle, debounce interval, and recovery behavior using existing project conventions.
-- Define the migration journal and precise atomicity/rollback phases.
-- Define whether central Topic metadata should retain the filename `topic.json` and existing JSON bytes (preferred for compatibility).
-- Define how the Workspace loader exposes unavailable or ambiguous Topic registrations without returning a misleading partial result.
-- Define the supported-platform matrix based on actual handle-bound primitives and CI evidence.
+- Workspace Registry v1 uses `schemaVersion: 1` and a `topics` array. Each registration contains a stable Topic ULID, one direct-child `directoryName`, and `filesystemIdentity: { dev, ino } | null`. A separate Workspace ID is not required.
+- Device and inode values are stored as canonical decimal strings from bigint filesystem stats. They are identity hints that must be revalidated; a missing or ambiguous identity requires explicit relinking and is never inferred from a directory name.
+- The watcher uses Node's non-recursive `fs.watch`, coalesces notifications with a 50 ms debounce, and retries watcher re-arming after 100 ms. Notifications trigger a fresh direct-child scan; startup reconciliation remains authoritative.
+- The migration journal lives under `.mochi/migrations/<migration-id>.json` and uses `copying`, `ready-to-commit`, `registry-committed`, and `complete` phases. It records a deterministic source/destination manifest and copied-file progress. Registry publication is the final commit point. Legacy sources are never deleted.
+- Central Topic metadata keeps the existing `topic.json` filename and preserves source JSON bytes during migration. Document, Event, and Snapshot filenames and bytes are also preserved.
+- Workspace loading returns available Topics plus explicit `unavailableTopics`; missing or ambiguous registrations are retained and require user action.
+- Secure descriptor-relative persistence is currently supported only on Linux where `O_DIRECTORY`, `O_NOFOLLOW`, and `/proc/self/fd` are available. macOS and Windows fail closed rather than use pathname-only fallback.
+- Registry replacement is atomic and serialized within one process. Cross-process concurrent registry mutation is not claimed as supported.
+- Mochi does not modify `.gitignore` or other Git configuration. Users may add `.mochi/` to their ignore rules manually.
