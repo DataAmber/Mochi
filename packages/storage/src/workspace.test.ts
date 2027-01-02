@@ -114,6 +114,19 @@ describe('loadWorkspace', () => {
     expect(result.topics[0]?.directoryPath).toBe(join(root, 'alpha'));
   });
 
+  it('reconciles a unique Topic rename automatically when the Workspace is loaded', async () => {
+    const root = await createWorkspace();
+    const context = await createStorage(root);
+    await register(root, context, 'alpha', topicA);
+    await rename(join(root, 'alpha'), join(root, 'renamed'));
+
+    const result = await loadWorkspace(root);
+    expect(result.topics.map((item) => item.directoryPath)).toEqual([
+      join(root, 'renamed'),
+    ]);
+    expect(result.unavailableTopics).toEqual([]);
+  });
+
   it('reports a registered Topic whose direct-child directory is missing without deleting it', async () => {
     const root = await createWorkspace();
     const context = await createStorage(root);
