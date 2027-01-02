@@ -14,8 +14,10 @@ contextBridge.exposeInMainWorld('mochi', {
     ping: () => ipcRenderer.invoke(APP_PING_CHANNEL),
   },
   workspace: {
-    getState: () => ipcRenderer.invoke(WORKSPACE_GET_STATE_CHANNEL),
-    select: () => ipcRenderer.invoke(WORKSPACE_SELECT_CHANNEL),
+    getState: async (): Promise<WorkspaceState> =>
+      WorkspaceStateSchema.parse(await ipcRenderer.invoke(WORKSPACE_GET_STATE_CHANNEL)),
+    select: async (): Promise<WorkspaceState> =>
+      WorkspaceStateSchema.parse(await ipcRenderer.invoke(WORKSPACE_SELECT_CHANNEL)),
     onStateChanged: (listener: (state: WorkspaceState) => void) => {
       const handler = (_event: IpcRendererEvent, value: unknown): void => {
         listener(WorkspaceStateSchema.parse(value));
