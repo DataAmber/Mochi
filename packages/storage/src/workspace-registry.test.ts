@@ -11,11 +11,12 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { WorkspaceRegistry } from '@mochi/contracts';
+import type { Topic, WorkspaceRegistry } from '@mochi/contracts';
 import {
   initializeWorkspaceStorage,
   openWorkspaceStorage,
   readWorkspaceRegistry,
+  registerTopic,
   StorageError,
   writeWorkspaceRegistry,
 } from './index.js';
@@ -138,6 +139,42 @@ describe.skipIf(!supportsSecureStorage)('Workspace registry persistence', () => 
       });
     } finally {
       await context.close();
+    }
+  });
+
+  it('serializes Topic registration across separate contexts for the same Workspace', async () => {
+    const root = await createRoot();
+    const firstContext = await initializeWorkspaceStorage(root);
+    const secondContext = await openWorkspaceStorage(root);
+    const topicA: Topic = {
+      schemaVersion: 1,
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+      name: 'Alpha',
+      createdAt: '2027-01-01T10:00:00.000Z',
+      updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    const topicB: Topic = {
+      schemaVersion: 1,
+      id: '01ARZ3NDEKTSV4RRFFQ69G5FAW',
+      name: 'Beta',
+      createdAt: '2027-01-01T10:00:00.000Z',
+      updatedAt: '2027-01-01T10:00:00.000Z',
+    };
+    try {
+      await mkdir(join(root, 'alpha'));
+      await mkdir(join(root, 'beta'));
+      await Promise.all([
+        registerTopic(firstContext, topicA, 'alpha'),
+        registerTopic(secondContext, topicB, 'beta'),
+      ]);
+
+      const registry = await readWorkspaceRegistry(firstContext);
+      expect(registry.topics.map((item) => item.topicId).sort()).toEqual([
+        topicA.id,
+        topicB.id,
+      ].sort());
+    } finally {
+      await Promise.all([firstContext.close(), secondContext.close()]);
     }
   });
 
