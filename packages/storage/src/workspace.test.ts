@@ -129,9 +129,10 @@ describe('loadWorkspace', () => {
 
   it('requires explicit relinking when the registered directory name now identifies another inode', async () => {
     const root = await createWorkspace();
+    const outside = await createWorkspace();
     const context = await createStorage(root);
     await register(root, context, 'alpha', topicA);
-    await rename(join(root, 'alpha'), join(root, 'alpha-moved'));
+    await rename(join(root, 'alpha'), join(outside, 'alpha-moved'));
     await mkdir(join(root, 'alpha'));
 
     const result = await loadWorkspace(root);
