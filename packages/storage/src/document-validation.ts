@@ -46,7 +46,7 @@ function assertWithinDirectory(
  * descriptor. Every intermediate component is opened as a real directory with
  * O_NOFOLLOW, and the final object is checked through its opened file handle.
  */
-export async function openDocumentFile(
+async function openDocumentFile(
   topicDirectory: string,
   topicDirectoryHandle: FileHandle,
   documentPath: string,
