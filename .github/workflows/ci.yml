@@ -47,10 +47,6 @@ jobs:
         if: runner.os == 'Linux'
         run: npm run test --workspace @mochi/storage
 
-      - name: Run focused migration regression tests
-        if: runner.os == 'Linux'
-        run: npm run test --workspace @mochi/storage -- src/workspace-migration.test.ts
-
       - name: Type check
         run: npm run typecheck
 
