@@ -188,6 +188,78 @@ describe('GitHub source adapter', () => {
     });
   });
 
+
+  it('does not advance an incremental cursor after a rate-limit failure', async () => {
+    const client = {
+      get: vi.fn(),
+      getPage: vi.fn(async () => {
+        throw new SourceAdapterError('rate-limited', 'Rate limited', {
+          retryable: true,
+          retryAfterMs: 30_000,
+        });
+      }),
+    } as unknown as GitHubClient;
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+
+    const page = await adapter.listChanges({
+      recordKind: 'issue',
+      cursor: 'opaque:current-page',
+    });
+
+    expect(page).toMatchObject({
+      observations: [],
+      complete: false,
+      failures: [{ category: 'rate-limited', retryable: true, retryAfterMs: 30_000 }],
+    });
+    expect(page).not.toHaveProperty('nextCursor');
+  });
+
+  it('uses the opaque cursor instead of reconstructing it from since metadata', async () => {
+    const { adapter, client } = adapterWithPage([issue(17)]);
+    const cursor = 'https://api.github.com/repos/acme/mochi/issues?page=4';
+
+    await adapter.listChanges({
+      recordKind: 'issue',
+      since: '2027-01-01T00:00:00.000Z',
+      cursor,
+    });
+
+    expect(client.getPage).toHaveBeenCalledWith(cursor);
+  });
+
+  it('supports incremental commit enumeration with the provider since filter', async () => {
+    const sha = 'd'.repeat(40);
+    const client = {
+      get: vi.fn(),
+      getPage: vi.fn(async () => ({
+        items: [{ sha, html_url: `https://github.com/acme/mochi/commit/${sha}` }],
+      })),
+    } as unknown as GitHubClient;
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+
+    const page = await adapter.listChanges({
+      recordKind: 'commit',
+      since: '2027-01-01T00:00:00.000Z',
+    });
+
+    expect(client.getPage).toHaveBeenCalledWith(
+      expect.stringContaining('since=2027-01-01T00%3A00%3A00.000Z'),
+    );
+    expect(page.observations[0]).toMatchObject({
+      reference: { recordKind: 'commit', externalId: sha },
+      sourceRevision: sha,
+    });
+  });
+
+  it('rejects invalid page sizes before making a provider request', async () => {
+    const { adapter, client } = adapterWithPage([]);
+
+    await expect(adapter.listRecords({ recordKind: 'issue', pageSize: 101 })).rejects.toThrow(
+      'GitHub page size must be between 1 and 100.',
+    );
+    expect(client.getPage).not.toHaveBeenCalled();
+  });
+
   it('uses the supplied since timestamp for incremental issue changes', async () => {
     const { adapter, client } = adapterWithPage([issue(17)]);
     const since = '2027-01-01T00:00:00.000Z';
