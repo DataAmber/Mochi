@@ -130,8 +130,7 @@ This is the recommended order for selecting the next Feature, subject to a fresh
 
 1. **E0 — Close the planning-baseline loop:** this roadmap PR records the accepted baseline and makes the Feature backlog durable; complete [#48](https://github.com/DataAmber/Mochi/issues/48) as a separate concise README update.
 2. **E1 — Establish the core contracts:** [#29](https://github.com/DataAmber/Mochi/issues/29) → [#30](https://github.com/DataAmber/Mochi/issues/30).
-3. **E2 — Deliver the first source-backed vertical slice:** [#31](https://github.com/DataAmber/Mochi/issues/31) → [#32](https://github.com/DataAmber/Mochi/issues/32).
-4. **E3 — Establish the Work-level Workflow model:** [#33](https://github.com/DataAmber/Mochi/issues/33) → [#34](https://github.com/DataAmber/Mochi/issues/34). Once #31 and #33 are ready, [#35](https://github.com/DataAmber/Mochi/issues/35) can proceed independently; after #34, [#49](https://github.com/DataAmber/Mochi/issues/49) can proceed independently. Build [#36](https://github.com/DataAmber/Mochi/issues/36) only after #31, #32, #33, and #34 are available.
+3. **E2/E3 — Build the two foundation tracks in parallel where possible:** source integration [#30](https://github.com/DataAmber/Mochi/issues/30) → [#31](https://github.com/DataAmber/Mochi/issues/31) → [#32](https://github.com/DataAmber/Mochi/issues/32), alongside Workflow contracts [#33](https://github.com/DataAmber/Mochi/issues/33) → [#34](https://github.com/DataAmber/Mochi/issues/34). Once #31 and #33 are ready, [#35](https://github.com/DataAmber/Mochi/issues/35) can proceed without waiting for #34; after #34, [#49](https://github.com/DataAmber/Mochi/issues/49) can proceed independently. Build [#36](https://github.com/DataAmber/Mochi/issues/36) after #31, #32, #33, and #34 are all available.
 5. **E4 — Add observation and Evidence:** [#37](https://github.com/DataAmber/Mochi/issues/37) and [#38](https://github.com/DataAmber/Mochi/issues/38) may proceed in parallel after their respective prerequisites.
 6. **E5 — Assess and present:** [#39](https://github.com/DataAmber/Mochi/issues/39) → [#40](https://github.com/DataAmber/Mochi/issues/40).
 7. **E6 — Complete the human supervision loop:** [#41](https://github.com/DataAmber/Mochi/issues/41) → [#42](https://github.com/DataAmber/Mochi/issues/42) → [#43](https://github.com/DataAmber/Mochi/issues/43).
@@ -163,9 +162,10 @@ The following work is deliberately not duplicated as new Features:
 
 ## 8. Priorities and status semantics
 
-- **P0:** required to establish the first usable Project/Work supervision loop.
-- **P1:** expands the loop with review, comments, Action Contracts, Handoffs, and closure.
-- **P2 / deferred:** additional providers and integrations whose value depends on validating the initial vertical slice.
+- **E0:** planning governance and documentation alignment; not a product runtime capability.
+- **P0 (E1–E5):** required to establish and validate the first usable Project/Work supervision loop.
+- **P1 (E6):** expands the loop with review, comments, Action Contracts, Handoffs, and supervisory closure.
+- **P2 / deferred (E7):** additional providers whose value depends on validating the initial GitHub-backed vertical slice.
 
 Epic labels group related outcomes; they do not replace GitHub Issue state, Feature Spec Status, PR state, CI status, or acceptance evidence. The Issue is the source of truth for Feature progress. The Feature Lifecycle document is the source of truth for Spec Status. This roadmap is the source of truth for cross-Feature grouping and dependency order.
 
