@@ -25,3 +25,11 @@ export type {
   SourceRecordReference,
   SourceUnavailableResult,
 } from './contracts.js';
+
+export type {
+  SourceAdapter,
+  SourceChangesRequest,
+  SourceListRequest,
+} from './adapter.js';
+export { SourceAdapterError } from './errors.js';
+export type { SourceAdapterErrorOptions, SourceAdapterErrorCategory } from './errors.js';
