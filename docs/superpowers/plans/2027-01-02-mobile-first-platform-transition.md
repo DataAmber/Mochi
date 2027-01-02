@@ -5,9 +5,13 @@
 **Status:** Planning baseline accepted on 2027-01-02; implementation phases not started.  
 **Date:** 2027-01-02  
 **Strategy Spec:** [Mochi Product Strategy](../specs/2027-01-02-mobile-first-multi-platform-product-strategy.md)  
-**Authoritative roadmap:** [Project Plan](../../PROJECT_PLAN.md) and [Feature Backlog](../../FEATURE_BACKLOG.md)
+**Planning references:** [Project Plan](../../PROJECT_PLAN.md) and [Feature Backlog](../../FEATURE_BACKLOG.md). GitHub Issues are the single source of truth for the canonical Feature backlog and Feature-level dependencies/status/progress.
 
 ## 1. Goal
+
+## Feature selection authority
+
+This Plan describes the accepted strategic direction and broad implementation phases; it is not the operational Feature queue. When deciding what to implement next, inspect the current GitHub Feature Issues first, then verify their dependencies against the current repository, approved Specs/Plans, commits, open/merged PRs, and CI/acceptance evidence. Use this Plan and `docs/FEATURE_BACKLOG.md` as context for intent and high-level sequencing only. Never infer that a Feature is currently actionable or next merely because it appears here. If planning references and Issues disagree, the current Issues and repository evidence take precedence.
 
 Establish Mochi as the user's Personal Work Command Center: one daily entry point for understanding Projects and Works, supervising each Work through an explicit Workflow, observing AI execution Tasks, assessing Stage-specific Evidence, identifying human attention, reviewing source artifacts, making decisions, and directing executors through contextual Action Contracts and Handoffs.
 
