@@ -189,12 +189,11 @@ PY
 }
 
 all_managed_running() {
-  local name display_number
+  local name
   for name in "${SERVICES[@]}"; do
     read_record "$name" || return 1
     process_matches "$RECORD_PID" "$RECORD_IDENTITY" || return 1
   done
-  display_number="${DISPLAY_VALUE#:}"
   display_is_ready || return 1
   port_is_listening "127.0.0.1:$VNC_PORT" || return 1
   port_is_listening "127.0.0.1:$WEB_PORT" || return 1
