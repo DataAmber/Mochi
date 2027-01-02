@@ -4,11 +4,17 @@
 > **Date:** 2027-01-02  
 > **Product baseline:** [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md) and [Project Plan](PROJECT_PLAN.md)  
 > **Planning source:** [Issue #28](https://github.com/DataAmber/Mochi/issues/28)  
-> **Feature tracking:** GitHub Issues linked below are authoritative for each Feature's current scope and status.
+> **Backlog authority:** GitHub Issues are the single source of truth for the Feature backlog and all Feature-level state. The Feature links in this document are a planning-time reference snapshot only.
 
 ## 1. Purpose and authority
 
-This document turns the accepted Mochi product direction into an ordered, dependency-aware Feature backlog. It is the authoritative **cross-Feature roadmap**: it defines Epic grouping, sequencing, and dependency relationships.
+This document records the foundational planning baseline derived from the accepted Mochi product direction. It provides an initial Epic taxonomy, high-level sequencing rationale, and a dependency-design snapshot for reference. It is **not** the authoritative Feature backlog and must not be maintained as a parallel Feature register.
+
+### Single source of truth
+
+**GitHub Issues are the single source of truth for the Mochi Feature backlog.** The canonical Feature set and each Feature's scope, requirements, dependencies, status, blockers, and progress must be maintained in the relevant GitHub Issues (and their linked authoritative Specs/Plans where appropriate), not duplicated in this document.
+
+The Feature list and dependency register below are a planning-time snapshot that explains the initial decomposition. They are illustrative and non-authoritative: Issues may be added, split, merged, closed, or re-scoped without requiring this document to be updated as a parallel list. Before selecting or starting any Feature, inspect the current Issues and repository state. If this document conflicts with GitHub Issues, **GitHub Issues take precedence**. Update this document only when a foundational planning assumption, Epic taxonomy, or high-level sequencing rationale changes—not to track Feature-level changes or progress.
 
 It does not replace:
 - GitHub Issues, which track Feature scope, current state, blockers, and delivery evidence.
@@ -186,7 +192,7 @@ These items remain deferred or not yet decomposed, not rejected. Revisit them on
 - **P1 (E6):** expands the loop with review, comments, Action Contracts, Handoffs, and supervisory closure.
 - **P2 / deferred (E7):** additional providers whose value depends on validating the initial GitHub-backed vertical slice.
 
-Epic labels group related outcomes; they do not replace GitHub Issue state, Feature Spec Status, PR state, CI status, or acceptance evidence. The Issue is the source of truth for Feature progress. The Feature Lifecycle document is the source of truth for Spec Status. This roadmap is the source of truth for cross-Feature grouping and dependency order.
+Epic labels are a planning taxonomy, not execution state. GitHub Issues remain authoritative for the canonical Feature list and all Feature-level scope, dependencies, status, blockers, and progress. The Feature Lifecycle document governs Spec Status. This document provides only foundational planning context; its Feature list, dependency register, and sequence are reference snapshots, not a second source of truth.
 
 ## 9. Planning verification record
 
