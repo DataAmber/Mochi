@@ -298,7 +298,7 @@ WEBSOCKIFY_BIN="$(command -v websockify)"
 
 NOVNC_RUNTIME_WEB_ROOT="$STATE_DIR/novnc-webroot"
 SCRIPT_DIR="$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")"
-"$SCRIPT_DIR/prepare-novnc-webroot.sh" "$NOVNC_WEB_ROOT" "$NOVNC_RUNTIME_WEB_ROOT"
+bash "$SCRIPT_DIR/prepare-novnc-webroot.sh" "$NOVNC_WEB_ROOT" "$NOVNC_RUNTIME_WEB_ROOT"
 
 start_service xvfb "$XVFB_BIN" display "$X_SOCKET" "$DISPLAY_VALUE" -screen 0 1280x800x24 -nolisten tcp -noreset -ac
 start_service openbox "$OPENBOX_BIN" process "" --sm-disable
