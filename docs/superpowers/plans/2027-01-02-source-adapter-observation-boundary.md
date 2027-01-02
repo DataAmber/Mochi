@@ -130,9 +130,9 @@
   - Verify 403/429 responses preserve retry-after/rate-limit reset metadata.
   - Verify 404 and 401/403 permission cases map to explicit error categories.
 
-- [ ] **Step 2: Run focused tests and verify failure**
-  - Run: `npm run test --workspace @mochi/integrations`
-  - Expected: FAIL because GitHub client is not implemented.
+- [x] **Step 2: Run focused tests and verify failure**
+  - Run: `npm run typecheck` (CI run 53336625675, Ubuntu 24.04)
+  - Expected/observed: FAIL with TS2307 for the missing GitHub client and TS2493/TS2339 for the untyped fetch mock call arguments. The mock typing is corrected in the implementation step.
 
 - [ ] **Step 3: Implement GET-only client and error mapping**
   - Use the injected fetch-compatible function; do not add an HTTP dependency.

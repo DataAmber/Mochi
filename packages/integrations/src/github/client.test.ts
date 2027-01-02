@@ -11,7 +11,7 @@ function response(
 
 describe('GitHub REST client', () => {
   it('uses GET and injects authorization only for the configured API origin', async () => {
-    const fetcher = vi.fn(async () => response({ id: 1 }));
+    const fetcher = vi.fn<typeof fetch>(async () => response({ id: 1 }));
     const client = createGitHubClient({
       fetch: fetcher as typeof fetch,
       getToken: () => 'secret-token',
@@ -28,7 +28,7 @@ describe('GitHub REST client', () => {
 
   it('parses the next page link as an opaque cursor', async () => {
     const next = 'https://api.github.com/repos/acme/project/issues?page=2';
-    const fetcher = vi.fn(async () =>
+    const fetcher = vi.fn<typeof fetch>(async () =>
       response([{ id: 1 }], 200, { link: `<${next}>; rel="next"` }),
     );
     const client = createGitHubClient({ fetch: fetcher as typeof fetch });
@@ -40,7 +40,7 @@ describe('GitHub REST client', () => {
   });
 
   it('rejects cross-origin pagination links before making another request', async () => {
-    const fetcher = vi.fn(async () =>
+    const fetcher = vi.fn<typeof fetch>(async () =>
       response([], 200, { link: '<https://attacker.example/collect>; rel="next"' }),
     );
     const client = createGitHubClient({
@@ -53,7 +53,7 @@ describe('GitHub REST client', () => {
   });
 
   it('does not expose credentials in transport errors', async () => {
-    const fetcher = vi.fn(async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => {
       throw new Error('request failed with Bearer secret-token');
     });
     const client = createGitHubClient({
@@ -61,13 +61,13 @@ describe('GitHub REST client', () => {
       getToken: () => 'secret-token',
     });
 
-    await expect(client.get('/repos/acme/project')).rejects.toThrow(
-      expect.not.stringContaining('secret-token'),
-    );
+    const error = await client.get('/repos/acme/project').catch((value: unknown) => value as Error);
+    expect(error.message).toBe('GitHub request failed.');
+    expect(error.message).not.toContain('secret-token');
   });
 
   it('maps rate limits and preserves retry-after metadata', async () => {
-    const fetcher = vi.fn(async () =>
+    const fetcher = vi.fn<typeof fetch>(async () =>
       response(
         { message: 'API rate limit exceeded' },
         403,
@@ -85,10 +85,10 @@ describe('GitHub REST client', () => {
 
   it('maps missing resources and permission failures distinctly', async () => {
     const missingClient = createGitHubClient({
-      fetch: vi.fn(async () => response({ message: 'Not Found' }, 404)) as typeof fetch,
+      fetch: vi.fn<typeof fetch>(async () => response({ message: 'Not Found' }, 404)) as typeof fetch,
     });
     const deniedClient = createGitHubClient({
-      fetch: vi.fn(async () => response({ message: 'Forbidden' }, 403)) as typeof fetch,
+      fetch: vi.fn<typeof fetch>(async () => response({ message: 'Forbidden' }, 403)) as typeof fetch,
     });
 
     await expect(missingClient.get('/repos/acme/project')).rejects.toMatchObject({
