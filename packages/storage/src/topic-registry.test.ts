@@ -73,7 +73,7 @@ describe.skipIf(!supportsSecureStorage)('registerTopic', () => {
     await registerTopic(context, topic, 'research');
     await mkdir(join(root, 'another'));
 
-    await expect(registerTopic(context, duplicateTopic, 'another')).rejects.toBeInstanceOf(StorageError);
+    await expect(registerTopic(context, topic, 'another')).rejects.toBeInstanceOf(StorageError);
   });
 
   it('rejects duplicate directory names', async () => {
