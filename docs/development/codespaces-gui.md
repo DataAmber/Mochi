@@ -73,7 +73,7 @@ By default, the script stores its private runtime state under:
 - `$XDG_RUNTIME_DIR/mochi-codespaces-gui-$UID`, when `XDG_RUNTIME_DIR` is set;
 - otherwise `/tmp/mochi-codespaces-gui-$UID`.
 
-Service logs are in the `logs/` subdirectory. The generated noVNC webroot overlay is in `novnc-webroot/`; it links the installed `vnc.html`, `app/`, `core/`, and `vendor/` assets and supplies a runtime `defaults.json`. The state, overlay, and log directories are restricted to the current user (mode `700`). A custom `MOCHI_GUI_STATE_DIR` must be a dedicated directory owned by the current user; shared/system directories, symlink paths, and existing directories with broader permissions are rejected rather than chmodded. PID records are checked against a unique process identity before any signal is sent. Stale or mismatched records are ignored; unrelated processes are not adopted or terminated.
+Service logs are in the `logs/` subdirectory. The generated noVNC webroot overlay is in `novnc-webroot/`; it contains a runtime copy of `vnc.html` with a small default-preference bootstrap and links the installed `app/`, `core/`, and `vendor/` assets. The installed package tree is not modified. The state, overlay, and log directories are restricted to the current user (mode `700`). A custom `MOCHI_GUI_STATE_DIR` must be a dedicated directory owned by the current user; shared/system directories, symlink paths, and existing directories with broader permissions are rejected rather than chmodded. PID records are checked against a unique process identity before any signal is sent. Stale or mismatched records are ignored; unrelated processes are not adopted or terminated.
 
 ## 4. Open noVNC in a browser
 
@@ -82,7 +82,7 @@ Service logs are in the `logs/` subdirectory. The generated noVNC webroot overla
 3. Open the forwarded URL shown by Codespaces, adding `/vnc.html` if the browser does not open the noVNC client automatically.
 4. The browser connects to the noVNC client, which proxies the VNC connection inside the Codespace.
 
-On phones and tablets, noVNC defaults to **Local Scaling**, fitting the complete `1280x800` remote desktop into the available browser viewport. The remote desktop resolution is unchanged. To inspect a smaller region, open the noVNC **Settings** panel and change **Scaling Mode**; choose **Local Scaling** again to restore the fit-to-window behavior. The stock noVNC toolbar and touch controls remain available.
+On phones and tablets, the first noVNC page load sets **Local Scaling** as the default only when that browser has no saved scaling preference. This fits the complete `1280x800` remote desktop into the available browser viewport without changing the remote display resolution. To inspect a smaller region, open the noVNC **Settings** panel and change **Scaling Mode**. noVNC saves that choice in browser storage, and the startup page preserves it on later visits; choose **Local Scaling** again to restore the fit-to-window behavior. The stock noVNC toolbar and touch controls remain available.
 
 Do not forward port `5901`. It is the loopback-only VNC endpoint used internally by websockify. Only port `6080` is intended for Codespaces forwarding.
 
