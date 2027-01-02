@@ -71,7 +71,7 @@
 - Modify: `packages/storage/src/index.ts`
 
 **Interfaces:**
-- `WorkspaceStorageContext` is an opaque validated context containing the canonical Workspace root and validated `.mochi` storage root; internal directory handles remain owned by the Storage layer and are closed deterministically.
+- `WorkspaceStorageContext` is an opaque validated context containing the canonical Workspace root and validated `.mochi` storage root; internal directory handles remain owned by the Storage layer and are closed deterministically through `context.close()`.
 - `openWorkspaceStorage(workspacePath: string): Promise<WorkspaceStorageContext>` validates the Workspace root and its direct-child `.mochi` directory without following symlinks.
 - `initializeWorkspaceStorage(workspacePath: string): Promise<WorkspaceStorageContext>` initializes an absent `.mochi` with `workspace.json` and `topics/`; it must fail if an unsafe or conflicting entry already exists.
 - `readWorkspaceRegistry(context: WorkspaceStorageContext): Promise<WorkspaceRegistry>`.
@@ -79,13 +79,13 @@
 - `StorageError` carries a path and stable error code, including `ERR_UNSUPPORTED_PLATFORM` where required.
 - Storage root validation must ensure `.mochi` is a real direct child of the configured canonical Workspace. If an initialized root is missing, replaced, symlinked, or outside the Workspace, do not silently initialize another location.
 
-- [ ] **Step 1: Write failing tests** for absent initialization, successful initialization, idempotent open, symlinked `.mochi`, regular-file `.mochi`, missing initialized registry, malformed registry JSON, non-regular registry, symlinked registry, unsafe `topics/`, and Workspace path that is not a directory.
-- [ ] **Step 2: Write failing atomicity tests** proving registry replacement leaves either the complete old JSON or complete new JSON, never a partial file; verify temporary-file cleanup after failures.
-- [ ] **Step 3: Run focused tests** with `npx vitest run packages/storage/src/workspace-storage.test.ts packages/storage/src/workspace-registry.test.ts`; confirm failures before implementation.
-- [ ] **Step 4: Implement Workspace root validation and context lifecycle** in `workspace-storage.ts`. Use descriptor/handle-bound operations for managed Storage; keep platform support explicit and fail closed where the guarantees cannot be met.
-- [ ] **Step 5: Implement strict registry read and atomic replacement** in `workspace-registry.ts`. Use a same-directory temporary file, flush/close it, publish atomically without exposing partial JSON, and clean up only temporary files created by the current operation.
-- [ ] **Step 6: Run focused tests and Storage typecheck**; verify all handles close on success and failure.
-- [ ] **Step 7: Commit** as `feat(storage): add workspace-owned registry persistence`.
+- [x] **Step 1: Write failing tests** for absent initialization, successful initialization, idempotent open, symlinked `.mochi`, regular-file `.mochi`, missing initialized registry, malformed registry JSON, non-regular registry, symlinked registry, unsafe `topics/`, and Workspace path that is not a directory.
+- [x] **Step 2: Write failing atomicity tests** proving registry replacement leaves either the complete old JSON or complete new JSON, never a partial file; verify temporary-file cleanup after failures.
+- [x] **Step 3: Run focused tests** with `npx vitest run packages/storage/src/workspace-storage.test.ts packages/storage/src/workspace-registry.test.ts`; confirm failures before implementation.
+- [x] **Step 4: Implement Workspace root validation and context lifecycle** in `workspace-storage.ts`. Use descriptor/handle-bound operations for managed Storage; keep platform support explicit and fail closed where the guarantees cannot be met.
+- [x] **Step 5: Implement strict registry read and atomic replacement** in `workspace-registry.ts`. Use a same-directory temporary file, flush/close it, publish atomically without exposing partial JSON, and clean up only temporary files created by the current operation.
+- [x] **Step 6: Run focused tests and Storage typecheck**; verify all handles close on success and failure.
+- [x] **Step 7: Commit** as `feat(storage): add workspace-owned registry persistence`.
 
 ### Task 3: Central Topic/Document metadata and registry-backed loading
 
@@ -234,4 +234,7 @@
 - **Execution method:** GitHub branch commits with GitHub Actions CI as the executable test environment. The current assistant container has no repository checkout and cannot resolve GitHub over its network; this limitation is recorded rather than claiming local test execution.
 - **Task 1 — complete:** RED observed on CI run `53262461271` (3 expected valid-record failures against the deliberately incomplete `z.never()` baseline; typecheck passed; 132 unrelated tests passed). GREEN verified on CI run `53262571092`: `npm run typecheck`, `npm test` (contracts: 9 files / 135 tests passed; Storage: 1 file / 21 tests passed; desktop: 3 files / 14 tests passed), and `npm run build` all passed. Run: https://github.com/DataAmber/Mochi/actions/runs/53262571092.
 - **Task 1 implementation:** added strict Workspace registry v1 schema, registration and inferred types, exported public contracts. Directory names are checked as single segments; filesystem identity components are canonical non-negative decimal strings; duplicate directory names are rejected case-insensitively to avoid collisions on case-insensitive filesystems.
-- **Remaining:** Tasks 2–7 not started. No production Storage implementation, migration, watcher, Event/Snapshot changes, or acceptance-criteria completion is claimed.
+- **Task 2 — complete:** RED observed on CI run `53262796522` (10 expected failures across the Workspace root and Registry persistence tests; typecheck passed). GREEN verified on CI run `53262974039`: `npm run typecheck`, `npm test` (contracts: 9 files / 135 tests passed; Storage: 3 files / 37 tests passed; desktop: 3 files / 14 tests passed), and `npm run build` all passed. Run: https://github.com/DataAmber/Mochi/actions/runs/53262974039.
+- **Task 2 implementation:** added Linux descriptor-relative Workspace root validation, symlink/type checks, an opaque handle-owning context with explicit `close()`, strict Registry reads, atomic Registry replacement, temporary-file cleanup, and in-process serialized writes. Unsupported platforms fail closed.
+- **Rulings:** Task 1 — directory-name uniqueness is case-insensitive to prevent registry collisions when a Workspace is opened on a case-insensitive filesystem; cost if wrong: distinct case-only names are rejected on case-sensitive filesystems. Task 2 — expose deterministic handle release as `context.close()` rather than a separate close function; cost if wrong: callers that fail to close the context can retain file descriptors.
+- **Remaining:** Tasks 3–7 not started. No central Topic/Document loading, migration, watcher, Event/Snapshot persistence, or acceptance-criteria completion is claimed.
