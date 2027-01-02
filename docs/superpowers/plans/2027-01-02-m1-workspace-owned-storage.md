@@ -101,6 +101,8 @@
   - `.mochi/topics/<topic-id>/topic.json`
   - `.mochi/topics/<topic-id>/documents/<document-id>.json`
 - Topic Markdown file paths remain relative to each registered direct-child Topic directory.
+- `WorkspaceDocument` exposes only the validated Document record; it does not expose a pathname as a durable security guarantee.
+- `readDocumentContent(context, topicId, documentId): Promise<string>` safely reopens the registered Topic-relative file through its directory handle and reads from the opened file handle.
 - `registerTopic(context, topic, directoryName): Promise<void>` validates the Topic record and directory, rejects duplicate IDs/names and symlinks, then atomically adds a registration. It does not create or rewrite Markdown files.
 - Unregistered ordinary directories are ignored. Legacy Topic-local directories are ignored and are not inspected, imported, or modified; they do not require or trigger a migration API.
 - A registered but missing Topic directory is retained as an explicit unavailable entry in the public Workspace result; it must not be silently deleted from the registry or central storage.
@@ -202,7 +204,7 @@
 - [x] Remove the validated pathname from the public WorkspaceDocument shape; Workspace loading returns Document metadata only.
 - [x] Add readDocumentContent(context, topicId, documentId) so Storage safely reopens the registered Topic-relative file and reads through the opened file handle.
 - [x] Add a regression that replaces a Markdown path with an outside symlink after loadWorkspace() and verifies the Storage read rejects it.
-- [ ] Run focused Storage tests, typecheck, full tests, and build; record the resulting CI evidence below.
+- [x] Run focused Storage tests, typecheck, full tests, and build; CI run `53278543846` passed on Ubuntu 24.04, macOS, and Windows.
 
 ## Plan self-review
 
@@ -213,6 +215,8 @@
 - **Scope:** No UI, IPC, CLI, database, new runtime dependency, or automatic Git configuration change is included.
 
 ## Verification Record
+
+- **PR review remediation — P2 unbound Document pathname:** Removed `filePath` from `WorkspaceDocument`; added `readDocumentContent(context, topicId, documentId)`, which resolves the registered Topic, opens the Document through the validated Topic directory handle, reads from the opened file handle, and closes it immediately. Added a regression proving normal reads succeed and replacing the Markdown path with an outside symlink after `loadWorkspace()` causes the Storage read to reject. GREEN: CI run `53278543846` passed focused Storage tests, typecheck, full tests, and desktop build on Ubuntu 24.04, macOS, and Windows. The API does not retain handles or require caller-managed file-handle lifetimes.
 
 - **Execution branch:** `feat/m1-workspace-owned-storage`, created from `main` at `91dfdd4ff658ef548bfc5df8d8494b21015dfd8d`.
 - **Execution method:** GitHub branch commits with GitHub Actions CI as the executable test environment. The current assistant container has no repository checkout and cannot resolve GitHub over its network; this limitation is recorded rather than claiming local test execution.

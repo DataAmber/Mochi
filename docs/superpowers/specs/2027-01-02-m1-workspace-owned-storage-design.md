@@ -215,7 +215,8 @@ This project is still in development and has no external users or production dat
 ## Public API and architecture impact
 
 - Replace APIs that accept only `topicDirectoryPath` for persisted Topic/Event/Snapshot operations with a validated Workspace storage context plus stable Topic ID (or an equivalent opaque validated Topic reference).
-- Workspace loading returns Topic directory paths from the registry and validated Topic/Document records from central metadata.
+- Workspace loading returns Topic directory paths from the registry and validated Topic/Document records from central metadata; Document entries expose metadata only, never a pathname presented as a durable validation guarantee.
+- Markdown content is read through `readDocumentContent(context, topicId, documentId)`. Storage reopens the Topic-relative file through the registered Topic directory handle and reads from that opened file handle; callers never reopen a returned pathname.
 - Keep filesystem discovery, registry handling, watching, reconciliation, and persistence inside `@mochi/storage`.
 - Keep `@mochi/storage` independent of Electron and Renderer.
 - Reuse existing contracts; add only the new strict Workspace registry contract.
@@ -246,6 +247,7 @@ The Event and Snapshot record contracts remain defined by `docs/superpowers/spec
 - [x] Nested Topic moves are unsupported and are not recursively discovered.
 - [x] All Topic metadata, Document metadata, Events, and Snapshots remain beneath Workspace `.mochi`.
 - [x] Document Markdown paths remain relative to and contained within the associated Topic directory.
+- [x] Workspace loading does not expose a validated Markdown pathname; Markdown content is read through Storage using a safely reopened file handle, with a regression proving a post-load symlink substitution cannot read outside content.
 - [x] Workspace storage root, registry, managed directories, and files reject unsafe symlinks and malformed entries.
 - [x] Event/Snapshot APIs use Workspace storage context and stable Topic ID rather than deriving persistence paths from Topic directory paths.
 - [x] Registry updates are atomic and do not silently overwrite conflicting data.
