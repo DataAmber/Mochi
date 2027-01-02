@@ -136,6 +136,7 @@ async function validateDocumentFiles(
 
   for (const document of documents) {
     const unresolvedPath = resolve(topicDescriptorPath, ...document.path.split('/'));
+    const displayPath = join(topicDirectory, ...document.path.split('/'));
     let canonicalPath: string;
     try {
       canonicalPath = await realpath(unresolvedPath);
