@@ -189,8 +189,26 @@ async function validateMarkdownReference(topicPath: string, relativePath: string
     }
   }
 
-  const bytes = await readRegularFile(candidate, 'referenced Markdown file');
-  void bytes;
+  let handle;
+  try {
+    handle = await open(candidate, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
+    const openedStats = await handle.stat({ bigint: true });
+    const currentStats = await lstat(candidate, { bigint: true });
+    if (
+      !openedStats.isFile() ||
+      currentStats.isSymbolicLink() ||
+      openedStats.dev !== currentStats.dev ||
+      openedStats.ino !== currentStats.ino ||
+      await realpath(candidate) !== candidate
+    ) {
+      throw new StorageError('Referenced Markdown file changed during migration validation', candidate);
+    }
+  } catch (error) {
+    if (error instanceof StorageError) throw error;
+    throw new StorageError('Unable to safely validate referenced Markdown file', candidate, error);
+  } finally {
+    await handle?.close();
+  }
 }
 
 async function readDirectoryEntries(path: string, description: string) {
