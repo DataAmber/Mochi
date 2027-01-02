@@ -65,6 +65,17 @@ describe('Workspace demo fixture', () => {
     expect(workspace.topics.map(({ topic }) => topic.id).sort()).toEqual(
       demoTopics.map(({ topicId }) => topicId).sort(),
     );
-    expect(workspace.topics.reduce((count, topic) => count + topic.documents.length, 0)).toBe(5);
+    const documentIdentities = workspace.topics
+      .flatMap(({ topic, documents }) =>
+        documents.map(({ document }) => ({ topicId: topic.id, documentId: document.id })),
+      )
+      .sort((left, right) => left.documentId.localeCompare(right.documentId));
+    expect(documentIdentities).toEqual([
+      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC0', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC3' },
+      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC0', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC4' },
+      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC1', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC5' },
+      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC1', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC6' },
+      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC2', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC7' },
+    ]);
   });
 });
