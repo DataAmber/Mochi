@@ -4,13 +4,11 @@ import {
   open,
   realpath,
   readdir,
-  stat,
 } from 'node:fs/promises';
 import {
   isAbsolute,
   join,
   relative,
-  resolve,
   sep,
 } from 'node:path';
 import {
@@ -21,6 +19,7 @@ import {
 } from './workspace-storage.js';
 import { readWorkspaceRegistry } from './workspace-registry.js';
 import { readRegisteredTopicMetadata } from './topic-registry.js';
+import { validateDocumentFiles } from './document-validation.js';
 import type { Document, Topic } from '@mochi/contracts';
 
 export type WorkspaceDocument = {
@@ -124,66 +123,6 @@ async function hasLegacyTopicStorage(rootPath: string): Promise<boolean> {
     if (metadataStats.isDirectory()) return true;
   }
   return false;
-}
-
-async function validateDocumentFiles(
-  topicDirectory: string,
-  topicDescriptorPath: string,
-  documents: Document[],
-): Promise<WorkspaceDocument[]> {
-  const loaded: WorkspaceDocument[] = [];
-  const resolvedPaths = new Set<string>();
-
-  for (const document of documents) {
-    const unresolvedPath = resolve(topicDescriptorPath, ...document.path.split('/'));
-    const displayPath = join(topicDirectory, ...document.path.split('/'));
-    let canonicalPath: string;
-    try {
-      canonicalPath = await realpath(unresolvedPath);
-    } catch (error) {
-      throw createLoadError(
-        'Unable to resolve referenced Markdown file',
-        displayPath,
-        error,
-      );
-    }
-    assertWithinDirectory(
-      topicDirectory,
-      canonicalPath,
-      'Document',
-      displayPath,
-    );
-
-    let documentStats;
-    try {
-      documentStats = await stat(canonicalPath);
-    } catch (error) {
-      throw createLoadError(
-        'Unable to inspect referenced Markdown file',
-        canonicalPath,
-        error,
-      );
-    }
-    if (!documentStats.isFile()) {
-      throw createLoadError(
-        'Referenced Markdown path must be a regular file',
-        canonicalPath,
-      );
-    }
-    if (resolvedPaths.has(canonicalPath)) {
-      throw createLoadError('Duplicate resolved Document path', displayPath);
-    }
-    resolvedPaths.add(canonicalPath);
-    loaded.push({ filePath: canonicalPath, document });
-  }
-
-  return loaded.sort((left, right) =>
-    left.document.path < right.document.path
-      ? -1
-      : left.document.path > right.document.path
-        ? 1
-        : 0,
-  );
 }
 
 async function openRegisteredTopicDirectory(
