@@ -31,7 +31,7 @@ The human-facing management hierarchy is:
 - **Workflow** — the versioned process definition that describes how a Work is expected to progress and how its outcomes are assessed.
 - **Workflow Run** — one execution instance of a specific Workflow Definition version for a Work.
 - **Workflow Stage** — a defined outcome/verification boundary within a Workflow, instantiated within a Workflow Run.
-- **Task** — an execution-level work item created, decomposed, and managed primarily by an AI Agent/executor. Tasks are observed by Mochi and mapped to the Work's Workflow Stages; they are not a second human-managed planning hierarchy.
+- **Task** — an execution-level work item whose creation, decomposition, sequencing, maintenance, and lifecycle management are owned by the AI Agent/executor performing the Work. Mochi observes these Tasks and maps them to the Work's Workflow Stages; humans do not manually create or maintain the execution Task hierarchy as a normal Mochi responsibility.
 
 The conceptual relationship is:
 
@@ -39,9 +39,9 @@ The conceptual relationship is:
 
 A Work references a specific immutable Workflow Definition version. Its Workflow Runs preserve execution history. A Run instantiates the Definition's Stages and their dependencies. Evidence and observed Agent Tasks inform Stage assessments; Stage assessments inform Work assessment; Works inform Project assessment.
 
-Humans create, prioritize, scope, and supervise Projects and Works, define desired outcomes and acceptance expectations, and make material decisions. They should not need to create and maintain every implementation Task or manually advance every Stage.
+Humans own Project and Work management: they create and prioritize Projects/Works, set goals and desired outcomes, adjust scope and constraints, define acceptance expectations, and make material decisions. Humans do not own the normal creation, decomposition, sequencing, maintenance, or status/lifecycle management of execution-level Tasks, and Mochi must not require them to maintain that Task hierarchy manually.
 
-An AI Agent/executor decomposes Work into concrete Tasks, manages their execution, and updates the artifacts it owns. Mochi observes these Tasks and execution activities, preserves their provenance, and maps them to the relevant Workflow Stages. Mochi must not require every executor to use a specific Task tracker or Agent runtime.
+The AI Executor performing a Work owns the execution-level Task hierarchy end to end: it creates Tasks, decomposes and sequences them, maintains dependencies and status, and updates the implementation artifacts it owns. Mochi observes Tasks and execution activity, preserves provenance, and maps them to Workflow Stages; it must not silently mutate Agent-owned Tasks. Any future write-back requires an explicit supported integration, permission, and authority model. Human-authored items already present in an external source may be observed as source records, but do not change Mochi's default ownership contract or create a requirement for humans to maintain the execution hierarchy.
 
 A Workflow Definition may be reused by many Works. A Work may select a specialized version when needed, but must not require a separate human-authored Workflow for every Task. A Stage may be supported by multiple Tasks. A Task may support multiple Stages only through explicit, traceable mappings that explain its role; Task completion alone never completes a Stage.
 
@@ -122,15 +122,28 @@ Workflow progression is not assumed to be a fixed linear checklist. Definitions 
 
 A Workflow Definition is not itself an execution engine. The initial product needs enough domain semantics to represent and supervise the reference Workflow, not a general-purpose automation runtime.
 
-### 3.5 AI Tasks and responsibility boundaries
+### 3.5 Workflow discovery, inference, and authoring
 
-Project and Work are the human management surface. Humans define the intended outcome, priority, constraints, and acceptance requirements.
+Mochi supports two complementary paths for obtaining a Workflow Definition:
 
-AI Agents/executors create, decompose, sequence, and maintain implementation Tasks. Mochi observes Task identity, status, dependencies, activity, provenance, and source revisions where available. It maps Tasks to Workflow Stage Runs through explicit relationships (for example, implements, supports, or verifies). A Stage may have several Tasks; a Task may support multiple Stages only when each mapping is explicit and justified.
+1. **Discovery-first inference:** Mochi examines the user's existing work artifacts and context—including Project/Work Contracts, Specs, Plans, execution Task descriptions, repository structure and history, source metadata, and relevant activity—to infer a candidate Workflow and map discovered artifacts to candidate Stages and requirements. This is the default low-friction path: Mochi should first understand how the user already works rather than require the user to design a process before receiving value.
+2. **User-defined authoring:** a human may create a Workflow Definition directly or edit a discovered candidate, including its Stages, requirements, dependencies, conditions, and acceptance rules. This path remains available even when discovery is incomplete or unsuitable.
+
+Discovery produces a **Candidate Workflow**, not an authoritative or active Definition. Each inferred Stage, requirement, and artifact mapping retains provenance to its source references and exact revisions where available, observation time, inference/mapping rationale, confidence, and unresolved ambiguity. Missing, inaccessible, stale, or contradictory source material must be surfaced as Unknown or Conflicted rather than filled in as fact. Workflow Categories may help classify, search, suggest, or template common patterns, but must never restrict users to a fixed catalogue or prevent custom Workflows.
+
+A human reviews and confirms a candidate before it becomes the authoritative Workflow Definition bound to a Work. Confirmation publishes an immutable Definition version. Subsequent edits create a new candidate/revision and require confirmation before they affect new or existing Work bindings; they never rewrite historical Definitions or Runs. The Work's active binding always identifies the exact confirmed Definition version. A human-authored Definition follows the same versioning and confirmation rules.
+
+Discovery and mapping confidence are decision-support signals, not substitutes for confirmation. The UI must distinguish discovered facts, inferred candidates, user-authored content, and human-confirmed Definition versions.
+
+### 3.6 AI Tasks and responsibility boundaries
+
+Project and Work are the human management surface. Humans own goals, desired outcomes, priority, scope, constraints, acceptance requirements, and material decisions.
+
+The AI Executor owns creation, decomposition, sequencing, dependency management, maintenance, status, and lifecycle of all execution-level Tasks it performs for the Work. Humans are not expected to create or maintain this Task hierarchy. Mochi observes Task identity, status, dependencies, activity, provenance, and source revisions where available. It maps Tasks to Workflow Stage Runs through explicit relationships (for example, implements, supports, or verifies). A Stage may have several Tasks; a Task may support multiple Stages only when each mapping is explicit and justified. Mochi is observational by default and must not silently alter executor-owned Task records; any future mutation requires an explicit integration and permission contract.
 
 Mochi may derive Task-to-Stage mappings from evidence or executor metadata, but inferred mappings must be marked Derived with confidence and must remain reviewable. Mochi must not silently treat an unmapped Task as irrelevant or a completed Task as proof that a Stage is satisfied.
 
-### 3.6 Contractual supervision versus runtime enforcement
+### 3.7 Contractual supervision versus runtime enforcement
 
 The initial copy/paste Handoff creates a **Contractual / Supervisory Boundary**: Mochi declares the expected Workflow, required outcomes, constraints, Evidence, and acceptance rules; packages them into instructions; observes returned activity and artifacts; and assesses conformance.
 
@@ -268,8 +281,11 @@ Mochi is not intended to:
 - [x] Project and Work are the primary human management levels.
 - [x] Workflow Definition, Workflow Run, and Workflow Stage are first-class Work-level concepts with distinct responsibilities.
 - [x] Workflow Definitions are reusable and versioned; Runs bind to an exact immutable Definition version.
+- [x] Workflow acquisition supports discovery-first inference and direct user-defined authoring/editing.
+- [x] Discovered Workflows remain candidates until human review/confirmation; provenance, source revisions, observation times, rationale, confidence, and ambiguity are retained.
+- [x] Workflow Categories are advisory only and do not constrain custom Workflow definitions.
 - [x] Workflow Stages support dependencies, conditional/parallel progression, permitted transitions, and rework without assuming a fixed linear checklist.
-- [x] Humans own Project/Work goals and decisions; AI executors own concrete Task decomposition and management.
+- [x] Humans own Project/Work goals, scope, constraints, acceptance expectations, and decisions; AI Executors own creation, decomposition, sequencing, maintenance, and lifecycle of execution Tasks.
 - [x] Mochi observes AI Tasks and maps them explicitly to Workflow Stages without requiring comprehensive manual Task maintenance.
 - [x] Evidence is mapped to Stage requirements and retains source, revision, observation time, role/kind, and provenance.
 - [x] Evidence assessment distinguishes Unknown, Not met, Satisfied, Conflicted, and Not applicable.
