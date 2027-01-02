@@ -10,12 +10,12 @@ MOCK_LOG="$TEMP_DIR/calls.log"
 mkdir -p "$MOCK_BIN"
 
 cat > "$MOCK_BIN/bash" <<'MOCK_BASH'
-#!/usr/bin/env bash
+#!/bin/sh
 printf 'bash|%s|%s|%s|%s\n' "$*" "${MOCHI_GUI_SCREEN_GEOMETRY:-}" "${MOCHI_GUI_PROFILE:-}" "${DISPLAY:-}" >> "$MOCHI_MOBILE_TEST_LOG"
 MOCK_BASH
 
 cat > "$MOCK_BIN/npm" <<'MOCK_NPM'
-#!/usr/bin/env bash
+#!/bin/sh
 printf 'npm|%s|%s|%s|%s\n' "$*" "${MOCHI_GUI_SCREEN_GEOMETRY:-}" "${MOCHI_GUI_PROFILE:-}" "${DISPLAY:-}" >> "$MOCHI_MOBILE_TEST_LOG"
 MOCK_NPM
 
