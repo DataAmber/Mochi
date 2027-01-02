@@ -367,6 +367,13 @@ export async function relinkTopicDirectory(
     if (!currentTopic) {
       throw new StorageError('Topic registration disappeared during relinking', join(access.storagePath, 'workspace.json'));
     }
+    if (
+      currentTopic.directoryName !== existing.directoryName ||
+      currentTopic.filesystemIdentity?.dev !== existing.filesystemIdentity?.dev ||
+      currentTopic.filesystemIdentity?.ino !== existing.filesystemIdentity?.ino
+    ) {
+      throw new StorageError('Topic registration changed during relinking', join(access.storagePath, 'workspace.json'));
+    }
     if (current.topics.some((item) =>
       item.topicId !== topicId &&
       item.directoryName.toLowerCase() === directoryName.toLowerCase(),
