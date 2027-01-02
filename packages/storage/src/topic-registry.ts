@@ -43,10 +43,10 @@ async function openRealDirectory(path: string, description: string) {
   try {
     initialStats = await lstat(path);
   } catch (error) {
-    throw new StorageError(`Unable to inspect ${description}`, path, error);
+    throw new StorageError(`Unable to inspect ${description}`, displayPath, error);
   }
   if (initialStats.isSymbolicLink()) {
-    throw new StorageError(`Symbolic link is not allowed for ${description}`, path);
+    throw new StorageError(`Symbolic link is not allowed for ${description}`, displayPath);
   }
   if (!initialStats.isDirectory()) {
     throw new StorageError(`${description} must be a directory`, path);
@@ -61,7 +61,7 @@ async function openRealDirectory(path: string, description: string) {
       openedStats.dev !== initialStats.dev ||
       openedStats.ino !== initialStats.ino
     ) {
-      throw new StorageError(`${description} changed during validation`, path);
+      throw new StorageError(`${description} changed during validation`, displayPath);
     }
     return handle;
   } catch (error) {
@@ -71,18 +71,22 @@ async function openRealDirectory(path: string, description: string) {
   }
 }
 
-async function readJsonFile(path: string, description: string): Promise<unknown> {
+async function readJsonFile(
+  path: string,
+  description: string,
+  displayPath = path,
+): Promise<unknown> {
   let initialStats;
   try {
     initialStats = await lstat(path);
   } catch (error) {
-    throw new StorageError(`Unable to inspect ${description}`, path, error);
+    throw new StorageError(`Unable to inspect ${description}`, displayPath, error);
   }
   if (initialStats.isSymbolicLink()) {
-    throw new StorageError(`Symbolic link is not allowed for ${description}`, path);
+    throw new StorageError(`Symbolic link is not allowed for ${description}`, displayPath);
   }
   if (!initialStats.isFile()) {
-    throw new StorageError(`${description} must be a regular file`, path);
+    throw new StorageError(`${description} must be a regular file`, displayPath);
   }
 
   let handle;
@@ -94,17 +98,17 @@ async function readJsonFile(path: string, description: string): Promise<unknown>
       openedStats.dev !== initialStats.dev ||
       openedStats.ino !== initialStats.ino
     ) {
-      throw new StorageError(`${description} changed during validation`, path);
+      throw new StorageError(`${description} changed during validation`, displayPath);
     }
     const source = await handle.readFile({ encoding: 'utf8' });
     try {
       return JSON.parse(source) as unknown;
     } catch (error) {
-      throw new StorageError(`Malformed JSON in ${description}`, path, error, 'ERR_INVALID_METADATA');
+      throw new StorageError(`Malformed JSON in ${description}`, displayPath, error, 'ERR_INVALID_METADATA');
     }
   } catch (error) {
     if (error instanceof StorageError) throw error;
-    throw new StorageError(`Unable to safely read ${description}`, path, error);
+    throw new StorageError(`Unable to safely read ${description}`, displayPath, error);
   } finally {
     await handle?.close();
   }
@@ -307,56 +311,68 @@ export async function readRegisteredTopicMetadata(
 
   const access = await getWorkspaceStorageAccess(context);
   const centralTopicPath = descriptorChildPath(access.topicsDescriptorPath, topicId);
+  const expectedCentralPath = join(access.storagePath, 'topics', topicId);
+  const topicDisplayPath = join(expectedCentralPath, 'topic.json');
   const topicDirectoryHandle = await openRealDirectory(
     centralTopicPath,
     'Central Topic storage directory',
   );
+  const topicDescriptorPath = join('/proc/self/fd', String(topicDirectoryHandle.fd));
 
   try {
-    const expectedCentralPath = join(access.storagePath, 'topics', topicId);
     if (await realpath(centralTopicPath) !== expectedCentralPath) {
       throw new StorageError('Central Topic storage resolves outside Workspace .mochi', expectedCentralPath);
     }
     const rawTopic = await readJsonFile(
-      descriptorChildPath(centralTopicPath, 'topic.json'),
+      descriptorChildPath(topicDescriptorPath, 'topic.json'),
       'Topic metadata',
+      topicDisplayPath,
     );
     const parsedTopic = TopicSchema.safeParse(rawTopic);
     if (!parsedTopic.success) {
       throw new StorageError(
         `Invalid Topic metadata: ${parsedTopic.error.message}`,
-        join(access.storagePath, 'topics', topicId, 'topic.json'),
+        topicDisplayPath,
         parsedTopic.error,
         'ERR_INVALID_TOPIC',
       );
     }
     if (parsedTopic.data.id !== topicId) {
-      throw new StorageError('Central Topic metadata ID does not match its directory', join(access.storagePath, 'topics', topicId, 'topic.json'));
+      throw new StorageError('Central Topic metadata ID does not match its directory', topicDisplayPath);
     }
 
-    const documentsPath = descriptorChildPath(centralTopicPath, 'documents');
+    const documentsDisplayPath = join(expectedCentralPath, 'documents');
+    const documentsPath = descriptorChildPath(topicDescriptorPath, 'documents');
     let documentsStats;
     try {
       documentsStats = await lstat(documentsPath);
     } catch (error) {
-      if (isErrno(error, 'ENOENT')) {
-        return { topic: parsedTopic.data, documents: [] };
+      if (!isErrno(error, 'ENOENT')) {
+        throw new StorageError('Unable to inspect Document metadata directory', documentsDisplayPath, error);
       }
-      throw new StorageError('Unable to inspect Document metadata directory', join(access.storagePath, 'topics', topicId, 'documents'), error);
+      await assertTopicDirectoryStillAttached(
+        centralTopicPath,
+        expectedCentralPath,
+        topicDirectoryHandle,
+        topicId,
+      );
+      await getWorkspaceStorageAccess(context);
+      return { topic: parsedTopic.data, documents: [] };
     }
     if (documentsStats.isSymbolicLink()) {
-      throw new StorageError('Symbolic link is not allowed for Document metadata directory', join(access.storagePath, 'topics', topicId, 'documents'));
+      throw new StorageError('Symbolic link is not allowed for Document metadata directory', documentsDisplayPath);
     }
     if (!documentsStats.isDirectory()) {
-      throw new StorageError('Document metadata entry must be a directory', join(access.storagePath, 'topics', topicId, 'documents'));
+      throw new StorageError('Document metadata entry must be a directory', documentsDisplayPath);
     }
 
     const documentsHandle = await openRealDirectory(documentsPath, 'Document metadata directory');
+    const documentsDescriptorPath = join('/proc/self/fd', String(documentsHandle.fd));
     try {
-      if (await realpath(documentsPath) !== join(access.storagePath, 'topics', topicId, 'documents')) {
-        throw new StorageError('Document metadata directory resolves outside Workspace .mochi', join(access.storagePath, 'topics', topicId, 'documents'));
+      if (await realpath(documentsPath) !== documentsDisplayPath) {
+        throw new StorageError('Document metadata directory resolves outside Workspace .mochi', documentsDisplayPath);
       }
-      const entries = (await readdir(documentsPath, { withFileTypes: true })).sort((left, right) =>
+      const entries = (await readdir(documentsDescriptorPath, { withFileTypes: true })).sort((left, right) =>
         left.name < right.name ? -1 : left.name > right.name ? 1 : 0,
       );
       const documents: Document[] = [];
@@ -364,35 +380,49 @@ export async function readRegisteredTopicMetadata(
 
       for (const entry of entries) {
         if (!entry.name.endsWith('.json')) continue;
-        const metadataPath = descriptorChildPath(documentsPath, entry.name);
-        const rawDocument = await readJsonFile(metadataPath, 'Document metadata');
+        const metadataPath = descriptorChildPath(documentsDescriptorPath, entry.name);
+        const metadataDisplayPath = join(documentsDisplayPath, entry.name);
+        const rawDocument = await readJsonFile(metadataPath, 'Document metadata', metadataDisplayPath);
         const parsedDocument = DocumentSchema.safeParse(rawDocument);
         if (!parsedDocument.success) {
           throw new StorageError(
             `Invalid Document metadata: ${parsedDocument.error.message}`,
-            join(access.storagePath, 'topics', topicId, 'documents', entry.name),
+            metadataDisplayPath,
             parsedDocument.error,
             'ERR_INVALID_DOCUMENT',
           );
         }
         const document = parsedDocument.data;
         if (entry.name !== `${document.id}.json`) {
-          throw new StorageError('Document metadata filename must match Document ID', join(access.storagePath, 'topics', topicId, 'documents', entry.name));
+          throw new StorageError('Document metadata filename must match Document ID', metadataDisplayPath);
         }
         if (document.topicId !== topicId) {
-          throw new StorageError('Document does not belong to Topic', join(access.storagePath, 'topics', topicId, 'documents', entry.name));
+          throw new StorageError('Document does not belong to Topic', metadataDisplayPath);
         }
         const normalizedPath = posix.normalize(document.path);
         if (documentPaths.has(normalizedPath)) {
-          throw new StorageError('Duplicate Document path', join(access.storagePath, 'topics', topicId, 'documents', entry.name));
+          throw new StorageError('Duplicate Document path', metadataDisplayPath);
         }
         documentPaths.add(normalizedPath);
         documents.push(document);
       }
 
+      await assertDirectoryStillAttached(
+        documentsPath,
+        documentsDisplayPath,
+        documentsHandle,
+        'Document metadata directory',
+      );
       documents.sort((left, right) =>
         left.path < right.path ? -1 : left.path > right.path ? 1 : 0,
       );
+      await assertTopicDirectoryStillAttached(
+        centralTopicPath,
+        expectedCentralPath,
+        topicDirectoryHandle,
+        topicId,
+      );
+      await getWorkspaceStorageAccess(context);
       return { topic: parsedTopic.data, documents };
     } finally {
       await documentsHandle.close();
@@ -400,4 +430,37 @@ export async function readRegisteredTopicMetadata(
   } finally {
     await topicDirectoryHandle.close();
   }
+}
+
+async function assertDirectoryStillAttached(
+  descriptorPath: string,
+  expectedPath: string,
+  handle: Awaited<ReturnType<typeof openRealDirectory>>,
+  description: string,
+): Promise<void> {
+  const currentStats = await lstat(descriptorPath);
+  const openedStats = await handle.stat();
+  if (
+    currentStats.isSymbolicLink() ||
+    !currentStats.isDirectory() ||
+    currentStats.dev !== openedStats.dev ||
+    currentStats.ino !== openedStats.ino ||
+    await realpath(descriptorPath) !== expectedPath
+  ) {
+    throw new StorageError(`${description} changed during validation`, expectedPath);
+  }
+}
+
+async function assertTopicDirectoryStillAttached(
+  descriptorPath: string,
+  expectedPath: string,
+  handle: Awaited<ReturnType<typeof openRealDirectory>>,
+  topicId: string,
+): Promise<void> {
+  await assertDirectoryStillAttached(
+    descriptorPath,
+    expectedPath,
+    handle,
+    `Central Topic storage directory for ${topicId}`,
+  );
 }
