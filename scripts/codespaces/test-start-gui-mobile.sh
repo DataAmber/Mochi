@@ -11,12 +11,12 @@ mkdir -p "$MOCK_BIN"
 
 cat > "$MOCK_BIN/bash" <<'MOCK_BASH'
 #!/usr/bin/env bash
-printf 'bash|%s|%s|%s|%s\\n' "$*" "${MOCHI_GUI_SCREEN_GEOMETRY:-}" "${MOCHI_GUI_PROFILE:-}" "${DISPLAY:-}" >> "$MOCHI_MOBILE_TEST_LOG"
+printf 'bash|%s|%s|%s|%s\n' "$*" "${MOCHI_GUI_SCREEN_GEOMETRY:-}" "${MOCHI_GUI_PROFILE:-}" "${DISPLAY:-}" >> "$MOCHI_MOBILE_TEST_LOG"
 MOCK_BASH
 
 cat > "$MOCK_BIN/npm" <<'MOCK_NPM'
 #!/usr/bin/env bash
-printf 'npm|%s|%s|%s|%s\\n' "$*" "${MOCHI_GUI_SCREEN_GEOMETRY:-}" "${MOCHI_GUI_PROFILE:-}" "${DISPLAY:-}" >> "$MOCHI_MOBILE_TEST_LOG"
+printf 'npm|%s|%s|%s|%s\n' "$*" "${MOCHI_GUI_SCREEN_GEOMETRY:-}" "${MOCHI_GUI_PROFILE:-}" "${DISPLAY:-}" >> "$MOCHI_MOBILE_TEST_LOG"
 MOCK_NPM
 
 chmod +x "$MOCK_BIN/bash" "$MOCK_BIN/npm"
@@ -27,16 +27,16 @@ env -u MOCHI_GUI_SCREEN_GEOMETRY -u MOCHI_GUI_PROFILE \
   /bin/bash "$SCRIPT_DIR/start-gui-mobile.sh"
 
 grep -Fqx 'bash|'"$SCRIPT_DIR"'/start-gui.sh|480x900x24|mobile|:1' "$MOCK_LOG" || {
-  printf 'test-start-gui-mobile: ERROR: mobile GUI startup defaults were not passed\\n' >&2
+  printf 'test-start-gui-mobile: ERROR: mobile GUI startup defaults were not passed\n' >&2
   exit 1
 }
 grep -Fqx 'npm|run dev --workspace @mochi/desktop|480x900x24|mobile|:1' "$MOCK_LOG" || {
-  printf 'test-start-gui-mobile: ERROR: Electron was not launched with the mobile profile\\n' >&2
+  printf 'test-start-gui-mobile: ERROR: Electron was not launched with the mobile profile\n' >&2
   exit 1
 }
 grep -Fqx 'bash|'"$SCRIPT_DIR"'/stop-gui.sh|480x900x24|mobile|:1' "$MOCK_LOG" || {
-  printf 'test-start-gui-mobile: ERROR: GUI cleanup was not registered and executed\\n' >&2
+  printf 'test-start-gui-mobile: ERROR: GUI cleanup was not registered and executed\n' >&2
   exit 1
 }
 
-printf 'test-start-gui-mobile: PASS\\n'
+printf 'test-start-gui-mobile: PASS\n'

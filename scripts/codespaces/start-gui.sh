@@ -202,7 +202,7 @@ all_managed_running() {
 }
 
 if all_managed_running; then
-  if ! xdpyinfo -display "$DISPLAY_VALUE" 2>/dev/null | grep -Fq "dimensions: ${SCREEN_GEOMETRY%x24} pixels"; then
+  if ! xdpyinfo -display "$DISPLAY_VALUE" 2>/dev/null | grep -Eq "dimensions:[[:space:]]+${SCREEN_GEOMETRY%x24}[[:space:]]+pixels"; then
     fail "managed GUI is already running with a different screen size; close its Electron app, run scripts/codespaces/stop-gui.sh, then retry"
   fi
   log "all managed GUI services are already running; nothing to do"
