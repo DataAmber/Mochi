@@ -292,7 +292,7 @@ export function createGitHubSourceAdapter(
       });
     }
 
-    let endpoint: string;
+    let endpoint = repositoryPath;
     let kind = reference.recordKind as GitHubRecordKind;
     let payload: unknown;
 
@@ -365,7 +365,7 @@ export function createGitHubSourceAdapter(
           reference,
           availability: 'unknown',
           retrievedAt: retrievedAt(),
-          provenance: provenance(''),
+          provenance: provenance(endpoint),
           retryable: false,
         };
       }

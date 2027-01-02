@@ -67,7 +67,7 @@
 - [ ] **Step 4: Run focused tests and typecheck**
   - Run: `npm run test --workspace @mochi/integrations`
   - Run: `npm run typecheck --workspace @mochi/integrations`
-  - Expected: PASS.
+  - Expected: PASS. (First implementation run 53337384649: typecheck passed; 24/25 tests passed. The remaining assertion expected a path without its actual query parameters; update the test to assert the full provenance endpoint.)
 
 - [ ] **Step 5: Commit**
   - `feat(integrations): define source observation contracts`

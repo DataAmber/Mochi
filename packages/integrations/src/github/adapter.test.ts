@@ -50,7 +50,7 @@ describe('GitHub source adapter', () => {
       retrievedAt: '2027-01-02T12:00:00.000Z',
       provenance: {
         providerId: 'github',
-        endpoint: '/repos/acme/mochi/issues',
+        endpoint: '/repos/acme/mochi/issues?state=all&per_page=50',
       },
       availability: 'available',
     });
@@ -156,6 +156,36 @@ describe('GitHub source adapter', () => {
 
     expect(missing).toMatchObject({ status: 'unavailable', availability: 'unknown' });
     expect(denied).toMatchObject({ status: 'unavailable', availability: 'inaccessible' });
+  });
+
+  it('retrieves a check run by its commit SHA and provider-scoped check ID', async () => {
+    const sha = 'c'.repeat(40);
+    const payload = {
+      id: 42,
+      head_sha: sha,
+      html_url: `https://github.com/acme/mochi/runs/42`,
+      updated_at: '2027-01-02T11:00:00Z',
+      conclusion: 'success',
+    };
+    const client = {
+      get: vi.fn(async () => ({ check_runs: [payload] })),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+
+    const result = await adapter.getRecord({
+      providerId: 'github',
+      recordKind: 'check_run',
+      externalId: `${sha}:42`,
+    });
+
+    expect(result).toMatchObject({
+      status: 'observed',
+      observation: {
+        reference: { recordKind: 'check_run', externalId: `${sha}:42` },
+        payload: { conclusion: 'success' },
+      },
+    });
   });
 
   it('uses the supplied since timestamp for incremental issue changes', async () => {
