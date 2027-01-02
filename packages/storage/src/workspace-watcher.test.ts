@@ -75,7 +75,7 @@ describe('watchWorkspace', () => {
   it('reconciles the current filesystem state after a direct-child rename notification', async () => {
     const root = await createWorkspace();
     const context = await createStorage(root);
-    const results: Array<{ updatedTopics: Array<{ topicId: string; directoryName: string }> }> = [];
+    const results: Array<{ updatedTopics: Array<{ topicId: string; previousDirectoryName: string; directoryName: string }> }> = [];
     const watcher = watchWorkspace(context, (result) => results.push(result));
 
     await rename(join(root, 'alpha'), join(root, 'renamed'));
@@ -84,7 +84,7 @@ describe('watchWorkspace', () => {
     watcher.close();
 
     expect(results[0]?.updatedTopics).toEqual([
-      { topicId: topic.id, directoryName: 'renamed' },
+      { topicId: topic.id, previousDirectoryName: 'alpha', directoryName: 'renamed' },
     ]);
   });
 
