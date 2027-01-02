@@ -104,6 +104,37 @@ describe('GitHub source adapter', () => {
     expect(page).not.toHaveProperty('nextCursor');
   });
 
+  it('validates commit and workflow-run identifiers before issuing requests', async () => {
+    const client = {
+      get: vi.fn(),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
+
+    await expect(
+      adapter.getRecord({ providerKey: 'github', recordKind: 'commit', externalRecordId: 'not-a-sha' }),
+    ).rejects.toMatchObject({ category: 'invalid-response' });
+    await expect(
+      adapter.getRecord({ providerKey: 'github', recordKind: 'workflow_run', externalRecordId: 'not-a-number' }),
+    ).rejects.toMatchObject({ category: 'invalid-response' });
+    expect(client.get).not.toHaveBeenCalled();
+  });
+
+  it('preserves permission failures when listing the repository record', async () => {
+    const client = {
+      get: vi.fn(async () => {
+        throw new SourceAdapterError('permission-denied', 'Denied', { retryable: false });
+      }),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
+
+    const page = await adapter.listRecords({ recordKind: 'repository' });
+
+    expect(page.failures).toMatchObject([{ category: 'permission-denied', retryable: false }]);
+    expect(page.complete).toBe(false);
+  });
+
   it('maps a GitHub commit to its exact SHA revision', async () => {
     const sha = 'a'.repeat(40);
     const payload = {

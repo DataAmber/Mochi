@@ -105,6 +105,12 @@ describe('GitHub REST client', () => {
         apiBaseUrl: 'http://api.github.com/',
       }),
     ).toThrow('GitHub API base URL must use HTTPS');
+    expect(() =>
+      createGitHubClient({
+        fetch: fetcher as typeof fetch,
+        apiBaseUrl: 'https://user:password@api.github.com/',
+      }),
+    ).toThrow('GitHub API base URL must not include credentials.');
   });
 
   it('classifies secondary 403 rate limits when Retry-After is supplied', async () => {
