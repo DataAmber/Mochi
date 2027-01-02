@@ -296,6 +296,26 @@ describe.skipIf(!supportsSecureStorage)('Workspace migration recovery', () => {
     await expect(readFile(join(root, 'alpha', '.mochi', 'topic.json'), 'utf8')).resolves.toBe(JSON.stringify(topicA));
   });
 
+  it('detects a corrupted destination when resuming an interrupted migration', async () => {
+    const root = await createWorkspace();
+    await createLegacyTopic(root, 'alpha', topicA);
+    let interrupted = false;
+    await expect(migrateWorkspaceStorageInternal(root, {
+      afterCopy: () => {
+        if (!interrupted) {
+          interrupted = true;
+          throw new Error('simulated interruption before verification');
+        }
+      },
+    })).rejects.toThrow(/simulated interruption/i);
+
+    const copiedTopicPath = join(root, '.mochi', 'topics', topicA.id, 'topic.json');
+    await writeFile(copiedTopicPath, '{"corrupt":true}');
+    await expect(migrateWorkspaceStorage(root)).rejects.toThrow(/conflict/i);
+    await expect(readFile(copiedTopicPath, 'utf8')).resolves.toBe('{"corrupt":true}');
+    await expect(loadWorkspace(root)).rejects.toMatchObject({ code: 'ERR_MIGRATION_INCOMPLETE' });
+  });
+
   it('resumes after all copies but before registry publication', async () => {
     const root = await createWorkspace();
     await createLegacyTopic(root, 'alpha', topicA);
