@@ -274,6 +274,7 @@ describe.skipIf(!supportsSecureStorage)('Workspace reconciliation', () => {
     const context = await createStorage(root);
     await register(root, context, topicA, 'alpha');
     await addDocument(root, topicA, 'alpha', 'missing.md');
+    await rm(join(root, 'alpha', 'missing.md'));
 
     await expect(relinkTopicDirectory(context, topicA.id, 'alpha')).rejects.toThrow(/missing/i);
   });
