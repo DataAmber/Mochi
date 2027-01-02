@@ -160,10 +160,10 @@ async function replaceRegistryFile(
   }
 }
 
-export async function writeWorkspaceRegistry(
+async function withRegistryWriteLock<T>(
   context: WorkspaceStorageContext,
-  registry: WorkspaceRegistry,
-): Promise<void> {
+  action: () => Promise<T>,
+): Promise<T> {
   const previous = writeQueues.get(context) ?? Promise.resolve();
   let release: (() => void) | undefined;
   const gate = new Promise<void>((resolve) => {
@@ -174,9 +174,37 @@ export async function writeWorkspaceRegistry(
 
   await previous;
   try {
-    await replaceRegistryFile(context, registry);
+    return await action();
   } finally {
     release?.();
     if (writeQueues.get(context) === queued) writeQueues.delete(context);
   }
+}
+
+export async function writeWorkspaceRegistry(
+  context: WorkspaceStorageContext,
+  registry: WorkspaceRegistry,
+): Promise<void> {
+  await withRegistryWriteLock(context, () => replaceRegistryFile(context, registry));
+}
+
+export async function updateWorkspaceRegistry(
+  context: WorkspaceStorageContext,
+  update: (current: WorkspaceRegistry) => WorkspaceRegistry,
+): Promise<WorkspaceRegistry> {
+  return withRegistryWriteLock(context, async () => {
+    const current = await readWorkspaceRegistry(context);
+    const next = update(current);
+    await replaceRegistryFile(context, next);
+    const parsed = WorkspaceRegistrySchema.safeParse(next);
+    if (!parsed.success) {
+      throw new StorageError(
+        `Invalid Workspace registry: ${parsed.error.message}`,
+        registryPath((await getWorkspaceStorageAccess(context)).storagePath),
+        parsed.error,
+        'ERR_INVALID_REGISTRY',
+      );
+    }
+    return parsed.data;
+  });
 }
