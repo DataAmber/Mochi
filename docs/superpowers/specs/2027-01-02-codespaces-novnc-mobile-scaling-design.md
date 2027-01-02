@@ -14,6 +14,7 @@ This is a Codespaces development-environment improvement only. It does not chang
 ## Current behavior
 
 - `scripts/codespaces/start-gui.sh` starts Xvfb at a fixed `1280x800x24` resolution.
+- Ubuntu 24.04 supplies noVNC 1.3.0 under `/usr/share/novnc`; its client reads the `resize` setting from the URL or saved browser preference and does not load `defaults.json`.
 - websockify serves the installed noVNC directory directly from `MOCHI_GUI_NOVNC_WEB_ROOT` (default `/usr/share/novnc`).
 - The documentation tells phone users to use browser zoom/rotation; noVNC's default scaling is not configured by the repository.
 
@@ -38,9 +39,9 @@ This is a Codespaces development-environment improvement only. It does not chang
 
 ### A. Configure noVNC Local scaling by default — selected
 
-Use noVNC's supported `defaults.json` setting `{"resize":"scale"}`. noVNC documents `resize` values `off`, `scale`, and `remote`; `scale` is client-side local scaling. The remote Xvfb display remains `1280x800`.
+Use the `resize=scale` setting supported by noVNC 1.3.0. The Ubuntu 24.04 package is noVNC 1.3.0; its `UI.initSetting()` reads URL parameters and saved browser settings, while `defaults.json` support was introduced later in noVNC 1.6.0. The runtime entry page will seed the browser's `resize` preference to `scale` only when no saved preference exists. This allows noVNC's own Settings UI to persist user changes and preserves the user's chosen mode on subsequent visits. The remote Xvfb display remains `1280x800`.
 
-The startup script will serve a private runtime overlay under its existing mode-700 state directory. The overlay will expose the installed noVNC client entry point (`vnc.html`) and its required `app/`, `core/`, and `vendor/` asset directories through symbolic links, while providing a generated `defaults.json`. This avoids writing into the package-managed `/usr/share/novnc` tree. websockify will serve this overlay instead of the package directory.
+The startup script will serve a private runtime overlay under its existing mode-700 state directory. The overlay will contain a generated copy of `vnc.html` with the small preference bootstrap inserted immediately before the stock `app/ui.js` module script, and symbolic links to the installed `app/`, `core/`, and `vendor/` assets. This avoids writing into the package-managed `/usr/share/novnc` tree. websockify will serve this overlay instead of the package directory.
 
 The stock noVNC toolbar remains responsible for user-controlled settings. Users can change scaling/viewport settings when they need to inspect a smaller region; mobile touch controls remain those provided by noVNC.
 
@@ -58,9 +59,9 @@ Rejected because the stock noVNC application already supports scaling, touch int
 
 - Keep `MOCHI_GUI_DISPLAY`, `MOCHI_GUI_NOVNC_WEB_ROOT`, and existing port settings compatible.
 - Keep the runtime overlay and generated configuration inside the existing private state directory.
-- Expose only `vnc.html`, `app/`, `core/`, and `vendor/` from the installed noVNC client; do not copy or alter the installed package tree.
-- Generate configuration deterministically and fail with an actionable error if required noVNC assets are missing or the overlay cannot be prepared.
-- Do not use `mandatory.json`: users must remain able to change settings.
+- Copy and patch only the runtime `vnc.html`; symlink the installed `app/`, `core/`, and `vendor/` assets. Do not copy or alter the installed package tree.
+- Insert the preference bootstrap only when the stock noVNC `app/ui.js` module marker is present exactly once; fail with an actionable error for an unsupported entry page.
+- Seed `localStorage.resize` to `scale` only when it is unset. Never overwrite an existing user preference.
 - Do not add application dependencies.
 - Keep startup idempotency, service readiness, cleanup, and security guarantees intact.
 
@@ -70,13 +71,13 @@ Rejected because the stock noVNC application already supports scaling, touch int
 2. The noVNC toolbar remains reachable and operable with touch; its standard keyboard and touch controls remain available.
 3. Users can change noVNC scaling/viewport settings to inspect content more closely and return to the default fit-to-window behavior.
 4. Desktop browsers continue to use the unchanged `1280x800` remote desktop and can use the full browser window.
-5. The startup script serves a runtime `defaults.json` containing the Local scaling default without modifying the installed noVNC package directory.
+5. The startup script serves a runtime `vnc.html` whose bootstrap sets the Local scaling default only when the browser has no saved preference; the installed noVNC package directory remains unchanged.
 6. Existing loopback-only VNC/websockify binding, Private Codespaces port guidance, and process lifecycle behavior remain unchanged.
 7. The Codespaces GUI guide accurately describes the default scaling behavior and how to change it.
 
 ## Verification strategy
 
-- Validate shell syntax and the generated runtime overlay/configuration.
+- Validate shell syntax, the generated runtime entry page, and the browser-storage bootstrap (including preservation of existing user preferences).
 - Exercise startup against the documented Ubuntu 24.04 noVNC layout, confirming websockify serves the overlay and noVNC can load its assets.
 - Verify that the installed noVNC directory is unchanged.
 - Manually verify phone and desktop browser behavior, including toolbar/touch interaction and user-controlled scaling/viewport changes.
@@ -84,5 +85,7 @@ Rejected because the stock noVNC application already supports scaling, touch int
 
 ## References
 
-- [noVNC deployment documentation](https://novnc.com/noVNC/docs/EMBEDDING.html): `defaults.json` and the supported `resize` values.
+- [Ubuntu 24.04 noVNC package](https://packages.ubuntu.com/noble/novnc): the supported Codespaces image provides noVNC 1.3.0.
+- [noVNC 1.3.0 source](https://github.com/novnc/noVNC/tree/v1.3.0): the Settings UI reads and persists the `resize` preference.
+- [noVNC release notes](https://github.com/novnc/noVNC/releases): `defaults.json`/`mandatory.json` support was introduced in 1.6.0, not 1.3.0.
 - [noVNC project](https://novnc.com/noVNC/): mobile browser support, scaling, clipping, and touch gestures.
