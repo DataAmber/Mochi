@@ -66,8 +66,7 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 - [x] Define Stage-mapped Evidence and the Unknown / Not met / Satisfied / Conflicted / Not applicable semantics.
 - [x] Distinguish contractual supervision from Agent runtime enforcement.
 - [x] Select Mochi's own Spec-driven Development as the first Reference Workflow.
-- [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; accept the planning baseline.
-- [ ] Confirm the planning baseline; only after explicit acceptance may this Plan's status change to approved and this checklist item be checked.
+- [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; explicitly accept the planning baseline. Only after that confirmation may this Plan's status change to approved and this item be checked.
 
 **Verification:** all three planning artifacts agree; links resolve; PR remains open and unmerged pending user review. Documentation changes do not claim application capability.
 
@@ -108,7 +107,7 @@ Feature Specs and plan tasks:
    - [ ] Define Work-to-Workflow binding and identity resolution across sources.
    - [ ] Verify deterministic normalization and conflict behavior with unit tests.
 
-**Gate:** approved Work/Workflow contracts and domain rules represent the same Work under a versioned Workflow, preserve historical Runs, and do not claim that a general workflow engine or Agent runtime exists.
+**Gate:** approved Work/Workflow contracts and domain rules represent the same Work under a human-confirmed, versioned Workflow; both discovery and user-authoring paths are represented; provenance and uncertainty are preserved; executor Task ownership is unambiguous; historical Run semantics are preserved; and no general workflow engine or Agent runtime is claimed.
 
 ### Phase 2 — Mochi SDLC Reference Workflow (P0)
 
