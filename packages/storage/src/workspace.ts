@@ -142,7 +142,7 @@ async function validateDocumentFiles(
     } catch (error) {
       throw createLoadError(
         'Unable to resolve referenced Markdown file',
-        unresolvedPath,
+        displayPath,
         error,
       );
     }
@@ -150,7 +150,7 @@ async function validateDocumentFiles(
       topicDirectory,
       canonicalPath,
       'Document',
-      unresolvedPath,
+      displayPath,
     );
 
     let documentStats;
@@ -170,7 +170,7 @@ async function validateDocumentFiles(
       );
     }
     if (resolvedPaths.has(canonicalPath)) {
-      throw createLoadError('Duplicate resolved Document path', unresolvedPath);
+      throw createLoadError('Duplicate resolved Document path', displayPath);
     }
     resolvedPaths.add(canonicalPath);
     loaded.push({ filePath: canonicalPath, document });
