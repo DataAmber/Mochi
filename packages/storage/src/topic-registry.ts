@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import {
   link,
@@ -119,7 +120,7 @@ async function createFileAtomically(
   const destinationPath = descriptorChildPath(directoryDescriptorPath, fileName);
   const temporaryPath = descriptorChildPath(
     directoryDescriptorPath,
-    `.tmp-${crypto.randomUUID()}`,
+    `.tmp-${randomUUID()}`,
   );
   let handle;
   let temporaryCreated = false;
