@@ -33,7 +33,7 @@
 - **Two candidate directories match a missing Topic:** preserve the registration and central data; do not auto-select either candidate.
 - **A registered directory is replaced by a symlink or a different inode:** reject it and do not read/write through it.
 - **Migration is interrupted after some files have been copied:** resume only after verifying existing destinations; never overwrite a mismatch or remove legacy sources.
-- **Registry write is interrupted or two updates race:** readers must see a complete old or new registry, never truncated JSON or a silent lost update.
+- **Registry write is interrupted:** readers must see a complete old or new registry, never truncated JSON. In-process registry mutations are serialized; cross-process concurrent writers are outside this increment.
 - **A Topic is moved outside the Workspace or into a nested directory:** retain central data and report the Topic unavailable; never recursively discover or delete it.
 
 ---
@@ -75,12 +75,12 @@
 - `openWorkspaceStorage(workspacePath: string): Promise<WorkspaceStorageContext>` validates the Workspace root and its direct-child `.mochi` directory without following symlinks.
 - `initializeWorkspaceStorage(workspacePath: string): Promise<WorkspaceStorageContext>` initializes an absent `.mochi` with `workspace.json` and `topics/`; it must fail if an unsafe or conflicting entry already exists.
 - `readWorkspaceRegistry(context: WorkspaceStorageContext): Promise<WorkspaceRegistry>`.
-- `writeWorkspaceRegistry(context: WorkspaceStorageContext, registry: WorkspaceRegistry): Promise<void>` publishes a complete registry atomically and detects concurrent replacement rather than silently losing an update.
+- `writeWorkspaceRegistry(context: WorkspaceStorageContext, registry: WorkspaceRegistry): Promise<void>` publishes a complete registry atomically. Registry mutations are serialized within the Storage process; cross-process concurrent mutation is not part of this increment.
 - `StorageError` carries a path and stable error code, including `ERR_UNSUPPORTED_PLATFORM` where required.
 - Storage root validation must ensure `.mochi` is a real direct child of the configured canonical Workspace. If an initialized root is missing, replaced, symlinked, or outside the Workspace, do not silently initialize another location.
 
 - [ ] **Step 1: Write failing tests** for absent initialization, successful initialization, idempotent open, symlinked `.mochi`, regular-file `.mochi`, missing initialized registry, malformed registry JSON, non-regular registry, symlinked registry, unsafe `topics/`, and Workspace path that is not a directory.
-- [ ] **Step 2: Write failing atomicity tests** proving registry replacement leaves either the complete old JSON or complete new JSON, never a partial file; concurrent updates must report a conflict instead of silently overwriting.
+- [ ] **Step 2: Write failing atomicity tests** proving registry replacement leaves either the complete old JSON or complete new JSON, never a partial file; verify temporary-file cleanup after failures.
 - [ ] **Step 3: Run focused tests** with `npx vitest run packages/storage/src/workspace-storage.test.ts packages/storage/src/workspace-registry.test.ts`; confirm failures before implementation.
 - [ ] **Step 4: Implement Workspace root validation and context lifecycle** in `workspace-storage.ts`. Use descriptor/handle-bound operations for managed Storage; keep platform support explicit and fail closed where the guarantees cannot be met.
 - [ ] **Step 5: Implement strict registry read and atomic replacement** in `workspace-registry.ts`. Use a same-directory temporary file, flush/close it, publish atomically without exposing partial JSON, and clean up only temporary files created by the current operation.
@@ -97,16 +97,16 @@
 - Modify: `packages/storage/src/index.ts`
 
 **Interfaces:**
-- `loadWorkspace(workspacePath: string): Promise<Workspace>` retains its existing public result shape (`rootPath`, Topics, Documents) but loads registered Topics from central metadata.
+- `loadWorkspace(workspacePath: string): Promise<Workspace>` loads registered Topics from central metadata and returns both available Topics and explicit `unavailableTopics` entries (`topicId`, `directoryName`, and a reason such as `missing-directory` or `needs-relink`).
 - Central paths:
   - `.mochi/topics/<topic-id>/topic.json`
   - `.mochi/topics/<topic-id>/documents/<document-id>.json`
 - Topic Markdown file paths remain relative to each registered direct-child Topic directory.
 - `registerTopic(context, topic, directoryName): Promise<void>` validates the Topic record and directory, rejects duplicate IDs/names and symlinks, then atomically adds a registration. It does not create or rewrite Markdown files.
 - Unregistered ordinary directories are ignored. Legacy Topic-local directories are not silently adopted by the loader; they require the explicit migration API.
-- A registered but missing Topic directory is retained as unavailable in the internal Workspace load/reconciliation result; it must not be silently deleted from the registry or central storage.
+- A registered but missing Topic directory is retained as an explicit unavailable entry in the public Workspace result; it must not be silently deleted from the registry or central storage.
 
-- [ ] **Step 1: Rewrite loader tests** for central Topic/Document metadata, registered direct-child directories, ordinary unregistered directories, nested directories, missing registered directories, duplicate Topic IDs, duplicate directory registrations, malformed Topic/Document records, missing Markdown files, and Topic-relative path containment.
+- [ ] **Step 1: Rewrite loader tests** for central Topic/Document metadata, registered direct-child directories, ordinary unregistered directories, nested directories, explicit `unavailableTopics` results for missing registrations, duplicate Topic IDs, duplicate directory registrations, malformed Topic/Document records, missing Markdown files, and Topic-relative path containment. Also assert that a legacy Topic-local layout without a Workspace registry returns `ERR_MIGRATION_REQUIRED` rather than silently loading as an empty Workspace or initializing a blank registry.
 - [ ] **Step 2: Run the focused tests** with `npx vitest run packages/storage/src/workspace.test.ts packages/storage/src/topic-registry.test.ts`; confirm the current Topic-local loader fails the new central-layout assertions.
 - [ ] **Step 3: Implement central Topic metadata access and registration** in `topic-registry.ts`, keyed by stable Topic ULID.
 - [ ] **Step 4: Refactor `loadWorkspace`** to read the Workspace registry and central Topic/Document records, then validate referenced Markdown files inside each registered direct-child Topic directory.
@@ -126,7 +126,7 @@
 **Interfaces:**
 - `reconcileWorkspace(context: WorkspaceStorageContext): Promise<WorkspaceReconciliationResult>` compares the registry with the current set of immediate child directories.
 - `relinkTopicDirectory(context, topicId, directoryName): Promise<void>` is the explicit recovery operation. It verifies the candidate directory and all referenced Documents before atomically updating the registration.
-- `watchWorkspace(context, onChange): WorkspaceWatcher` watches the Workspace root and invokes reconciliation after coalesced filesystem notifications. `WorkspaceWatcher.close(): void` releases the native watcher.
+- `watchWorkspace(context, onChange: (result: WorkspaceReconciliationResult) => void): WorkspaceWatcher` watches the Workspace root and invokes reconciliation after coalesced filesystem notifications. `WorkspaceWatcher.close(): void` releases the native watcher.
 - Directory identity is persisted as decimal-string `dev`/`ino` values from bigint stats where meaningful. A match also must pass Topic/Document validation. If identity is unavailable or not unique, report manual relinking; never fall back to matching the folder name or Topic display name.
 - Watcher events are change signals only. The watcher must re-scan actual direct-child directories, tolerate duplicate/out-of-order notifications, re-arm after watcher errors, and never recurse into nested directories.
 
@@ -180,7 +180,7 @@
 
 **Interfaces:**
 - `migrateWorkspaceStorage(workspacePath: string): Promise<WorkspaceMigrationResult>` performs explicit migration from the current Topic-local layout.
-- Migration journal is stored under Workspace `.mochi/migrations/<migration-id>.json` and records a strict versioned phase plus the inventory/progress needed to resume safely.
+- Migration journal is stored under Workspace `.mochi/migrations/<migration-id>.json` and records a strict versioned phase plus the inventory/progress needed to resume safely. If a journal exists without a committed `workspace.json`, normal loading must report migration-incomplete and must not initialize a fresh registry.
 - Migration copies existing Topic metadata, Document metadata, Event records, and Snapshot blobs into central `.mochi/topics/<topic-id>/`; source files are never removed by migration.
 - Registry publication is the final commit point after all destination records have been copied and verified.
 - Existing central destinations are accepted only when byte-identical (or matching the applicable Snapshot hash); conflicting bytes stop migration without overwriting either side.
