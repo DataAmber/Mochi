@@ -3,23 +3,34 @@ import {
   FieldAuthoritySchema,
   FieldConflictSchema,
   ProjectSchema,
+  SourceRecordIdentitySchema,
   SourceReferenceSchema,
   WorkSchema,
 } from './index.js';
 
+const identityA = {
+  providerKey: 'github',
+  recordKind: 'issue',
+  externalRecordId: 'DataAmber/Mochi#29',
+  canonicalUrl: 'https://github.com/DataAmber/Mochi/issues/29',
+};
+
+const identityB = {
+  providerKey: 'linear',
+  recordKind: 'issue',
+  externalRecordId: 'MOCHI-29',
+};
+
 const sourceA = {
   id: '01ARZ3NDEKTSV4RRFFQ69G5FAW',
-  sourceSystem: 'github',
-  sourceRecordId: 'DataAmber/Mochi#29',
-  sourceUrl: 'https://github.com/DataAmber/Mochi/issues/29',
+  identity: identityA,
   sourceRevision: 'abc123',
   observedAt: '2027-01-02T10:00:00.000Z',
 };
 
 const sourceB = {
   id: '01ARZ3NDEKTSV4RRFFQ69G5FAX',
-  sourceSystem: 'linear',
-  sourceRecordId: 'MOCHI-29',
+  identity: identityB,
   observedAt: '2027-01-02T10:01:00.000Z',
 };
 
@@ -54,17 +65,31 @@ const validWork = {
   updatedAt: '2027-01-02T10:00:00.000Z',
 };
 
+describe('SourceRecordIdentitySchema', () => {
+  it('accepts provider-neutral source identities shared with integrations', () => {
+    expect(SourceRecordIdentitySchema.parse(identityA)).toEqual(identityA);
+    expect(SourceRecordIdentitySchema.parse(identityB)).toEqual(identityB);
+  });
+
+  it.each([
+    { ...identityA, providerKey: '  ' },
+    { ...identityA, recordKind: '' },
+    { ...identityA, externalRecordId: ' ' },
+    { ...identityA, canonicalUrl: 'not-a-url' },
+    { ...identityA, unexpected: true },
+  ])('rejects malformed source identities: %o', (value) => {
+    expect(SourceRecordIdentitySchema.safeParse(value).success).toBe(false);
+  });
+});
+
 describe('SourceReferenceSchema', () => {
-  it('accepts multiple provider-neutral source identities', () => {
+  it('accepts a source identity with optional revision and observation time', () => {
     expect(SourceReferenceSchema.parse(sourceA)).toEqual(sourceA);
     expect(SourceReferenceSchema.parse(sourceB)).toEqual(sourceB);
   });
 
   it.each([
     { ...sourceA, id: 'not-a-ulid' },
-    { ...sourceA, sourceSystem: '   ' },
-    { ...sourceA, sourceRecordId: '' },
-    { ...sourceA, sourceUrl: 'not-a-url' },
     { ...sourceA, sourceRevision: '   ' },
     { ...sourceA, observedAt: '2027-01-02T10:00:00+01:00' },
     { ...sourceA, unexpected: true },
@@ -97,6 +122,10 @@ describe('ProjectSchema', () => {
     },
     {
       ...validProject,
+      sourceReferences: [sourceA, { ...sourceB, identity: identityA }],
+    },
+    {
+      ...validProject,
       dependencies: [
         { targetType: 'project', targetId: sourceA.id, relationship: 'depends_on' },
         { targetType: 'project', targetId: sourceA.id, relationship: 'depends_on' },
@@ -110,7 +139,7 @@ describe('ProjectSchema', () => {
     },
     {
       ...validProject,
-      owner: { kind: 'person', id: '   ' },
+      owner: { kind: 'person', identifier: '   ' },
     },
   ])('rejects invalid Project records: %o', (value) => {
     expect(ProjectSchema.safeParse(value).success).toBe(false);
@@ -173,9 +202,7 @@ describe('ProjectSchema', () => {
       ],
     },
   ])('rejects invalid conflict claims: %o', (conflict) => {
-    expect(
-      FieldConflictSchema.safeParse(conflict).success,
-    ).toBe(false);
+    expect(FieldConflictSchema.safeParse(conflict).success).toBe(false);
   });
 
   it('rejects duplicate conflict paths', () => {
