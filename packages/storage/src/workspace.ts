@@ -22,7 +22,8 @@ import { readWorkspaceRegistry } from './workspace-registry.js';
 import { readRegisteredTopicMetadata } from './topic-registry.js';
 import { reconcileWorkspace } from './workspace-reconciliation.js';
 import { readDocumentFile, validateDocumentFiles, type WorkspaceDocument } from './document-validation.js';
-import type { Document, Topic } from '@mochi/contracts';
+export type { WorkspaceDocument } from './document-validation.js';
+import type { Topic } from '@mochi/contracts';
 import { WorkspaceLoadError } from './workspace-errors.js';
 export { WorkspaceLoadError } from './workspace-errors.js';
 

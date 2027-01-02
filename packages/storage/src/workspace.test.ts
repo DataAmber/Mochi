@@ -125,6 +125,7 @@ describe.skipIf(process.platform !== 'linux')('loadWorkspace', () => {
 
     const workspace = await loadWorkspace(root);
     expect(workspace.topics[0]?.documents.map(({ document }) => document.id)).toEqual([documentId]);
+    await expect(readDocumentContent(context, topicA.id, documentId)).resolves.toBe('# content');
 
     const outside = await createWorkspace();
     const outsideFile = join(outside, 'secret.md');
