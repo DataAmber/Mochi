@@ -288,6 +288,7 @@ describe.skipIf(!supportsSecureStorage)('Workspace migration recovery', () => {
 
     await expect(migrateWorkspaceStorageInternal(root, hooks)).rejects.toThrow(/simulated interruption/i);
     await expect(loadWorkspace(root)).rejects.toMatchObject({ code: 'ERR_MIGRATION_INCOMPLETE' });
+    await writeFile(join(root, '.mochi', 'migrations', '.tmp-interrupted-journal'), 'partial journal write');
     const resumed = await migrateWorkspaceStorage(root);
     expect(resumed.status).toBe('resumed');
     await expect(loadWorkspace(root)).resolves.toMatchObject({
