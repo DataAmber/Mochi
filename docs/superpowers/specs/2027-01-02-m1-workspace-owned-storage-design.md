@@ -112,7 +112,7 @@ Rules:
 - Events remain append-only JSON records under `events/`.
 - Snapshot blobs remain immutable, content-addressed UTF-8 bytes under `snapshots/`.
 - The new implementation never writes a Mochi metadata directory or identity marker into a Topic directory.
-- Migration preserves legacy Topic-local `.mochi` data in place as an untouched backup; it is no longer active storage and the Workspace loader ignores it once the central registry is committed. It is intentionally not deleted or moved automatically. Users may remove the legacy backup manually after verifying the migrated Workspace.
+- Legacy Topic-local `.mochi` directories are not inspected, imported, or modified. They are outside the active Workspace-owned storage model.
 - A Workspace may contain ordinary direct-child directories that are not Topics. The registry, not directory scanning alone, defines which direct-child directories are Topics.
 
 ## Workspace registry
@@ -218,7 +218,7 @@ This project is still in development and has no external users or production dat
 - Workspace loading returns Topic directory paths from the registry and validated Topic/Document records from central metadata.
 - Keep filesystem discovery, registry handling, watching, reconciliation, and persistence inside `@mochi/storage`.
 - Keep `@mochi/storage` independent of Electron and Renderer.
-- Reuse existing contracts; add only the new strict Workspace registry contract and any migration-state contract proven necessary.
+- Reuse existing contracts; add only the new strict Workspace registry contract.
 - Do not add a database or third-party filesystem watcher dependency without a separate justification. Prefer Node built-ins and existing project conventions.
 - Platform support and handle-bound security guarantees must be explicit. Unsupported platforms fail closed rather than silently falling back to weaker pathname operations.
 
@@ -258,8 +258,7 @@ The Event and Snapshot record contracts remain defined by `docs/superpowers/spec
 - Workspace Registry v1 uses `schemaVersion: 1` and a `topics` array. Each registration contains a stable Topic ULID, one direct-child `directoryName`, and `filesystemIdentity: { dev, ino } | null`. A separate Workspace ID is not required.
 - Device and inode values are stored as canonical decimal strings from bigint filesystem stats. They are identity hints that must be revalidated; a missing or ambiguous identity requires explicit relinking and is never inferred from a directory name.
 - The watcher uses Node's non-recursive `fs.watch`, coalesces notifications with a 50 ms debounce, and retries watcher re-arming after 100 ms. Notifications trigger a fresh direct-child scan; startup reconciliation remains authoritative.
-- The migration journal lives under `.mochi/migrations/<migration-id>.json` and uses `copying`, `ready-to-commit`, `registry-committed`, and `complete` phases. It records a deterministic source/destination manifest and copied-file progress. Registry publication is the final commit point. Legacy sources are never deleted.
-- Central Topic metadata keeps the existing `topic.json` filename and preserves source JSON bytes during migration. Document, Event, and Snapshot filenames and bytes are also preserved.
+- `initializeWorkspaceStorage(workspacePath)` directly creates `.mochi/`, `.mochi/topics/`, and an empty version-1 Workspace registry. It refuses to initialize when `.mochi/` already exists; callers must explicitly open existing storage instead.
 - Workspace loading returns available Topics plus explicit `unavailableTopics`; missing or ambiguous registrations are retained and require user action.
 - Secure descriptor-relative persistence is currently supported only on Linux where `O_DIRECTORY`, `O_NOFOLLOW`, and `/proc/self/fd` are available. macOS and Windows fail closed rather than use pathname-only fallback.
 - Registry replacement is atomic and serialized within one process. Cross-process concurrent registry mutation is not claimed as supported.
