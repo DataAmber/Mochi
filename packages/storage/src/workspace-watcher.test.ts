@@ -64,6 +64,15 @@ const createStorage = async (root: string) => {
   return context;
 };
 const wait = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const waitFor = async (predicate: () => boolean, timeout = 1_500): Promise<void> => {
+  const deadline = Date.now() + timeout;
+  while (!predicate()) {
+    if (Date.now() >= deadline) {
+      throw new Error('Timed out waiting for Workspace watcher activity');
+    }
+    await wait(10);
+  }
+};
 
 afterEach(async () => {
   watcherHarness.instances.splice(0);
@@ -80,7 +89,7 @@ describe.skipIf(process.platform !== 'linux')('watchWorkspace', () => {
 
     await rename(join(root, 'alpha'), join(root, 'renamed'));
     watcherHarness.instances[0]?.notify();
-    await wait(120);
+    await waitFor(() => results.length === 1);
     watcher.close();
 
     expect(results[0]?.updatedTopics).toEqual([
@@ -98,7 +107,8 @@ describe.skipIf(process.platform !== 'linux')('watchWorkspace', () => {
       await mkdir(join(root, `ordinary-${index}`));
       watcherHarness.instances[0]?.notify();
     }
-    await wait(120);
+    await waitFor(() => results.length === 1);
+    await wait(80);
     watcher.close();
 
     expect(results).toHaveLength(1);
@@ -126,7 +136,7 @@ describe.skipIf(process.platform !== 'linux')('watchWorkspace', () => {
     const first = watcherHarness.instances[0];
 
     first?.emitError(new Error('simulated watcher error'));
-    await wait(120);
+    await waitFor(() => watcherHarness.instances.length === 2);
     watcher.close();
 
     expect(watcherHarness.instances).toHaveLength(2);
