@@ -29,3 +29,6 @@ export {
 export type { WorkspaceReconciliationResult } from './workspace-reconciliation.js';
 export { watchWorkspace } from './workspace-watcher.js';
 export type { WorkspaceWatcher } from './workspace-watcher.js';
+
+export { appendEvent, loadEvents } from './event-store.js';
+export { storeSnapshot, readSnapshot } from './snapshot-store.js';
