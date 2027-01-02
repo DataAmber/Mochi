@@ -330,7 +330,7 @@ export function createGitHubSourceAdapter(
         endpoint = `${repositoryPath}/actions/runs/${encodeURIComponent(reference.externalId)}`;
         payload = await options.client.get<unknown>(endpoint);
       } else if (kind === 'check_run') {
-        if (!/^\\d+$/.test(reference.externalId)) {
+        if (!/^\d+$/.test(reference.externalId)) {
           throw new SourceAdapterError('invalid-response', 'GitHub check-run ID must be numeric.', {
             retryable: false,
           });

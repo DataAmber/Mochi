@@ -155,10 +155,14 @@ describe('GitHub source adapter', () => {
     }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
 
     expect(missing).toMatchObject({ status: 'unavailable', availability: 'unknown' });
-    expect(denied).toMatchObject({ status: 'unavailable', availability: 'inaccessible' });
+    expect(denied).toMatchObject({
+      status: 'unavailable',
+      availability: 'inaccessible',
+      provenance: { endpoint: '/repos/acme/mochi/issues/17' },
+    });
   });
 
-  it('retrieves a check run by its commit SHA and provider-scoped check ID', async () => {
+  it('retrieves a check run by its provider-scoped numeric ID', async () => {
     const sha = 'c'.repeat(40);
     const payload = {
       id: 42,
@@ -167,7 +171,7 @@ describe('GitHub source adapter', () => {
       conclusion: 'success',
     };
     const client = {
-      get: vi.fn(async () => ({ check_runs: [payload] })),
+      get: vi.fn(async () => payload),
       getPage: vi.fn(),
     } as unknown as GitHubClient;
     const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
