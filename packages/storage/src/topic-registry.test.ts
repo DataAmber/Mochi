@@ -92,7 +92,6 @@ describe.skipIf(!supportsSecureStorage)('registerTopic', () => {
     const root = await createWorkspace();
     const outside = await createWorkspace();
     const context = await createStorage(root);
-    await mkdir(outside);
     await symlink(outside, join(root, 'research'), 'dir');
 
     await expect(registerTopic(context, topic, 'research')).rejects.toBeInstanceOf(StorageError);
