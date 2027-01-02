@@ -7,7 +7,7 @@ import { createGitHubSourceAdapter } from './adapter.js';
 const now = () => new Date('2027-01-02T12:00:00.000Z');
 const connection = SourceConnectionSchema.parse({
   id: 'github-connection',
-  providerId: 'github',
+  providerKey: 'github',
   accessState: 'available',
   grantedCapabilities: ['read-records', 'list-changes', 'read-verification'],
 });
@@ -48,15 +48,15 @@ describe('GitHub source adapter', () => {
     expect(page.observations).toHaveLength(1);
     expect(page.observations[0]).toMatchObject({
       reference: {
-        providerId: 'github',
+        providerKey: 'github',
         recordKind: 'issue',
-        externalId: '17',
-        url: 'https://github.com/acme/mochi/issues/17',
+        externalRecordId: '17',
+        canonicalUrl: 'https://github.com/acme/mochi/issues/17',
       },
       sourceRevision: '2027-01-02T11:00:00Z',
       retrievedAt: '2027-01-02T12:00:00.000Z',
       provenance: {
-        providerId: 'github',
+        providerKey: 'github',
         endpoint: '/repos/acme/mochi/issues?state=all&per_page=50',
       },
       availability: 'available',
@@ -118,15 +118,15 @@ describe('GitHub source adapter', () => {
     const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const result = await adapter.getRecord({
-      providerId: 'github',
+      providerKey: 'github',
       recordKind: 'commit',
-      externalId: sha,
+      externalRecordId: sha,
     });
 
     expect(result).toMatchObject({
       status: 'observed',
       observation: {
-        reference: { recordKind: 'commit', externalId: sha },
+        reference: { recordKind: 'commit', externalRecordId: sha },
         sourceRevision: sha,
         availability: 'available',
       },
@@ -153,7 +153,7 @@ describe('GitHub source adapter', () => {
       client: missingClient,
       now,
       connection,
-    }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
+    }).getRecord({ providerKey: 'github', recordKind: 'issue', externalRecordId: '17' });
 
     const denied = await createGitHubSourceAdapter({
       owner: 'acme',
@@ -161,7 +161,7 @@ describe('GitHub source adapter', () => {
       client: deniedClient,
       now,
       connection,
-    }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
+    }).getRecord({ providerKey: 'github', recordKind: 'issue', externalRecordId: '17' });
 
     expect(missing).toMatchObject({ status: 'unavailable', availability: 'unknown' });
     expect(denied).toMatchObject({
@@ -186,15 +186,15 @@ describe('GitHub source adapter', () => {
     const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const result = await adapter.getRecord({
-      providerId: 'github',
+      providerKey: 'github',
       recordKind: 'check_run',
-      externalId: '42',
+      externalRecordId: '42',
     });
 
     expect(result).toMatchObject({
       status: 'observed',
       observation: {
-        reference: { recordKind: 'check_run', externalId: '42' },
+        reference: { recordKind: 'check_run', externalRecordId: '42' },
         sourceRevision: sha,
         payload: { conclusion: 'success' },
       },
@@ -259,7 +259,7 @@ describe('GitHub source adapter', () => {
       expect.stringContaining('since=2027-01-01T00%3A00%3A00.000Z'),
     );
     expect(page.observations[0]).toMatchObject({
-      reference: { recordKind: 'commit', externalId: sha },
+      reference: { recordKind: 'commit', externalRecordId: sha },
       sourceRevision: sha,
     });
   });
@@ -290,7 +290,7 @@ describe('GitHub source adapter', () => {
         repo: 'mochi',
         client,
         now,
-        connection: { ...connection, providerId: 'other-provider' },
+        connection: { ...connection, providerKey: 'other-provider' },
       }),
     ).toThrow('GitHub connection provider does not match the GitHub adapter.');
   });
@@ -313,7 +313,7 @@ describe('GitHub source adapter', () => {
     });
 
     await expect(
-      adapter.getRecord({ providerId: 'github', recordKind: 'workflow_run', externalId: '9001' }),
+      adapter.getRecord({ providerKey: 'github', recordKind: 'workflow_run', externalRecordId: '9001' }),
     ).rejects.toMatchObject({ category: 'permission-denied' });
     expect(client.get).not.toHaveBeenCalled();
   });
@@ -362,15 +362,15 @@ describe('GitHub source adapter', () => {
     const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const result = await adapter.getRecord({
-      providerId: 'github',
+      providerKey: 'github',
       recordKind: 'workflow_run',
-      externalId: '9001',
+      externalRecordId: '9001',
     });
 
     expect(result).toMatchObject({
       status: 'observed',
       observation: {
-        reference: { recordKind: 'workflow_run', externalId: '9001' },
+        reference: { recordKind: 'workflow_run', externalRecordId: '9001' },
         payload: { conclusion: 'success' },
       },
     });

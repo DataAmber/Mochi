@@ -44,7 +44,7 @@ The integration package owns:
 - GitHub REST transport and provider-specific record types;
 - deterministic mapping of GitHub API responses into source observations.
 
-The Project/Work domain remains the owner of domain identity, relationships, and business semantics. Integration observations are inputs to domain mapping, not canonical Project/Work objects.
+The Project/Work domain remains the owner of domain identity, relationships, and business semantics. The shared `SourceRecordIdentity` identifies the provider record; the domain's `SourceReference` is a Mochi-owned link that wraps that identity with its own ID and observation metadata. Integration observations are inputs to domain mapping, not canonical Project/Work objects.
 
 ### 4.2 Provider and connection
 
@@ -52,7 +52,7 @@ A provider has a stable provider key (for GitHub, `github`), a display name, and
 
 ### 4.3 Source record reference
 
-A source record reference identifies a record only within its provider namespace. It includes provider key, provider record kind, and external record identifier; a canonical web URL may be included when supplied by the provider. It is not a Mochi Project or Work ID. Equality/deduplication uses the provider key + record kind + external identifier, never URL or display name.
+A source record identity uses the shared `SourceRecordIdentitySchema` from `@mochi/contracts` (introduced by Issue #29): `providerKey`, `recordKind`, `externalRecordId`, and optional `canonicalUrl`. The integration package must not redefine this shape. It is not a Mochi Project or Work ID. Equality/deduplication uses provider key + record kind + external record ID, never canonical URL or display name.
 
 ### 4.4 Observation envelope
 

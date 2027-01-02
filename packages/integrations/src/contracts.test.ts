@@ -5,18 +5,18 @@ import {
   SourcePageSchema,
   SourceProviderSchema,
   SourceReadResultSchema,
-  SourceRecordReferenceSchema,
+  SourceRecordIdentitySchema,
 } from './contracts.js';
 
 const reference = {
-  providerId: 'github',
+  providerKey: 'github',
   recordKind: 'issue',
-  externalId: '123',
-  url: 'https://github.com/acme/project/issues/123',
+  externalRecordId: '123',
+  canonicalUrl: 'https://github.com/acme/project/issues/123',
 };
 
 const provenance = {
-  providerId: 'github',
+  providerKey: 'github',
   endpoint: '/repos/acme/project/issues/123',
 };
 
@@ -24,27 +24,27 @@ describe('source integration contracts', () => {
   it('validates provider identity and declared read capabilities', () => {
     expect(
       SourceProviderSchema.parse({
-        id: 'github',
+        providerKey: 'github',
         displayName: 'GitHub',
         capabilities: ['read-records', 'list-changes'],
       }),
-    ).toMatchObject({ id: 'github', capabilities: ['read-records', 'list-changes'] });
+    ).toMatchObject({ providerKey: 'github', capabilities: ['read-records', 'list-changes'] });
   });
 
   it('validates connection metadata without requiring or accepting credentials', () => {
     expect(
       SourceConnectionSchema.parse({
         id: 'connection-1',
-        providerId: 'github',
+        providerKey: 'github',
         accessState: 'available',
         grantedCapabilities: ['read-records'],
       }),
-    ).toMatchObject({ providerId: 'github', accessState: 'available' });
+    ).toMatchObject({ providerKey: 'github', accessState: 'available' });
 
     expect(() =>
       SourceConnectionSchema.parse({
         id: 'connection-1',
-        providerId: 'github',
+        providerKey: 'github',
         accessState: 'available',
         grantedCapabilities: ['read-records'],
         accessToken: 'must-not-be-persisted',
@@ -53,9 +53,9 @@ describe('source integration contracts', () => {
   });
 
   it('requires provider-scoped source record identity', () => {
-    expect(SourceRecordReferenceSchema.parse(reference)).toEqual(reference);
+    expect(SourceRecordIdentitySchema.parse(reference)).toEqual(reference);
     expect(() =>
-      SourceRecordReferenceSchema.parse({ recordKind: 'issue', externalId: '123' }),
+      SourceRecordIdentitySchema.parse({ recordKind: 'issue', externalRecordId: '123' }),
     ).toThrow();
   });
 

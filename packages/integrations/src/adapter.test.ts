@@ -5,13 +5,13 @@ import type { SourceAdapter } from './adapter.js';
 import { SourceAdapterError } from './errors.js';
 
 const provider = SourceProviderSchema.parse({
-  id: 'github',
+  providerKey: 'github',
   displayName: 'GitHub',
   capabilities: ['read-records', 'list-changes'],
 });
 const connection = SourceConnectionSchema.parse({
   id: 'github-connection',
-  providerId: 'github',
+  providerKey: 'github',
   accessState: 'available',
   grantedCapabilities: ['read-records', 'list-changes'],
 });

@@ -252,7 +252,7 @@
 
 ## Execution Rulings
 
-- Ruling: Start the #30 adapter branch before #29 merges, under the user's explicit parallel-development instruction; keep all changes isolated to `packages/integrations` and defer shared identity/domain mapping until #29 is merged — this avoids idle time without duplicating or modifying #29's contracts — cost if wrong: a rebase and contract reconciliation may be needed if #29 changes before merge.
+- Ruling: Start #30 in parallel under the user's explicit instruction, but stack the integration branch on #29's contract branch and consume its `SourceRecordIdentitySchema`; keep all product changes isolated to `packages/integrations` and defer Project/Work mapping until #29 is merged — this avoids idle time without duplicating or modifying #29's contracts — cost if wrong: the stacked branch must be refreshed if #29 changes before merge.
 - Task 2 connection test-first verification: CI run 53339257756 exposed missing connection arguments in two direct test factory calls and a restricted-capability fixture inferred as `string[]`; all fixtures now use the validated `SourceConnectionSchema` and pass the connection explicitly.
 
 ## Verification Record

@@ -10,7 +10,7 @@ import {
   type SourcePage,
   type SourceProvenance,
   type SourceReadResult,
-  type SourceRecordIdentity,
+  type SourceRecordReference,
 } from '../contracts.js';
 import { SourceAdapterError } from '../errors.js';
 import type { SourceAdapter, SourceChangesRequest, SourceListRequest } from '../adapter.js';
@@ -54,12 +54,12 @@ export function createGitHubSourceAdapter(
   const repositoryPath = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   const now = options.now ?? (() => new Date());
   const provider = SourceProviderSchema.parse({
-    providerKey: 'github',
+    id: 'github',
     displayName: 'GitHub',
     capabilities: ['read-records', 'list-changes', 'read-verification'],
   });
   const connection = SourceConnectionSchema.parse(options.connection);
-  if (connection.providerKey !== provider.providerKey) {
+  if (connection.providerId !== provider.id) {
     throw new TypeError('GitHub connection provider does not match the GitHub adapter.');
   }
 
@@ -81,22 +81,22 @@ export function createGitHubSourceAdapter(
   }
 
   function provenance(endpoint: string): SourceProvenance {
-    return { providerKey: 'github', endpoint };
+    return { providerId: 'github', endpoint };
   }
 
   function makeObservation(
     kind: GitHubRecordKind,
-    externalRecordId: string,
+    externalId: string,
     url: string,
     payload: GitHubPayload,
     endpoint: string,
     revision?: string,
   ): SourceObservation<GitHubPayload> {
-    const reference: SourceRecordIdentity = {
-      providerKey: 'github',
+    const reference: SourceRecordReference = {
+      providerId: 'github',
       recordKind: kind,
       externalId,
-      canonicalUrl: url,
+      url,
     };
 
     return {
@@ -310,7 +310,7 @@ export function createGitHubSourceAdapter(
   }
 
   async function getRecord(reference: SourceRecordReference): Promise<SourceReadResult<GitHubPayload>> {
-    if (reference.providerKey !== 'github') {
+    if (reference.providerId !== 'github') {
       throw new SourceAdapterError('invalid-response', 'Source reference belongs to another provider.', {
         retryable: false,
       });
@@ -329,7 +329,7 @@ export function createGitHubSourceAdapter(
 
     try {
       if (kind === 'repository') {
-        if (reference.externalRecordId.toLowerCase() !== `${owner}/${repo}`.toLowerCase()) {
+        if (reference.externalId.toLowerCase() !== `${owner}/${repo}`.toLowerCase()) {
           throw new SourceAdapterError('not-found', 'GitHub repository reference does not match this adapter.', {
             retryable: false,
           });
@@ -337,32 +337,32 @@ export function createGitHubSourceAdapter(
         endpoint = repositoryPath;
         payload = await options.client.get<unknown>(endpoint);
       } else if (kind === 'issue' || kind === 'pull_request') {
-        if (!/^\d+$/.test(reference.externalRecordId)) {
+        if (!/^\d+$/.test(reference.externalId)) {
           throw new SourceAdapterError('invalid-response', 'GitHub issue number must be numeric.', {
             retryable: false,
           });
         }
         endpoint =
           kind === 'issue'
-            ? `${repositoryPath}/issues/${reference.externalRecordId}`
-            : `${repositoryPath}/pulls/${reference.externalRecordId}`;
+            ? `${repositoryPath}/issues/${reference.externalId}`
+            : `${repositoryPath}/pulls/${reference.externalId}`;
         payload = await options.client.get<unknown>(endpoint);
         if (kind === 'issue' && isPullRequest(payload)) {
           kind = 'pull_request';
         }
       } else if (kind === 'commit') {
-        endpoint = `${repositoryPath}/commits/${encodeURIComponent(reference.externalRecordId)}`;
+        endpoint = `${repositoryPath}/commits/${encodeURIComponent(reference.externalId)}`;
         payload = await options.client.get<unknown>(endpoint);
       } else if (kind === 'workflow_run') {
-        endpoint = `${repositoryPath}/actions/runs/${encodeURIComponent(reference.externalRecordId)}`;
+        endpoint = `${repositoryPath}/actions/runs/${encodeURIComponent(reference.externalId)}`;
         payload = await options.client.get<unknown>(endpoint);
       } else if (kind === 'check_run') {
-        if (!/^\d+$/.test(reference.externalRecordId)) {
+        if (!/^\d+$/.test(reference.externalId)) {
           throw new SourceAdapterError('invalid-response', 'GitHub check-run ID must be numeric.', {
             retryable: false,
           });
         }
-        endpoint = `${repositoryPath}/check-runs/${encodeURIComponent(reference.externalRecordId)}`;
+        endpoint = `${repositoryPath}/check-runs/${encodeURIComponent(reference.externalId)}`;
         payload = await options.client.get<unknown>(endpoint);
       } else {
         throw new SourceAdapterError('invalid-response', 'Unsupported GitHub record kind.', {
@@ -415,9 +415,9 @@ export function createGitHubSourceAdapter(
       const pageSize = validatePageSize(request.pageSize);
       if (request.recordKind === 'repository') {
         const reference: SourceRecordReference = {
-          providerKey: 'github',
+          providerId: 'github',
           recordKind: 'repository',
-          externalRecordId: `${owner}/${repo}`,
+          externalId: `${owner}/${repo}`,
         };
         try {
           const result = await getRecord(reference);
