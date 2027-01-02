@@ -239,8 +239,8 @@ describe('normalizeWork', () => {
       ],
     };
     const result = normalizeWork(input);
-    expect(result.status).toBe('valid');
-    if (result.status === 'valid') {
+    expect(result.status).toBe('conflicted');
+    if (result.status === 'conflicted') {
       expect(result.value.sourceReferences.map(({ id }) => id)).toEqual([
         sourceA.id,
         sourceB.id,
