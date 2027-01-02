@@ -74,7 +74,7 @@
 
 ## Delivery and Review
 
-- Update Spec Status to `In Review` after implementation is submitted.
+- [x] Update Spec Status to `Done` after implementation, review, and final CI.
 - Open a PR targeting main, link Issue #29, and state scope, shared identity contract for #30, compatibility, and actual verification evidence.
 - Fetch and inspect the complete PR diff and changed files; perform a documented self-review because no independent reviewer execution tool is available.
 - Fix Critical/Important findings with regression tests; record Minor findings as deferred.
