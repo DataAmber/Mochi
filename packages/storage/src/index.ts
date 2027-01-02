@@ -7,3 +7,14 @@ export type {
   WorkspaceDocument,
   WorkspaceTopic,
 } from './workspace.js';
+
+export {
+  initializeWorkspaceStorage,
+  openWorkspaceStorage,
+  StorageError,
+} from './workspace-storage.js';
+export type { WorkspaceStorageContext } from './workspace-storage.js';
+export {
+  readWorkspaceRegistry,
+  writeWorkspaceRegistry,
+} from './workspace-registry.js';
