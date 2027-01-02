@@ -1,0 +1,138 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { initializeWorkspaceStorage } from '@mochi/storage';
+import { createWorkspaceManager } from './workspace-manager.js';
+
+const linuxDescribe = describe.skipIf(process.platform !== 'linux');
+
+linuxDescribe('createWorkspaceManager', () => {
+  let root: string;
+  let userDataPath: string;
+  let selectedPath: string | undefined;
+  let chooseDirectory: ReturnType<typeof vi.fn>;
+  let manager: ReturnType<typeof createWorkspaceManager>;
+
+  beforeEach(async () => {
+    root = await import('node:fs/promises').then(({ mkdtemp }) =>
+      mkdtemp(join(tmpdir(), 'mochi-workspace-manager-')),
+    );
+    userDataPath = join(root, 'user-data');
+    selectedPath = undefined;
+    chooseDirectory = vi.fn(async () => selectedPath);
+    manager = createWorkspaceManager({
+      userDataPath,
+      chooseDirectory,
+    });
+  });
+
+  afterEach(async () => {
+    await manager.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('starts unconfigured when no application settings exist', async () => {
+    await expect(manager.initialize()).resolves.toEqual({
+      status: 'unconfigured',
+    });
+  });
+
+  it('initializes a newly selected directory and persists its canonical path', async () => {
+    selectedPath = join(root, 'new-workspace');
+    await mkdir(selectedPath);
+
+    const state = await manager.selectWorkspace();
+
+    expect(state).toMatchObject({
+      status: 'ready',
+      workspacePath: selectedPath,
+      topics: [],
+      unavailableTopics: [],
+    });
+    const settings = JSON.parse(
+      await readFile(join(userDataPath, 'settings.json'), 'utf8'),
+    ) as { schemaVersion: number; workspacePath: string };
+    expect(settings).toEqual({
+      schemaVersion: 1,
+      workspacePath: selectedPath,
+    });
+    await expect(access(join(selectedPath, '.mochi', 'workspace.json'))).resolves.toBeUndefined();
+  });
+
+  it('restores a saved Workspace without opening the directory picker', async () => {
+    const workspacePath = join(root, 'saved-workspace');
+    await mkdir(workspacePath);
+    const context = await initializeWorkspaceStorage(workspacePath);
+    await context.close();
+    await mkdir(userDataPath, { recursive: true });
+    await writeFile(
+      join(userDataPath, 'settings.json'),
+      JSON.stringify({ schemaVersion: 1, workspacePath }),
+    );
+
+    const state = await manager.initialize();
+
+    expect(state).toMatchObject({
+      status: 'ready',
+      workspacePath,
+    });
+    expect(chooseDirectory).not.toHaveBeenCalled();
+  });
+
+  it('does not initialize Storage automatically when a saved Workspace loses its .mochi directory', async () => {
+    const workspacePath = join(root, 'missing-storage');
+    await mkdir(workspacePath);
+    await mkdir(userDataPath, { recursive: true });
+    await writeFile(
+      join(userDataPath, 'settings.json'),
+      JSON.stringify({ schemaVersion: 1, workspacePath }),
+    );
+
+    const state = await manager.initialize();
+
+    expect(state).toMatchObject({
+      status: 'unavailable',
+      workspacePath,
+      code: 'ERR_WORKSPACE_NOT_INITIALIZED',
+    });
+    await expect(access(join(workspacePath, '.mochi'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
+  it('does not replace the active Workspace when a selected directory is invalid', async () => {
+    const currentPath = join(root, 'current-workspace');
+    await mkdir(currentPath);
+    selectedPath = currentPath;
+    const currentState = await manager.selectWorkspace();
+    const settingsBefore = await readFile(join(userDataPath, 'settings.json'), 'utf8');
+
+    const invalidPath = join(root, 'invalid-workspace');
+    await mkdir(invalidPath);
+    await writeFile(join(invalidPath, '.mochi'), 'not a directory');
+    selectedPath = invalidPath;
+
+    await expect(manager.selectWorkspace()).rejects.toThrow();
+    expect(manager.getState()).toEqual(currentState);
+    await expect(readFile(join(userDataPath, 'settings.json'), 'utf8')).resolves.toBe(
+      settingsBefore,
+    );
+  });
+
+  it('surfaces malformed settings without silently overwriting them', async () => {
+    await mkdir(userDataPath, { recursive: true });
+    const settingsPath = join(userDataPath, 'settings.json');
+    const malformed = JSON.stringify({
+      schemaVersion: 1,
+      workspacePath: '/work/mochi',
+      unexpected: true,
+    });
+    await writeFile(settingsPath, malformed);
+
+    const state = await manager.initialize();
+
+    expect(state).toMatchObject({ status: 'error' });
+    await expect(readFile(settingsPath, 'utf8')).resolves.toBe(malformed);
+  });
+});
