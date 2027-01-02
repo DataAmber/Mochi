@@ -421,3 +421,15 @@ describe.skipIf(!supportsSecureStorage)('Workspace migration loader guard', () =
     });
   });
 });
+
+describe('Workspace migration platform guard', () => {
+  it.skipIf(process.platform === 'linux')('fails closed without creating central storage on unsupported platforms', async () => {
+    const root = await createWorkspace();
+    await createLegacyTopic(root, 'alpha', topicA);
+
+    await expect(migrateWorkspaceStorage(root)).rejects.toMatchObject({
+      code: 'ERR_UNSUPPORTED_PLATFORM',
+    });
+    await expect(readdir(root)).resolves.toEqual(['alpha']);
+  });
+});
