@@ -63,8 +63,6 @@ If a desktop-profile GUI is already running, close its Electron app and run `./s
 
 The script starts these services in order:
 
-The script starts these services in order:
-
 1. Xvfb on `DISPLAY=:1`, with a `480x900x24` virtual screen for the mobile profile.
 2. Openbox as the window manager.
 3. x11vnc on `127.0.0.1:5901`.
@@ -105,7 +103,7 @@ The desktop profile keeps the `1280x800x24` Xvfb display and the default `1000x7
 
 ## 6. Stop the GUI services
 
-From the repository root:
+The mobile launcher stops the managed GUI services automatically when Mochi exits or the terminal receives `Ctrl+C`. For the desktop profile, or if you need to stop the services independently, run this from the repository root:
 
 ```bash
 ./scripts/codespaces/stop-gui.sh
