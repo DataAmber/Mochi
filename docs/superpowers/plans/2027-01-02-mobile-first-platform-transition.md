@@ -273,7 +273,7 @@ Feature Specs and plan tasks:
 | 7 — Action Contract/Handoff | Not started | Approved Action Contract and supervisory Handoff Feature Spec |
 | 8 — Reassessment/integrations | Deferred until earlier loop validated | Evidence-backed closure; separate Agent runtime, routing, and platform Features |
 
-This is a product-level dependency sequence, not authorization to implement all phases together. Select the next Feature only after inspecting actual repository code, existing Specs/Plans, open PRs, commits, and verification evidence. Prefer the smallest independently useful vertical slice that satisfies the next unmet dependency.
+This is a product-level dependency sequence, not authorization to implement all phases together or an operational Feature queue. Select the next Feature from the current GitHub Issues: inspect their current scope, dependencies, and acceptance context, then reconcile them with actual repository code, existing Specs/Plans, open PRs, commits, and verification evidence. Use this Plan and the Feature Backlog document only as planning context. Prefer the smallest independently useful vertical slice that satisfies the next unmet dependency.
 
 ## 8. Verification Record for This Planning Revision
 
