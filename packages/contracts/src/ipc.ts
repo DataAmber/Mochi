@@ -19,22 +19,26 @@ export const WORKSPACE_GET_STATE_CHANNEL = 'workspace:get-state';
 export const WORKSPACE_SELECT_CHANNEL = 'workspace:select';
 export const WORKSPACE_STATE_CHANGED_CHANNEL = 'workspace:state-changed';
 
-const WorkspaceDocumentSummarySchema = DocumentSchema.pick({
-  id: true,
-  path: true,
-  format: true,
-});
+const WorkspaceDocumentSummarySchema = z
+  .object({
+    id: DocumentSchema.shape.id,
+    path: DocumentSchema.shape.path,
+    format: DocumentSchema.shape.format,
+  })
+  .strict();
 
-const WorkspaceTopicSummarySchema = TopicSchema.pick({
-  id: true,
-  name: true,
-});
+const WorkspaceTopicSummarySchema = z
+  .object({
+    id: TopicSchema.shape.id,
+    name: TopicSchema.shape.name,
+    documents: z.array(WorkspaceDocumentSummarySchema),
+  })
+  .strict();
 
-const WorkspaceUnavailableTopicSchema = WorkspaceTopicRegistrationSchema.pick({
-  topicId: true,
-  directoryName: true,
-})
-  .extend({
+const WorkspaceUnavailableTopicSchema = z
+  .object({
+    topicId: WorkspaceTopicRegistrationSchema.shape.topicId,
+    directoryName: WorkspaceTopicRegistrationSchema.shape.directoryName,
     reason: z.enum(['missing-directory', 'needs-relink']),
     candidateDirectoryNames: z.array(z.string().min(1)).optional(),
   })
