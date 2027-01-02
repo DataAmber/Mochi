@@ -209,10 +209,10 @@ Migration must be explicit, idempotent, and recoverable:
 - Build a complete migration inventory before writing anything.
 - Validate all Topic and Document records, Event records, Snapshot hashes, and referenced Markdown files.
 - Detect duplicate Topic IDs, conflicting destination files, malformed records, symlinks, and unsupported filesystem operations before committing the migration.
-- Copy/move each Topic's managed metadata, Events, and Snapshots into the corresponding central `topics/<topic-id>/` directory without changing record bytes or Snapshot bytes.
+- Copy each Topic's managed metadata, Events, and Snapshots into the corresponding central `topics/<topic-id>/` directory without changing record bytes or Snapshot bytes.
 - Write the Workspace registry only after the central records are complete and verified.
 - Keep the original Topic-local data until the central copy and registry have been verified and the application can safely reopen the Workspace from the new layout.
-- Do not silently delete legacy data. Cleanup is a separate, explicit, recoverable step after successful migration.
+- Do not silently delete legacy data. This feature implements no legacy cleanup operation; any future cleanup must be a separate, explicit operation with its own recovery design.
 - On interruption, the next run must detect the mixed state and resume safely or stop with actionable recovery instructions; it must never overwrite conflicting data.
 - If both legacy and central data exist, compare them byte-for-byte or by the applicable content hash. Any conflict requires explicit resolution.
 - Migration must preserve Topic IDs, Document IDs, Event IDs, timestamps, Event ordering semantics, and Snapshot hashes.
