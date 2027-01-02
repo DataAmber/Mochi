@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { UlidSchema } from './primitives.js';
+import { DocumentSchema } from './document.js';
+import { TopicSchema } from './topic.js';
+import { WorkspaceTopicRegistrationSchema } from './workspace.js';
 
 export const APP_PING_CHANNEL = 'app:ping';
 
@@ -17,26 +19,22 @@ export const WORKSPACE_GET_STATE_CHANNEL = 'workspace:get-state';
 export const WORKSPACE_SELECT_CHANNEL = 'workspace:select';
 export const WORKSPACE_STATE_CHANGED_CHANNEL = 'workspace:state-changed';
 
-const WorkspaceDocumentSummarySchema = z
-  .object({
-    id: UlidSchema,
-    path: z.string().min(1),
-    format: z.literal('markdown'),
-  })
-  .strict();
+const WorkspaceDocumentSummarySchema = DocumentSchema.pick({
+  id: true,
+  path: true,
+  format: true,
+});
 
-const WorkspaceTopicSummarySchema = z
-  .object({
-    id: UlidSchema,
-    name: z.string().min(1),
-    documents: z.array(WorkspaceDocumentSummarySchema),
-  })
-  .strict();
+const WorkspaceTopicSummarySchema = TopicSchema.pick({
+  id: true,
+  name: true,
+});
 
-const WorkspaceUnavailableTopicSchema = z
-  .object({
-    topicId: UlidSchema,
-    directoryName: z.string().min(1),
+const WorkspaceUnavailableTopicSchema = WorkspaceTopicRegistrationSchema.pick({
+  topicId: true,
+  directoryName: true,
+})
+  .extend({
     reason: z.enum(['missing-directory', 'needs-relink']),
     candidateDirectoryNames: z.array(z.string().min(1)).optional(),
   })
