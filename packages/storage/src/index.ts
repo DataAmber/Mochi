@@ -21,3 +21,11 @@ export {
 } from './workspace-registry.js';
 
 export { registerTopic } from './topic-registry.js';
+
+export {
+  reconcileWorkspace,
+  relinkTopicDirectory,
+} from './workspace-reconciliation.js';
+export type { WorkspaceReconciliationResult } from './workspace-reconciliation.js';
+export { watchWorkspace } from './workspace-watcher.js';
+export type { WorkspaceWatcher } from './workspace-watcher.js';
