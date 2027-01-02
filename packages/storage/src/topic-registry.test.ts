@@ -8,6 +8,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import type { Topic } from '@mochi/contracts';
 import { join } from 'node:path';
 import {
   initializeWorkspaceStorage,
@@ -15,14 +16,14 @@ import {
   StorageError,
 } from './index.js';
 
-const topic = {
+const topic: Topic = {
   schemaVersion: 1,
   id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
   name: 'Research',
   createdAt: '2027-01-01T10:00:00.000Z',
   updatedAt: '2027-01-01T10:00:00.000Z',
 };
-const duplicateTopic = { ...topic, id: '01ARZ3NDEKTSV4RRFFQ69G5FAW', name: 'Duplicate' };
+const duplicateTopic: Topic = { ...topic, id: '01ARZ3NDEKTSV4RRFFQ69G5FAW', name: 'Duplicate' };
 
 const roots: string[] = [];
 const contexts: Array<{ close(): Promise<void> }> = [];
@@ -111,7 +112,7 @@ describe.skipIf(!supportsSecureStorage)('registerTopic', () => {
     await mkdir(join(root, 'research'));
 
     await expect(
-      registerTopic(context, { ...topic, schemaVersion: 2 }, 'research'),
+      registerTopic(context, { ...topic, schemaVersion: 2 } as unknown as Topic, 'research'),
     ).rejects.toBeInstanceOf(StorageError);
   });
 
