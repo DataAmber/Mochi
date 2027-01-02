@@ -1,6 +1,6 @@
 # Source Adapter and Observation Boundary Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a minimal read-only source integration boundary and a GitHub adapter that emits provenance-preserving observations.
 
@@ -47,7 +47,7 @@
 - `SourceObservation<T>` contains `reference`, optional `sourceRevision`, `retrievedAt`, `provenance`, `availability`, and `payload`.
 - `SourcePage<T>` contains `observations`, `failures`, optional opaque `nextCursor`, and `complete`.
 
-- [ ] **Step 1: Write contract tests first**
+- [x] **Step 1: Write contract tests first**
   - Test valid provider/connection metadata.
   - Test source-reference identity fields are required and provider-scoped.
   - Test observation requires UTC retrieval time and provenance.
@@ -56,20 +56,20 @@
   - Test page cursor is opaque; partial item failures can coexist with successful observations but must prevent cursor advancement.
   - Test a fully processed page may return an opaque next cursor.
 
-- [ ] **Step 2: Run focused tests and verify failure**
+- [x] **Step 2: Run focused tests and verify failure**
   - Run: `npm run test --workspace @mochi/integrations`
   - Expected: FAIL because the package/contracts do not yet exist.
 
-- [ ] **Step 3: Implement schemas and exported types**
+- [x] **Step 3: Implement schemas and exported types**
   - Use strict Zod objects and discriminated result unions.
   - Keep payload generic/unknown at the provider-neutral boundary; do not introduce Project/Work domain fields.
 
-- [ ] **Step 4: Run focused tests and typecheck**
+- [x] **Step 4: Run focused tests and typecheck**
   - Run: `npm run test --workspace @mochi/integrations`
   - Run: `npm run typecheck --workspace @mochi/integrations`
   - Expected: PASS. (First implementation run 53337384649: typecheck passed; 24/25 tests passed. The remaining assertion expected a path without its actual query parameters; update the test to assert the full provenance endpoint.)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `feat(integrations): define source observation contracts`
 
 ### Task 2: Adapter interface, pagination and failure semantics
@@ -85,7 +85,7 @@
 - Produces typed `SourceAdapterError` with category, retryability, and optional retry-after metadata.
 - List/change operations return `SourcePage<T>`; cursors are opaque strings.
 
-- [ ] **Step 1: Write tests first**
+- [x] **Step 1: Write tests first**
   - Verify duplicate observations are preserved for downstream deduplication (adapter does not silently drop records).
   - Verify partial item failures can coexist with observations.
   - Verify a page with item-level failures is not complete and does not return a next cursor.
@@ -97,15 +97,15 @@
   - Run: `npm run typecheck` (CI run 53336313246, Ubuntu 24.04)
   - Expected/observed: FAIL with TS2307 for the missing `adapter.js` and `errors.js` modules. This confirmed the test-first boundary.
 
-- [ ] **Step 3: Implement adapter and error contracts**
+- [x] **Step 3: Implement adapter and error contracts**
   - Keep provider-independent semantics in this module; do not import GitHub types.
 
-- [ ] **Step 4: Run focused tests and typecheck**
+- [x] **Step 4: Run focused tests and typecheck**
   - Run: `npm run test --workspace @mochi/integrations`
   - Run: `npm run typecheck --workspace @mochi/integrations`
   - Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `feat(integrations): define read-only source adapter interface`
 
 ### Task 3: GitHub transport and safe pagination
@@ -121,7 +121,7 @@
 - Client exposes only `get(pathOrUrl)`; callers cannot issue arbitrary HTTP methods.
 - Pagination returns parsed items and an opaque next URL cursor after validating that it remains on the configured GitHub API origin.
 
-- [ ] **Step 1: Write transport tests first**
+- [x] **Step 1: Write transport tests first**
   - Verify all requests use GET.
   - Verify optional authorization is injected only into requests to the configured API origin.
   - Verify token values are not included in thrown errors.
@@ -134,16 +134,16 @@
   - Run: `npm run typecheck` (CI run 53336625675, Ubuntu 24.04)
   - Expected/observed: FAIL with TS2307 for the missing GitHub client and TS2493/TS2339 for the untyped fetch mock call arguments. The mock typing is corrected in the implementation step.
 
-- [ ] **Step 3: Implement GET-only client and error mapping**
+- [x] **Step 3: Implement GET-only client and error mapping**
   - Use the injected fetch-compatible function; do not add an HTTP dependency.
   - Never include request headers or token values in error messages.
 
-- [ ] **Step 4: Run focused tests and typecheck**
+- [x] **Step 4: Run focused tests and typecheck**
   - Run: `npm run test --workspace @mochi/integrations`
   - Run: `npm run typecheck --workspace @mochi/integrations`
   - Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `feat(integrations): add read-only GitHub REST client`
 
 ### Task 4: GitHub repository, issue, pull request and commit observations
@@ -160,7 +160,7 @@
 - Maps provider payloads into observations with source references, revision metadata where supplied, retrieval time, provenance, and explicit availability.
 - Uses repository-scoped REST endpoints and opaque pagination cursors.
 
-- [ ] **Step 1: Write adapter tests first**
+- [x] **Step 1: Write adapter tests first**
   - Verify repository, issue, pull request, and commit references use GitHub-scoped external identifiers.
   - Verify issues and pull requests remain distinct record kinds while preserving GitHub API's shared issue resource behavior.
   - Verify updated timestamps/SHAs are used only when supplied as source revision metadata; never synthesize revisions.
@@ -172,16 +172,16 @@
   - Run: `npm run typecheck` (CI run 53337173552, macOS)
   - Expected/observed: FAIL with TS2307 for the missing GitHub adapter; implicit-any diagnostics were a consequence of the missing exported adapter type and are expected to resolve when the implementation is added.
 
-- [ ] **Step 3: Implement GitHub record normalization**
+- [x] **Step 3: Implement GitHub record normalization**
   - Keep normalized envelope provider-neutral; provider-specific payload remains explicitly typed under the GitHub namespace.
   - Do not map GitHub repository/issue IDs to Project/Work IDs.
 
-- [ ] **Step 4: Run focused tests and typecheck**
+- [x] **Step 4: Run focused tests and typecheck**
   - Run: `npm run test --workspace @mochi/integrations`
   - Run: `npm run typecheck --workspace @mochi/integrations`
   - Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `feat(integrations): observe GitHub repositories and work records`
 
 ### Task 5: Incremental changes and verification observations
@@ -196,27 +196,27 @@
 - Implements `listChanges(request)` for the supported GitHub record kinds using opaque page cursors and provider-supported update/since parameters.
 - Exposes check/workflow verification metadata only where the GitHub API returns it; no assessment conclusion is derived in the adapter.
 
-- [ ] **Step 1: Write change-feed tests first**
+- [x] **Step 1: Write change-feed tests first**
   - Verify initial enumeration and subsequent cursor continuation.
   - Verify duplicate delivery across overlapping pages.
   - Verify cursor is not advanced after transport, rate-limit, or page-parse failure.
   - Verify a partial page preserves both successful observations and item-level failures.
   - Verify check/workflow records retain exact commit SHA when supplied and do not imply acceptance/satisfaction.
 
-- [ ] **Step 2: Run focused tests and verify failure**
+- [x] **Step 2: Run focused tests and verify failure**
   - Run: `npm run test --workspace @mochi/integrations`
   - Expected: FAIL because incremental change enumeration is incomplete.
 
-- [ ] **Step 3: Implement incremental retrieval and verification observation mapping**
+- [x] **Step 3: Implement incremental retrieval and verification observation mapping**
   - Use provider cursors as opaque values; do not infer missing changes from page ordering.
   - Do not invent a durable cursor store or background scheduler.
 
-- [ ] **Step 4: Run focused tests and typecheck**
+- [x] **Step 4: Run focused tests and typecheck**
   - Run: `npm run test --workspace @mochi/integrations`
   - Run: `npm run typecheck --workspace @mochi/integrations`
   - Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   - `feat(integrations): add incremental GitHub observations`
 
 ### Task 6: Reconcile Issue #29 contracts and verify the feature
@@ -252,4 +252,12 @@
 
 ## Verification Record
 
-Record exact command, exit status, summary, CI run URL, review findings, and acceptance evidence here. Do not mark the Spec Done until independent review, required CI, and all applicable Acceptance Criteria are verified.
+- Task 1 RED: CI run [53335794861](https://github.com/DataAmber/Mochi/actions/runs/53335794861), typecheck failed on the intentionally missing contracts module. GREEN: [53336072313](https://github.com/DataAmber/Mochi/actions/runs/53336072313), Ubuntu/macOS/Windows all passed typecheck, tests, and build.
+- Task 2 RED: CI run [53336313246](https://github.com/DataAmber/Mochi/actions/runs/53336313246), typecheck failed on the intentionally missing adapter/error modules. GREEN: [53336428368](https://github.com/DataAmber/Mochi/actions/runs/53336428368), all three OS jobs passed.
+- Task 3 RED: CI run [53336796032](https://github.com/DataAmber/Mochi/actions/runs/53336796032), typecheck exposed the missing GitHub client and a test mock typing defect. GREEN: [53336884669](https://github.com/DataAmber/Mochi/actions/runs/53336884669), all three OS jobs passed.
+- Task 4/5: initial implementation CI [53337384649](https://github.com/DataAmber/Mochi/actions/runs/53337384649) passed typecheck but exposed one incorrect provenance endpoint expectation (24/25 integration tests passed). The test was corrected to include query parameters. CI [53337812605](https://github.com/DataAmber/Mochi/actions/runs/53337812605) then passed all three OS jobs, including typecheck, all tests, and desktop build. Additional cursor/rate-limit/security regression tests are being verified in the current run.
+- Local execution is not available in this session; test and build evidence is from the repository's GitHub Actions runners. No local test run is claimed.
+- Issue #29 mapping remains deferred until its contracts are merged and can be consumed without duplication.
+- Independent whole-branch review and final acceptance verification remain outstanding.
+
+Do not mark the Spec Done until Issue #29 reconciliation, independent review, required CI, and all applicable Acceptance Criteria are verified.

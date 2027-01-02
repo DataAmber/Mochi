@@ -118,6 +118,17 @@ describe('source integration contracts', () => {
     ).toMatchObject({ nextCursor: 'opaque:provider-cursor', complete: true });
   });
 
+  it('does not advance a page cursor when item failures are present', () => {
+    expect(() =>
+      SourcePageSchema.parse({
+        observations: [],
+        failures: [{ category: 'rate-limited', message: 'Retry later', retryable: true }],
+        nextCursor: 'opaque:must-not-advance',
+        complete: false,
+      }),
+    ).toThrow();
+  });
+
   it('does not allow unavailable records to masquerade as observations', () => {
     expect(() =>
       SourceObservationSchema.parse({

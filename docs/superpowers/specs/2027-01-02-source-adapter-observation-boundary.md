@@ -1,6 +1,6 @@
 # Source Adapter and Observation Boundary
 
-- Status: Approved
+- Status: In Progress
 - Date: 2027-01-02
 - Issue: [#30](https://github.com/DataAmber/Mochi/issues/30)
 - Parent: [#28](https://github.com/DataAmber/Mochi/issues/28)
@@ -64,7 +64,7 @@ Every successful observation records:
 - availability/access state;
 - provider-normalized payload.
 
-Unavailable, deleted, inaccessible, or malformed source records must be represented explicitly as an observation result/error state; they must not be silently omitted or converted into empty successful records. Missing revision remains unknown.
+Unavailable, deleted, inaccessible, or malformed source records must be represented explicitly as an observation result/error state; they must not be silently omitted or converted into empty successful records. Missing revision remains unknown. GitHub 404 responses are not sufficient to distinguish deletion from a private/inaccessible resource, so they map to availability `unknown`; explicit 401/403 permission failures map to `inaccessible`.
 
 ### 4.5 Adapter and incremental retrieval
 
@@ -100,16 +100,16 @@ All public adapter operations are reads. No mutation method is exposed. Tests mu
 
 ## 5. Acceptance Criteria
 
-- [ ] Provider, connection, capability, source-reference, observation, cursor, and adapter result contracts are typed and validated.
-- [ ] Source references are provider-scoped and do not use GitHub identifiers as Mochi domain identity.
-- [ ] Observations preserve source revision when available, retrieval time, provenance, and availability/access state.
-- [ ] Missing revision, unavailable access, deleted records, malformed payloads, and partial page failures remain explicit; none are silently converted to successful empty data.
-- [ ] Pagination and incremental cursor semantics are opaque, deterministic, and tested, including duplicate delivery and failed-page cursor behavior.
-- [ ] GitHub adapter reads the scoped resource set using injected transport/auth and normalizes results into the observation envelope.
-- [ ] GitHub rate limiting, retryability, permission errors, not-found/deleted records, malformed responses, and pagination are tested.
-- [ ] Automated tests prove that the adapter issues only GET requests.
-- [ ] No credential is stored in connection metadata, observations, logs, or fixtures.
-- [ ] Integration package does not depend on desktop/Electron or storage internals.
+- [x] Provider, connection, capability, source-reference, observation, cursor, and adapter result contracts are typed and validated.
+- [x] Source references are provider-scoped and do not use GitHub identifiers as Mochi domain identity.
+- [x] Observations preserve source revision when available, retrieval time, provenance, and availability/access state.
+- [x] Missing revision, unavailable access, not-found/possibly-deleted records, malformed payloads, and partial page failures remain explicit; none are silently converted to successful empty data.
+- [x] Pagination and incremental cursor semantics are opaque, deterministic, and tested, including duplicate delivery and failed-page cursor behavior.
+- [x] GitHub adapter reads the scoped resource set using injected transport/auth and normalizes results into the observation envelope.
+- [x] GitHub rate limiting (403/429), retryability, permission errors, not-found/possibly-deleted records, malformed responses, and pagination are tested.
+- [x] Automated tests prove that the adapter issues only GET requests.
+- [x] No credential is stored in connection metadata, observations, logs, or fixtures.
+- [x] Integration package does not depend on desktop/Electron or storage internals.
 - [ ] Mapping to Issue #29 Project/Work contracts is reconciled without duplicating domain identity or authority semantics.
 - [ ] Applicable CI, typecheck, tests, independent code review, and acceptance verification are recorded before the Spec is marked Done.
 

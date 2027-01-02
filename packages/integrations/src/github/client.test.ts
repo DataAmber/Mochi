@@ -21,6 +21,7 @@ describe('GitHub REST client', () => {
 
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0]?.[1]?.method).toBe('GET');
+    expect(fetcher.mock.calls[0]?.[1]?.redirect).toBe('error');
     expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get('authorization')).toBe(
       'Bearer secret-token',
     );
@@ -85,6 +86,25 @@ describe('GitHub REST client', () => {
       retryable: true,
       retryAfterMs: 30_000,
     });
+  });
+
+  it('classifies HTTP 429 as retryable and rejects insecure API origins', async () => {
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      response({ message: 'Secondary rate limit' }, 429, { 'retry-after': '5' }),
+    );
+    const client = createGitHubClient({ fetch: fetcher as typeof fetch });
+
+    await expect(client.get('/repos/acme/project')).rejects.toMatchObject({
+      category: 'rate-limited',
+      retryable: true,
+      retryAfterMs: 5_000,
+    });
+    expect(() =>
+      createGitHubClient({
+        fetch: fetcher as typeof fetch,
+        apiBaseUrl: 'http://api.github.com/',
+      }),
+    ).toThrow('GitHub API base URL must use HTTPS');
   });
 
   it('maps missing resources and permission failures distinctly', async () => {

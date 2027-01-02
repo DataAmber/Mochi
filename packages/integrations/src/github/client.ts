@@ -25,6 +25,9 @@ interface GitHubResponse<T> {
 
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const apiBase = new URL(options.apiBaseUrl ?? 'https://api.github.com/');
+  if (apiBase.protocol !== 'https:' || apiBase.search || apiBase.hash) {
+    throw new TypeError('GitHub API base URL must use HTTPS and cannot include a query or fragment.');
+  }
   const basePath = apiBase.pathname.endsWith('/') ? apiBase.pathname : `${apiBase.pathname}/`;
   const apiOrigin = apiBase.origin;
   const fetcher = options.fetch;
@@ -71,7 +74,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
 
     let response: Response;
     try {
-      response = await fetcher(url, { method: 'GET', headers });
+      response = await fetcher(url, { method: 'GET', headers, redirect: 'error' });
     } catch {
       throw new SourceAdapterError('transport', 'GitHub request failed.', {
         retryable: true,

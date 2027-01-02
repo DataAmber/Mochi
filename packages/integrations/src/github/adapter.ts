@@ -1,5 +1,7 @@
 import {
   SourceProviderSchema,
+  SourcePageSchema,
+  SourceReadResultSchema,
   type SourceFailure,
   type SourceObservation,
   type SourcePage,
@@ -238,16 +240,17 @@ export function createGitHubSourceAdapter(
     failures: SourceFailure[],
     nextCursor?: string,
   ): SourcePage<GitHubPayload> {
-    if (failures.length > 0) {
-      return { observations, failures, complete: false };
-    }
+    const page =
+      failures.length > 0
+        ? { observations, failures, complete: false }
+        : {
+            observations,
+            failures: [],
+            complete: true,
+            ...(nextCursor === undefined ? {} : { nextCursor }),
+          };
 
-    return {
-      observations,
-      failures: [],
-      complete: true,
-      ...(nextCursor === undefined ? {} : { nextCursor }),
-    };
+    return SourcePageSchema.parse(page) as SourcePage<GitHubPayload>;
   }
 
   async function listPage(
@@ -357,17 +360,20 @@ export function createGitHubSourceAdapter(
         payload,
         endpoint,
       );
-      return { status: 'observed', observation };
+      return SourceReadResultSchema.parse({
+        status: 'observed',
+        observation,
+      }) as SourceReadResult<GitHubPayload>;
     } catch (error) {
       if (error instanceof SourceAdapterError && error.category === 'not-found') {
-        return {
+        return SourceReadResultSchema.parse({
           status: 'unavailable',
           reference,
           availability: 'unknown',
           retrievedAt: retrievedAt(),
           provenance: provenance(endpoint),
           retryable: false,
-        };
+        }) as SourceReadResult<GitHubPayload>;
       }
 
       if (error instanceof SourceAdapterError && error.category === 'permission-denied') {
