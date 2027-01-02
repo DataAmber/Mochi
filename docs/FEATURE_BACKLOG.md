@@ -154,11 +154,24 @@ The following work is deliberately not duplicated as new Features:
 | Existing work | Current treatment |
 |---|---|
 | PR #27 — product strategy and roadmap refinement | Merged into main; its CI run #53317519962 passed. Its product baseline is now explicitly accepted. |
-| PR #23 — Workspace-owned Storage | Existing implementation; its Spec remains In Review and its Plan has outstanding acceptance/UAT evidence. Reassess reuse; do not recreate it as a new Feature. |
-| PR #24 — Persistent Workspace Integration | Existing implementation; its Spec remains In Review and its Plan has outstanding acceptance/UAT evidence. Reassess reuse; do not recreate it as a new Feature. |
-| Issue #25 / PR #26 — Codespaces phone-first launcher | Development-environment improvement, not a Mochi product Feature. Track separately; do not confuse it with mobile product UX. |
-| PR #20 — append-only event/snapshot persistence | Closed but not merged; inspect current implementation and later merged work before deciding whether any remaining requirement exists. Do not duplicate it as a Feature by assumption. |
-| PR #22 — Landlock containment investigation | Separate security research; not a product Feature dependency unless a later security decision says otherwise. |
+| [PR #23](https://github.com/DataAmber/Mochi/pull/23) — Workspace-owned Storage | Existing implementation; its Spec remains In Review and its Plan has outstanding acceptance/UAT evidence. Reassess reuse; do not recreate it as a new Feature. |
+| [PR #24](https://github.com/DataAmber/Mochi/pull/24) — Persistent Workspace Integration | Existing implementation; its Spec remains In Review and its Plan has outstanding acceptance/UAT evidence. Reassess reuse; do not recreate it as a new Feature. |
+| [Issue #25](https://github.com/DataAmber/Mochi/issues/25) / [PR #26](https://github.com/DataAmber/Mochi/pull/26) — Codespaces phone-first launcher | Development-environment improvement, not a Mochi product Feature. Track separately; do not confuse it with mobile product UX. |
+| [PR #20](https://github.com/DataAmber/Mochi/pull/20) — append-only event/snapshot persistence | Closed but not merged; inspect current implementation and later merged work before deciding whether any remaining requirement exists. Do not duplicate it as a Feature by assumption. |
+| [PR #22](https://github.com/DataAmber/Mochi/pull/22) — Landlock containment investigation | Separate security research; not a product Feature dependency unless a later security decision says otherwise. |
+
+## 8. Deferred and not-yet-decomposed capabilities
+
+The accepted Product Strategy and Project Plan intentionally describe a longer-term product boundary than the current actionable Feature backlog. The following capabilities are **not prerequisites for the first supervision loop** and must not be pulled into the current Features implicitly:
+
+- **Runtime Enforcement and direct Agent runtime integrations:** deferred until a separate security, permission, failure, and bypass model is specified and approved.
+- **Automated Agent dispatch/routing and recipient identity resolution:** manual copy/paste Handoff is the initial boundary; routing requires its own user value and authority design.
+- **Write-back to GitHub Issues, external Tasks, or other source records:** initial integrations are read-only; any mutation requires an explicit source authority and permission contract.
+- **Additional source providers:** [#44](https://github.com/DataAmber/Mochi/issues/44) covers the first local filesystem/repository adapter and is deferred until the GitHub-backed slice validates the shared boundary. Other providers are not yet decomposed.
+- **Additional platform targets (including dedicated iOS/iPadOS and Web delivery):** no platform expansion is authorized by this backlog; each requires a separate architecture decision and Feature decomposition after usage validation.
+- **Additional artifact formats and integrations:** formats beyond the initial Markdown, JSON, YAML, and source-code reader, and integrations beyond the initial GitHub/local-source path, remain future candidates rather than implicit scope.
+
+These items remain deferred or not yet decomposed, not rejected. Revisit them only through a focused proposal and repository-grounded Feature Issue.
 
 ## 8. Priorities and status semantics
 
