@@ -64,7 +64,7 @@
   - Explain how to use the stock noVNC Settings controls to change scaling/viewport behavior.
   - Remove the instruction that phone users must rely on browser zoom/rotation.
 
-- [x] **Step 5: Run focused and full verification (GREEN).**
+- [ ] **Step 5: Run focused and full verification (GREEN).**
   - Run: `bash -n scripts/codespaces/start-gui.sh scripts/codespaces/prepare-novnc-webroot.sh scripts/codespaces/test-prepare-novnc-webroot.sh`
   - Run: `bash scripts/codespaces/test-prepare-novnc-webroot.sh`
   - Run: `npm test`
@@ -72,7 +72,7 @@
   - Run: `npm run build`
   - Expected: all commands exit 0; GitHub Actions CI is green for the feature branch.
 
-- [x] **Step 6: Review the complete diff and record verification.**
+- [ ] **Step 6: Review the complete diff and record verification.**
   - Verify only the intended files changed, the package source fixture remains unchanged, Xvfb remains `1280x800x24`, and websockify/VNC remain loopback-only.
   - Record the exact CI run, review result, and any manual mobile/desktop checks that cannot be performed in CI.
 
