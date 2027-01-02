@@ -20,7 +20,7 @@ The daily loop is:
 
 The user should not need to reconstruct project status by visiting multiple tools or maintain duplicate progress fields in Mochi.
 
-The accepted product definition is recorded in [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md). The cross-Feature dependency order is maintained in [Feature Backlog and Delivery Roadmap](FEATURE_BACKLOG.md); detailed delivery tasks are in [Mochi Product Development Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md).
+The accepted product definition is recorded in [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md). **GitHub Issues are the single source of truth for the canonical Feature backlog and all Feature-level dependencies and progress.** [Feature Backlog and Delivery Roadmap](FEATURE_BACKLOG.md) is a foundational planning reference containing an initial Epic taxonomy and non-authoritative planning snapshots; it is not the maintained Feature list. Detailed strategic context is in the [Mochi Product Development Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md).
 
 ## 2. Product Hierarchy and Domain Model
 
