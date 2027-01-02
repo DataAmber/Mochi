@@ -15,6 +15,7 @@ import {
 } from '@mochi/contracts';
 import {
   getWorkspaceStorageAccess,
+  isSecureWorkspaceStoragePlatform,
   StorageError,
   type WorkspaceStorageContext,
 } from './workspace-storage.js';
@@ -51,9 +52,11 @@ function descriptorPath(handle: FileHandle): string {
 
 function assertLinuxDescriptorSupport(path: string): void {
   if (
-    process.platform !== 'linux' ||
-    fsConstants.O_DIRECTORY === undefined ||
-    fsConstants.O_NOFOLLOW === undefined
+!isSecureWorkspaceStoragePlatform(
+      process.platform,
+      fsConstants.O_DIRECTORY !== undefined,
+      fsConstants.O_NOFOLLOW !== undefined,
+    )
   ) {
     throw new StorageError(
       'Secure Workspace Event and Snapshot storage requires Linux descriptor-relative filesystem operations',
