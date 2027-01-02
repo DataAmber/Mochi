@@ -174,6 +174,10 @@ import os, signal, sys
 sys.exit(0 if hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal") else 1)
 PY_PIDFD
 
+display_is_ready() {
+  xdpyinfo -display "$DISPLAY_VALUE" >/dev/null 2>&1
+}
+
 port_is_listening() {
   local endpoint="$1"
   python3 - "$endpoint" <<'PY' >/dev/null 2>&1
@@ -191,7 +195,7 @@ all_managed_running() {
     process_matches "$RECORD_PID" "$RECORD_IDENTITY" || return 1
   done
   display_number="${DISPLAY_VALUE#:}"
-  [[ -S "/tmp/.X11-unix/X${display_number}" ]] || return 1
+  display_is_ready || return 1
   port_is_listening "127.0.0.1:$VNC_PORT" || return 1
   port_is_listening "127.0.0.1:$WEB_PORT" || return 1
 }
@@ -213,7 +217,7 @@ for ((i=${#SERVICES[@]}-1; i>=0; i--)); do
   fi
 done
 
-for binary in Xvfb openbox x11vnc websockify python3 flock; do
+for binary in Xvfb openbox x11vnc websockify python3 flock xdpyinfo; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing '$binary'. Install the documented Codespaces GUI prerequisites first."
 done
 [[ -d "$NOVNC_WEB_ROOT" ]] || fail "noVNC web root not found at $NOVNC_WEB_ROOT; install the novnc package or set MOCHI_GUI_NOVNC_WEB_ROOT"
@@ -250,7 +254,7 @@ wait_ready() {
       fail "$name exited during startup; inspect $(log_file "$name")"
     fi
     case "$kind" in
-      display) [[ -S "$target" ]] && return 0 ;;
+      display) display_is_ready && return 0 ;;
       port) port_is_listening "$target" && return 0 ;;
       process)
         # Keep the initial process check, then verify the same recorded PID
