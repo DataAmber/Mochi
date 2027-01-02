@@ -184,6 +184,7 @@ describe('normalizeWork', () => {
   it('classifies conflicts and preserves the source claims', () => {
     const value = {
       ...validWork,
+      sourceReferences: [sourceA, sourceB],
       fieldConflicts: [
         {
           fieldPath: 'name',
