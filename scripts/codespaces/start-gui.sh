@@ -298,7 +298,7 @@ WEBSOCKIFY_BIN="$(command -v websockify)"
 
 start_service xvfb "$XVFB_BIN" display "$X_SOCKET" "$DISPLAY_VALUE" -screen 0 1280x800x24 -nolisten tcp -noreset -ac
 start_service openbox "$OPENBOX_BIN" process "" --sm-disable
-start_service x11vnc "$X11VNC_BIN" port "127.0.0.1:$VNC_PORT" -display "$DISPLAY_VALUE" -localhost -rfbport "$VNC_PORT" -forever -shared -nopw -noxdamage
+start_service x11vnc "$X11VNC_BIN" port "127.0.0.1:$VNC_PORT" -display "$DISPLAY_VALUE" -auth /dev/null -localhost -rfbport "$VNC_PORT" -forever -shared -nopw -noxdamage
 start_service websockify "$WEBSOCKIFY_BIN" port "127.0.0.1:$WEB_PORT" --web="$NOVNC_WEB_ROOT" "127.0.0.1:$WEB_PORT" "127.0.0.1:$VNC_PORT"
 
 STARTUP_SUCCESS=1
