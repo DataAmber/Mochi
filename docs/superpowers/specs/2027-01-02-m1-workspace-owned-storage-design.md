@@ -251,7 +251,7 @@ The Event and Snapshot record contracts remain defined by `docs/superpowers/spec
 - [x] Ambiguous or unprovable rename recovery leaves data untouched and requires explicit user action.
 - [x] Moving a Topic outside the Workspace marks it unavailable without deleting central data.
 - [x] Nested Topic moves are unsupported and are not recursively discovered.
-- [x] All Topic metadata, Document metadata, Events, and Snapshots remain beneath Workspace `.mochi`.
+- [x] All active Topic metadata, Document metadata, Events, and Snapshots remain beneath Workspace `.mochi`; preserved legacy backups are explicitly inactive.
 - [x] Document Markdown paths remain relative to and contained within the associated Topic directory.
 - [x] Workspace storage root, registry, managed directories, and files reject unsafe symlinks and malformed entries.
 - [x] Event/Snapshot APIs use Workspace storage context and stable Topic ID rather than deriving persistence paths from Topic directory paths.
