@@ -161,6 +161,20 @@ describe.skipIf(!supportsSecureStorage)('Workspace migration inventory and valid
     expect(after).toEqual(before);
   });
 
+  it('refuses to publish an empty registry over orphaned central Topic data', async () => {
+    const root = await createWorkspace();
+    const centralTopic = join(root, '.mochi', 'topics', topicA.id);
+    await mkdir(centralTopic, { recursive: true });
+    await writeFile(join(centralTopic, 'topic.json'), JSON.stringify(topicA));
+
+    await expect(migrateWorkspaceStorage(root)).rejects.toMatchObject({
+      code: 'ERR_MIGRATION_CONFLICT',
+    });
+    await expect(readFile(join(root, '.mochi', 'workspace.json'))).rejects.toMatchObject({
+      code: 'ENOENT',
+    });
+  });
+
   it('creates a valid empty Workspace registry when no legacy Topics exist', async () => {
     const root = await createWorkspace();
     const result = await migrateWorkspaceStorage(root);
