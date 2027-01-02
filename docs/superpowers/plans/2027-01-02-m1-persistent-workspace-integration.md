@@ -74,8 +74,8 @@
 ## Task 3 — Typed IPC handlers and Preload API
 
 **Files:**
-- Modify: `apps/desktop/src/main/ipc/register-handlers.ts`
-- Modify: `apps/desktop/src/main/ipc/register-handlers.test.ts`
+- Create: `apps/desktop/src/main/ipc/workspace-handlers.ts`
+- Create: `apps/desktop/src/main/ipc/workspace-handlers.test.ts`
 - Modify: `apps/desktop/src/preload/index.ts`
 - Modify: `apps/desktop/src/preload/index.test.ts`
 - Modify: `apps/desktop/src/renderer/src/env.d.ts`
@@ -102,8 +102,7 @@
 
 **Files:**
 - Modify: `apps/desktop/src/main/index.ts`
-- Modify: `apps/desktop/src/main/window-security.test.ts`
-- No new test file; the manager tests cover startup restore/unconfigured state and the existing window-security tests cover BrowserWindow security.
+- Create: `apps/desktop/src/main/workspace-lifecycle.test.ts`
 
 **Rules:**
 - Initialize the Workspace manager before creating the BrowserWindow and register the Workspace IPC handlers with the manager.
@@ -111,8 +110,9 @@
 - Close the watcher and Storage context on application shutdown.
 - Preserve existing BrowserWindow security settings, CSP, navigation restrictions, and window-open restrictions.
 
+- [x] Add lifecycle tests for initialization ordering, IPC registration, and shutdown cleanup.
 - [x] Implement lifecycle wiring: initialize the manager before BrowserWindow creation, register typed IPC handlers, and close the manager before application quit.
-- [x] Run desktop tests, typecheck, and build through GitHub Actions. Startup and manager cleanup are covered by manager tests; the before-quit hook is additionally checked in the final branch review.
+- [x] Run desktop tests, typecheck, and build through GitHub Actions.
 
 ## Task 5 — Minimal Workspace UI
 

@@ -40,7 +40,7 @@ const WorkspaceUnavailableTopicSchema = z
     topicId: WorkspaceTopicRegistrationSchema.shape.topicId,
     directoryName: WorkspaceTopicRegistrationSchema.shape.directoryName,
     reason: z.enum(['missing-directory', 'needs-relink']),
-    candidateDirectoryNames: z.array(z.string().min(1)).optional(),
+    candidateDirectoryNames: z.array(WorkspaceTopicRegistrationSchema.shape.directoryName).optional(),
   })
   .strict();
 

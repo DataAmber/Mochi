@@ -219,8 +219,10 @@ export function createWorkspaceManager(
   ): Promise<WorkspaceState> {
     const previousContext = activeContext;
     const previousWatcher = watcher;
+    const nextState = toReadyState(workspace);
 
     activeContext = context;
+    publish(nextState);
     watcher = startWatcher(workspace.rootPath, context);
     previousWatcher?.close();
 
@@ -232,9 +234,7 @@ export function createWorkspaceManager(
       }
     }
 
-    const nextState = toReadyState(workspace);
-    publish(nextState);
-    return nextState;
+    return state;
   }
 
   async function initialize(): Promise<WorkspaceState> {
@@ -273,6 +273,7 @@ export function createWorkspaceManager(
   async function selectWorkspace(): Promise<WorkspaceState> {
     if (closed) throw new Error('Workspace manager is closed');
     const selectedPath = await options.chooseDirectory();
+    if (closed) throw new Error('Workspace manager is closed');
     if (!selectedPath) return state;
 
     let workspace: Awaited<ReturnType<typeof loadWorkspace>>;
@@ -285,7 +286,12 @@ export function createWorkspaceManager(
       workspace = await loadWorkspace(selectedPath);
     }
 
+    if (closed) throw new Error('Workspace manager is closed');
     const context = await openWorkspaceStorage(workspace.rootPath);
+    if (closed) {
+      await context.close();
+      throw new Error('Workspace manager is closed');
+    }
     try {
       await writeSettings(options.userDataPath, workspace.rootPath);
     } catch (error) {

@@ -4,12 +4,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { WorkspaceState } from '@mochi/contracts';
 import { WorkspaceView } from './App.js';
 
-function render(state: WorkspaceState): string {
+function render(state: WorkspaceState, selecting = false, selectionError: string | null = null): string {
   return renderToStaticMarkup(
     createElement(WorkspaceView, {
       state,
-      selecting: false,
-      selectionError: null,
+      selecting,
+      selectionError,
       onSelect: vi.fn(),
     }),
   );
@@ -62,5 +62,15 @@ describe('WorkspaceView', () => {
       code: 'ERR_UNSUPPORTED_PLATFORM',
     });
     expect(html).toContain('not currently supported on this operating system');
+  });
+  it('disables selection while pending and reports a failed selection', () => {
+    const html = render(
+      { status: 'unconfigured' },
+      true,
+      'The selected directory could not be opened',
+    );
+    expect(html).toContain('Opening…');
+    expect(html).toContain('disabled=""');
+    expect(html).toContain('The selected directory could not be opened');
   });
 });

@@ -47,7 +47,7 @@ The desktop application must not ask the user to select a directory on every lau
 - Use the existing Workspace Storage APIs and preserve their validation and failure behavior.
 - Keep all filesystem access and Storage contexts in Electron Main.
 - Expose only narrow, runtime-validated IPC operations through Preload.
-- Refresh the Renderer when the active Workspace's Topics or Documents change on disk, using the existing Storage watcher and reconciliation behavior.
+- Refresh the Renderer when the Storage watcher reconciles Workspace direct-child directory changes, such as a Topic directory rename.
 - Preserve the existing Electron sandbox, context isolation, CSP, navigation, and window-open protections.
 
 ## Non-goals
