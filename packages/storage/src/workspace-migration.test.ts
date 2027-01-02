@@ -340,3 +340,26 @@ describe.skipIf(!supportsSecureStorage)('Workspace migration recovery', () => {
     expect(second.status).toBe('already-migrated');
   });
 });
+
+describe.skipIf(!supportsSecureStorage)('Workspace migration loader guard', () => {
+  it('refuses to load a Workspace with an incomplete migration journal and no registry', async () => {
+    const root = await createWorkspace();
+    const migrations = join(root, '.mochi', 'migrations');
+    await mkdir(join(root, '.mochi', 'topics'), { recursive: true });
+    await mkdir(migrations, { recursive: true });
+    await writeFile(
+      join(migrations, 'migration-in-progress.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        migrationId: 'migration-in-progress',
+        phase: 'copying',
+        inventory: [],
+        copiedFiles: [],
+      }),
+    );
+
+    await expect(loadWorkspace(root)).rejects.toMatchObject({
+      code: 'ERR_MIGRATION_INCOMPLETE',
+    });
+  });
+});
