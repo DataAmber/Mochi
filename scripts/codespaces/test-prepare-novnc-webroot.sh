@@ -20,7 +20,7 @@ fail() {
   exit 1
 }
 
-"$HELPER" "$SOURCE_ROOT" "$RUNTIME_ROOT"
+bash "$HELPER" "$SOURCE_ROOT" "$RUNTIME_ROOT"
 
 for asset in vnc.html app core vendor; do
   [[ -L "$RUNTIME_ROOT/$asset" ]] || fail "$asset is not a symbolic link"
@@ -31,14 +31,14 @@ done
 [[ "$(cat "$SOURCE_ROOT/defaults.json")" == '{"resize":"off"}' ]] || fail "the package-managed defaults.json was modified"
 
 printf '{"resize":"off"}\n' > "$RUNTIME_ROOT/defaults.json"
-"$HELPER" "$SOURCE_ROOT" "$RUNTIME_ROOT"
+bash "$HELPER" "$SOURCE_ROOT" "$RUNTIME_ROOT"
 [[ "$(tr -d '[:space:]' < "$RUNTIME_ROOT/defaults.json")" == '{"resize":"scale"}' ]] || fail "a repeated setup did not restore the deterministic default"
 
 INCOMPLETE_ROOT="$TEMP_DIR/incomplete"
 INCOMPLETE_OVERLAY="$TEMP_DIR/state/incomplete-overlay"
 mkdir -p "$INCOMPLETE_ROOT"/{app,core}
 printf '<!doctype html>\n' > "$INCOMPLETE_ROOT/vnc.html"
-if "$HELPER" "$INCOMPLETE_ROOT" "$INCOMPLETE_OVERLAY" 2>/dev/null; then
+if bash "$HELPER" "$INCOMPLETE_ROOT" "$INCOMPLETE_OVERLAY" 2>/dev/null; then
   fail "missing vendor assets were accepted"
 fi
 [[ ! -e "$INCOMPLETE_OVERLAY" ]] || fail "an incomplete asset set created a usable overlay"
