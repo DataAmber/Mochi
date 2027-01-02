@@ -84,7 +84,7 @@ function readUnsupportedVersion(input: unknown): number | undefined {
   }
 
   const version = (input as { schemaVersion?: unknown }).schemaVersion;
-  if (typeof version === 'number' && version !== 1) {
+  if (typeof version === 'number' && Number.isFinite(version) && version !== 1) {
     return version;
   }
 

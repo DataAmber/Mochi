@@ -16,7 +16,7 @@ export const SourceRecordIdentitySchema = z
     providerKey: NonBlankStringSchema,
     recordKind: NonBlankStringSchema,
     externalRecordId: NonBlankStringSchema,
-    canonicalUrl: z.url().optional(),
+    canonicalUrl: z.string().url().refine((value) => /^https?:\\/\\//i.test(value)).optional(),
   })
   .strict();
 

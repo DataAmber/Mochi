@@ -76,6 +76,7 @@ describe('SourceRecordIdentitySchema', () => {
     { ...identityA, recordKind: '' },
     { ...identityA, externalRecordId: ' ' },
     { ...identityA, canonicalUrl: 'not-a-url' },
+    { ...identityA, canonicalUrl: 'ftp://example.com/source' },
     { ...identityA, unexpected: true },
   ])('rejects malformed source identities: %o', (value) => {
     expect(SourceRecordIdentitySchema.safeParse(value).success).toBe(false);

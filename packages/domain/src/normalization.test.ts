@@ -145,8 +145,9 @@ describe('normalizeProject', () => {
     });
   });
 
-  it('does not classify a non-numeric version as unsupported', () => {
+  it('does not classify malformed or non-finite versions as unsupported', () => {
     expect(normalizeProject({ ...validProject, schemaVersion: '2' }).status).toBe('invalid');
+    expect(normalizeProject({ ...validProject, schemaVersion: Number.NaN }).status).toBe('invalid');
   });
 
   it('does not mutate deeply frozen input', () => {
