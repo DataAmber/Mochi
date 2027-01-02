@@ -40,3 +40,6 @@ export type {
   GitHubClientOptions,
   GitHubPage,
 } from './github/client.js';
+
+export { createGitHubSourceAdapter } from './github/adapter.js';
+export type { GitHubRecordKind, GitHubSourceAdapterOptions } from './github/adapter.js';

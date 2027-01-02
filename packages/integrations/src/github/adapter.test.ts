@@ -1,0 +1,200 @@
+import { describe, expect, it, vi } from 'vitest';
+import { SourceAdapterError } from '../errors.js';
+import type { GitHubClient } from './client.js';
+import { createGitHubSourceAdapter } from './adapter.js';
+
+const now = () => new Date('2027-01-02T12:00:00.000Z');
+
+function issue(number: number, extra: Record<string, unknown> = {}) {
+  return {
+    id: number * 10,
+    number,
+    title: `Issue ${number}`,
+    html_url: `https://github.com/acme/mochi/issues/${number}`,
+    updated_at: '2027-01-02T11:00:00Z',
+    ...extra,
+  };
+}
+
+function adapterWithPage(items: unknown[], nextCursor?: string) {
+  const client = {
+    get: vi.fn(),
+    getPage: vi.fn(async () => ({
+      items,
+      ...(nextCursor === undefined ? {} : { nextCursor }),
+    })),
+  } as unknown as GitHubClient;
+
+  return {
+    adapter: createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now }),
+    client,
+  };
+}
+
+describe('GitHub source adapter', () => {
+  it('normalizes repository issues into provider-scoped observations', async () => {
+    const nextCursor = 'https://api.github.com/repos/acme/mochi/issues?page=2';
+    const { adapter } = adapterWithPage([issue(17)], nextCursor);
+
+    const page = await adapter.listRecords({ recordKind: 'issue', pageSize: 50 });
+
+    expect(page.observations).toHaveLength(1);
+    expect(page.observations[0]).toMatchObject({
+      reference: {
+        providerId: 'github',
+        recordKind: 'issue',
+        externalId: '17',
+        url: 'https://github.com/acme/mochi/issues/17',
+      },
+      sourceRevision: '2027-01-02T11:00:00Z',
+      retrievedAt: '2027-01-02T12:00:00.000Z',
+      provenance: {
+        providerId: 'github',
+        endpoint: '/repos/acme/mochi/issues',
+      },
+      availability: 'available',
+    });
+    expect(page.nextCursor).toBe(nextCursor);
+    expect(page.complete).toBe(true);
+  });
+
+  it('keeps pull requests distinct from issues returned by the shared issues endpoint', async () => {
+    const { adapter } = adapterWithPage([
+      issue(17),
+      issue(18, { pull_request: { url: 'https://api.github.com/repos/acme/mochi/pulls/18' } }),
+    ]);
+
+    const issuePage = await adapter.listRecords({ recordKind: 'issue' });
+    const pullRequestPage = await adapter.listRecords({ recordKind: 'pull_request' });
+
+    expect(issuePage.observations.map((item) => item.reference.recordKind)).toEqual(['issue']);
+    expect(pullRequestPage.observations.map((item) => item.reference.recordKind)).toEqual([
+      'pull_request',
+    ]);
+  });
+
+  it('preserves duplicate delivery rather than silently dropping source observations', async () => {
+    const duplicate = issue(17);
+    const { adapter } = adapterWithPage([duplicate, duplicate]);
+
+    const page = await adapter.listRecords({ recordKind: 'issue' });
+
+    expect(page.observations).toHaveLength(2);
+    expect(page.observations[0]?.reference).toEqual(page.observations[1]?.reference);
+  });
+
+  it('keeps malformed item failures explicit and does not advance the page cursor', async () => {
+    const { adapter } = adapterWithPage(
+      [issue(17), { id: 2, title: 'Missing required identity and revision metadata' }],
+      'https://api.github.com/repos/acme/mochi/issues?page=2',
+    );
+
+    const page = await adapter.listRecords({ recordKind: 'issue' });
+
+    expect(page.observations).toHaveLength(1);
+    expect(page.failures).toHaveLength(1);
+    expect(page.complete).toBe(false);
+    expect(page).not.toHaveProperty('nextCursor');
+  });
+
+  it('maps a GitHub commit to its exact SHA revision', async () => {
+    const sha = 'a'.repeat(40);
+    const payload = {
+      sha,
+      html_url: `https://github.com/acme/mochi/commit/${sha}`,
+      commit: { message: 'Initial commit' },
+    };
+    const client = {
+      get: vi.fn(async () => payload),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+
+    const result = await adapter.getRecord({
+      providerId: 'github',
+      recordKind: 'commit',
+      externalId: sha,
+    });
+
+    expect(result).toMatchObject({
+      status: 'observed',
+      observation: {
+        reference: { recordKind: 'commit', externalId: sha },
+        sourceRevision: sha,
+        availability: 'available',
+      },
+    });
+  });
+
+  it('represents deleted and inaccessible resources as unavailable results', async () => {
+    const missingClient = {
+      get: vi.fn(async () => {
+        throw new SourceAdapterError('not-found', 'Not found', { retryable: false });
+      }),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+    const deniedClient = {
+      get: vi.fn(async () => {
+        throw new SourceAdapterError('permission-denied', 'Denied', { retryable: false });
+      }),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+
+    const missing = await createGitHubSourceAdapter({
+      owner: 'acme',
+      repo: 'mochi',
+      client: missingClient,
+      now,
+    }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
+
+    const denied = await createGitHubSourceAdapter({
+      owner: 'acme',
+      repo: 'mochi',
+      client: deniedClient,
+      now,
+    }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
+
+    expect(missing).toMatchObject({ status: 'unavailable', availability: 'deleted' });
+    expect(denied).toMatchObject({ status: 'unavailable', availability: 'inaccessible' });
+  });
+
+  it('uses the supplied since timestamp for incremental issue changes', async () => {
+    const { adapter, client } = adapterWithPage([issue(17)]);
+    const since = '2027-01-01T00:00:00.000Z';
+
+    await adapter.listChanges({ recordKind: 'issue', since });
+
+    expect(client.getPage).toHaveBeenCalledWith(
+      expect.stringContaining(`since=${encodeURIComponent(since)}`),
+    );
+  });
+
+  it('retrieves workflow-run evidence without treating it as an assessment', async () => {
+    const payload = {
+      id: 9001,
+      html_url: 'https://github.com/acme/mochi/actions/runs/9001',
+      updated_at: '2027-01-02T11:00:00Z',
+      conclusion: 'success',
+      head_sha: 'b'.repeat(40),
+    };
+    const client = {
+      get: vi.fn(async () => payload),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+
+    const result = await adapter.getRecord({
+      providerId: 'github',
+      recordKind: 'workflow_run',
+      externalId: '9001',
+    });
+
+    expect(result).toMatchObject({
+      status: 'observed',
+      observation: {
+        reference: { recordKind: 'workflow_run', externalId: '9001' },
+        payload: { conclusion: 'success' },
+      },
+    });
+  });
+});
