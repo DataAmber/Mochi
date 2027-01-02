@@ -43,10 +43,10 @@ async function openRealDirectory(path: string, description: string) {
   try {
     initialStats = await lstat(path);
   } catch (error) {
-    throw new StorageError(`Unable to inspect ${description}`, displayPath, error);
+    throw new StorageError(`Unable to inspect ${description}`, path, error);
   }
   if (initialStats.isSymbolicLink()) {
-    throw new StorageError(`Symbolic link is not allowed for ${description}`, displayPath);
+    throw new StorageError(`Symbolic link is not allowed for ${description}`, path);
   }
   if (!initialStats.isDirectory()) {
     throw new StorageError(`${description} must be a directory`, path);
@@ -61,7 +61,7 @@ async function openRealDirectory(path: string, description: string) {
       openedStats.dev !== initialStats.dev ||
       openedStats.ino !== initialStats.ino
     ) {
-      throw new StorageError(`${description} changed during validation`, displayPath);
+      throw new StorageError(`${description} changed during validation`, path);
     }
     return handle;
   } catch (error) {
