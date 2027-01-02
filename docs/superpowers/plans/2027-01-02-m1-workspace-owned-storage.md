@@ -54,12 +54,12 @@
 - No Workspace ID is introduced in v1; avoid a field that has no required behavior.
 - `directoryName` is exactly one non-empty path segment. Reject `.`, `..`, `.mochi`, absolute paths, slash, backslash, NUL, and duplicate names. Registry Topic IDs and directory names must each be unique.
 
-- [ ] **Step 1: Write failing schema tests** for a valid empty registry, a valid registration, invalid ULIDs, unknown keys, unsupported versions, duplicate Topic IDs, duplicate directory names, path traversal, absolute paths, separators, reserved names, and invalid filesystem identity values.
-- [ ] **Step 2: Run the focused contract test** with `npx vitest run packages/contracts/src/workspace.test.ts`; confirm the new schema/export is missing or the assertions fail.
-- [ ] **Step 3: Implement the strict Zod schema** in `workspace.ts`, reusing the existing `UlidSchema` and strict-schema conventions.
-- [ ] **Step 4: Export the schema and inferred types** from `packages/contracts/src/index.ts`.
-- [ ] **Step 5: Run focused tests and contracts typecheck**; all valid/invalid cases must pass.
-- [ ] **Step 6: Commit** as `feat(contracts): add workspace registry schema`.
+- [x] **Step 1: Write failing schema tests** for a valid empty registry, a valid registration, invalid ULIDs, unknown keys, unsupported versions, duplicate Topic IDs, duplicate directory names, path traversal, absolute paths, separators, reserved names, and invalid filesystem identity values.
+- [x] **Step 2: Run the focused contract test** with `npx vitest run packages/contracts/src/workspace.test.ts`; confirm the new schema/export is missing or the assertions fail.
+- [x] **Step 3: Implement the strict Zod schema** in `workspace.ts`, reusing the existing `UlidSchema` and strict-schema conventions.
+- [x] **Step 4: Export the schema and inferred types** from `packages/contracts/src/index.ts`.
+- [x] **Step 5: Run focused tests and contracts typecheck**; all valid/invalid cases must pass.
+- [x] **Step 6: Commit** as `feat(contracts): add workspace registry schema`.
 
 ### Task 2: Workspace storage root, registry I/O, and atomic updates
 
@@ -230,4 +230,8 @@
 
 ## Verification Record
 
-Not started. No implementation or test execution is claimed by this plan.
+- **Execution branch:** `feat/m1-workspace-owned-storage`, created from `main` at `91dfdd4ff658ef548bfc5df8d8494b21015dfd8d`.
+- **Execution method:** GitHub branch commits with GitHub Actions CI as the executable test environment. The current assistant container has no repository checkout and cannot resolve GitHub over its network; this limitation is recorded rather than claiming local test execution.
+- **Task 1 — complete:** RED observed on CI run `53262461271` (3 expected valid-record failures against the deliberately incomplete `z.never()` baseline; typecheck passed; 132 unrelated tests passed). GREEN verified on CI run `53262571092`: `npm run typecheck`, `npm test` (contracts: 9 files / 135 tests passed; Storage: 1 file / 21 tests passed; desktop: 3 files / 14 tests passed), and `npm run build` all passed. Run: https://github.com/DataAmber/Mochi/actions/runs/53262571092.
+- **Task 1 implementation:** added strict Workspace registry v1 schema, registration and inferred types, exported public contracts. Directory names are checked as single segments; filesystem identity components are canonical non-negative decimal strings; duplicate directory names are rejected case-insensitively to avoid collisions on case-insensitive filesystems.
+- **Remaining:** Tasks 2–7 not started. No production Storage implementation, migration, watcher, Event/Snapshot changes, or acceptance-criteria completion is claimed.
