@@ -190,7 +190,8 @@ Mochi discovers relevant information from configured sources, parses Contracts a
 
 Assessment identifies, where evidence permits:
 
-- Stage outcomes that are satisfied, not met, unknown, conflicted, blocked, or awaiting evidence.
+- Stage execution lifecycle, including pending, ready, in progress, blocked, awaiting evidence, and completed.
+- Stage assessment outcomes, including satisfied, not met, unknown, conflicted, and not applicable. These are independent dimensions and must not be combined into one Stage status.
 - Work that is progressing, blocked, stale, awaiting verification, awaiting review, or decision-required.
 - Missing or inconsistent Specs, Plans, Tasks, artifacts, and acceptance criteria.
 - Verification that has not run, failed, or tested a different source revision.
