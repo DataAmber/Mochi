@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { lstat, readdir } from 'node:fs/promises';
+import { lstat, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   loadWorkspace,
@@ -33,16 +34,14 @@ function gitBlobSha(bytes: Buffer): string {
 describe('Workspace demo fixture', () => {
   it('preserves every Markdown document byte-for-byte', async () => {
     for (const fixture of markdownFixtures) {
-      const bytes = await import('node:fs/promises').then(({ readFile }) =>
-        readFile(new URL(fixture.path, `file://${demoWorkspacePath}/`)),
-      );
+      const bytes = await readFile(join(demoWorkspacePath, fixture.path));
       expect(gitBlobSha(bytes), fixture.path).toBe(fixture.gitBlobSha);
     }
   });
 
   it('keeps all Mochi metadata out of Topic directories', async () => {
     for (const topic of demoTopics) {
-      await expect(lstat(new URL(`${topic.directoryName}/.mochi`, `file://${demoWorkspacePath}/`)))
+      await expect(lstat(join(demoWorkspacePath, topic.directoryName, '.mochi')))
         .rejects.toMatchObject({ code: 'ENOENT' });
     }
   });
