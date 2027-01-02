@@ -49,7 +49,7 @@ jobs:
 
       - name: Run Codespaces GUI script tests
         if: runner.os == 'Linux'
-        run: bash scripts/codespaces/test-prepare-novnc-webroot.sh
+        run: bash -n scripts/codespaces/start-gui.sh scripts/codespaces/prepare-novnc-webroot.sh scripts/codespaces/test-prepare-novnc-webroot.sh && bash scripts/codespaces/test-prepare-novnc-webroot.sh
 
       - name: Type check
         run: npm run typecheck
