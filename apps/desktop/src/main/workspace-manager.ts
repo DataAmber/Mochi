@@ -1,12 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
-import {
-  mkdir,
-  open,
-  readFile,
-  rename,
-  unlink,
-} from 'node:fs/promises';
+import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import {
   initializeWorkspaceStorage,
@@ -65,11 +59,7 @@ function parseSettings(content: string): WorkspaceSettings {
     });
   }
 
-  if (
-    typeof value !== 'object' ||
-    value === null ||
-    Array.isArray(value)
-  ) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new Error('Mochi application settings must be an object');
   }
 
@@ -87,13 +77,12 @@ function parseSettings(content: string): WorkspaceSettings {
     throw new Error('Mochi application settings have an unsupported or invalid format');
   }
 
-  return {
-    schemaVersion: 1,
-    workspacePath: settings.workspacePath,
-  };
+  return { schemaVersion: 1, workspacePath: settings.workspacePath };
 }
 
-function toReadyState(workspace: Awaited<ReturnType<typeof loadWorkspace>>): WorkspaceState {
+function toReadyState(
+  workspace: Awaited<ReturnType<typeof loadWorkspace>>,
+): WorkspaceState {
   return WorkspaceStateSchema.parse({
     status: 'ready',
     workspacePath: workspace.rootPath,
@@ -166,7 +155,6 @@ export function createWorkspaceManager(
 ): WorkspaceManager {
   let state: WorkspaceState = { status: 'unconfigured' };
   let activeContext: WorkspaceStorageContext | undefined;
-  let activePath: string | undefined;
   let watcher: WorkspaceWatcher | undefined;
   let closed = false;
 
@@ -226,7 +214,6 @@ export function createWorkspaceManager(
     const previousWatcher = watcher;
 
     activeContext = context;
-    activePath = workspace.rootPath;
     watcher = startWatcher(workspace.rootPath, context);
     previousWatcher?.close();
 
@@ -248,10 +235,7 @@ export function createWorkspaceManager(
 
     let settings: WorkspaceSettings | undefined;
     try {
-      const content = await readFile(
-        join(options.userDataPath, 'settings.json'),
-        'utf8',
-      );
+      const content = await readFile(join(options.userDataPath, 'settings.json'), 'utf8');
       settings = parseSettings(content);
     } catch (error) {
       if (errorCode(error) !== 'ENOENT') {
@@ -288,10 +272,7 @@ export function createWorkspaceManager(
     try {
       workspace = await loadWorkspace(selectedPath);
     } catch (error) {
-      if (errorCode(error) !== 'ERR_WORKSPACE_NOT_INITIALIZED') {
-        throw error;
-      }
-
+      if (errorCode(error) !== 'ERR_WORKSPACE_NOT_INITIALIZED') throw error;
       const initializedContext = await initializeWorkspaceStorage(selectedPath);
       await initializedContext.close();
       workspace = await loadWorkspace(selectedPath);
@@ -317,7 +298,6 @@ export function createWorkspaceManager(
       closed = true;
       watcher?.close();
       watcher = undefined;
-      activePath = undefined;
       const context = activeContext;
       activeContext = undefined;
       if (context) await context.close();

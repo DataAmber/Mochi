@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { initializeWorkspaceStorage } from '@mochi/storage';
@@ -11,20 +11,15 @@ linuxDescribe('createWorkspaceManager', () => {
   let root: string;
   let userDataPath: string;
   let selectedPath: string | undefined;
-  let chooseDirectory: ReturnType<typeof vi.fn>;
+  let chooseDirectory: () => Promise<string | undefined>;
   let manager: ReturnType<typeof createWorkspaceManager>;
 
   beforeEach(async () => {
-    root = await import('node:fs/promises').then(({ mkdtemp }) =>
-      mkdtemp(join(tmpdir(), 'mochi-workspace-manager-')),
-    );
+    root = await mkdtemp(join(tmpdir(), 'mochi-workspace-manager-'));
     userDataPath = join(root, 'user-data');
     selectedPath = undefined;
     chooseDirectory = vi.fn(async () => selectedPath);
-    manager = createWorkspaceManager({
-      userDataPath,
-      chooseDirectory,
-    });
+    manager = createWorkspaceManager({ userDataPath, chooseDirectory });
   });
 
   afterEach(async () => {
@@ -33,9 +28,7 @@ linuxDescribe('createWorkspaceManager', () => {
   });
 
   it('starts unconfigured when no application settings exist', async () => {
-    await expect(manager.initialize()).resolves.toEqual({
-      status: 'unconfigured',
-    });
+    await expect(manager.initialize()).resolves.toEqual({ status: 'unconfigured' });
   });
 
   it('initializes a newly selected directory and persists its canonical path', async () => {
@@ -53,10 +46,7 @@ linuxDescribe('createWorkspaceManager', () => {
     const settings = JSON.parse(
       await readFile(join(userDataPath, 'settings.json'), 'utf8'),
     ) as { schemaVersion: number; workspacePath: string };
-    expect(settings).toEqual({
-      schemaVersion: 1,
-      workspacePath: selectedPath,
-    });
+    expect(settings).toEqual({ schemaVersion: 1, workspacePath: selectedPath });
     await expect(access(join(selectedPath, '.mochi', 'workspace.json'))).resolves.toBeUndefined();
   });
 
@@ -73,10 +63,7 @@ linuxDescribe('createWorkspaceManager', () => {
 
     const state = await manager.initialize();
 
-    expect(state).toMatchObject({
-      status: 'ready',
-      workspacePath,
-    });
+    expect(state).toMatchObject({ status: 'ready', workspacePath });
     expect(chooseDirectory).not.toHaveBeenCalled();
   });
 
