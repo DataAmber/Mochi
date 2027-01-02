@@ -12,6 +12,8 @@ export interface SourceListRequest {
 }
 
 export interface SourceChangesRequest {
+  readonly recordKind: string;
+  readonly since?: string;
   readonly cursor?: string;
   readonly pageSize?: number;
 }

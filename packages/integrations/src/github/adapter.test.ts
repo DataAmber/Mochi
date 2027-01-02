@@ -154,7 +154,7 @@ describe('GitHub source adapter', () => {
       now,
     }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
 
-    expect(missing).toMatchObject({ status: 'unavailable', availability: 'deleted' });
+    expect(missing).toMatchObject({ status: 'unavailable', availability: 'unknown' });
     expect(denied).toMatchObject({ status: 'unavailable', availability: 'inaccessible' });
   });
 

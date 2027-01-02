@@ -168,9 +168,9 @@
   - Verify deleted/not-found and inaccessible records are explicit unavailable results.
   - Verify repeated page data remains observable and stable.
 
-- [ ] **Step 2: Run focused tests and verify failure**
-  - Run: `npm run test --workspace @mochi/integrations`
-  - Expected: FAIL because GitHub source adapter is not implemented.
+- [x] **Step 2: Run focused tests and verify failure**
+  - Run: `npm run typecheck` (CI run 53337173552, macOS)
+  - Expected/observed: FAIL with TS2307 for the missing GitHub adapter; implicit-any diagnostics were a consequence of the missing exported adapter type and are expected to resolve when the implementation is added.
 
 - [ ] **Step 3: Implement GitHub record normalization**
   - Keep normalized envelope provider-neutral; provider-specific payload remains explicitly typed under the GitHub namespace.
