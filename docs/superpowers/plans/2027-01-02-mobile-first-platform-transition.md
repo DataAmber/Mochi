@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Follow the approved Product Strategy Spec and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
 
-**Status:** Planning baseline approved; implementation phases not started.  
+**Status:** Planning baseline pending review; implementation phases not started.  
 **Date:** 2027-01-02  
 **Strategy Spec:** [Mochi Product Strategy](../specs/2027-01-02-mobile-first-multi-platform-product-strategy.md)  
 **Authoritative roadmap:** [Project Plan](../../PROJECT_PLAN.md)
@@ -67,6 +67,7 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 - [x] Distinguish contractual supervision from Agent runtime enforcement.
 - [x] Select Mochi's own Spec-driven Development as the first Reference Workflow.
 - [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; accept the planning baseline.
+- [ ] Confirm the planning baseline; only after explicit acceptance may this Plan's status change to approved and this checklist item be checked.
 
 **Verification:** all three planning artifacts agree; links resolve; PR remains open and unmerged pending user review. Documentation changes do not claim application capability.
 
@@ -83,7 +84,16 @@ Feature Specs and plan tasks:
    - [ ] Define Markdown/JSON/YAML representations and mapping examples without requiring a rigid repository layout.
    - [ ] Add valid, incomplete, invalid, conflicting, and version-mismatch fixtures with deterministic validation tests.
 
-2. **Work-level Workflow Definition and Run**
+2. **Workflow discovery, inference, and user-defined authoring**
+   - [ ] Define discovery inputs across Project/Work Contracts, Specs, Plans, execution Task descriptions, repository artifacts/history, source metadata, and activity.
+   - [ ] Define candidate Workflow/Stage/requirement inference and artifact-to-stage mapping with source references, exact revisions where available, observation time, rationale, confidence, and ambiguity.
+   - [ ] Define Unknown and Conflicted outcomes for missing, inaccessible, stale, or contradictory discovery inputs; do not silently infer authoritative facts.
+   - [ ] Define human review/confirmation as a gate before a discovered candidate becomes an authoritative Work-bound Definition.
+   - [ ] Define direct user authoring/editing as a first-class alternative, with the same validation, confirmation, immutable-version, and historical-Run rules.
+   - [ ] Define Workflow Categories as optional discovery/classification aids, never a closed set of allowed Workflow types.
+   - [ ] Add fixtures/tests for high- and low-confidence candidates, conflicting sources, missing revisions, custom user-authored Workflows, rejected candidates, and confirmation/version transitions.
+
+3. **Work-level Workflow Definition and Run**
    - [ ] Inspect the existing Topic-scoped Workflow Definition, Run, Evaluation contracts, Event variants, tests, and their current linear ordered-prefix semantics.
    - [ ] Record a compatibility/evolution decision: reuse suitable versioning, ULID, timestamp, strict-schema, and immutable-history patterns; do not silently reinterpret Topic-scoped records as Work-scoped records.
    - [ ] Define reusable immutable Workflow Definition versions and Work binding to an exact Definition ID/version.
@@ -92,7 +102,7 @@ Feature Specs and plan tasks:
    - [ ] Define explicit migration/compatibility treatment for existing Topic Workflow records and the prior ordered-Step model.
    - [ ] Test Definition immutability/version binding, missing references, duplicate identities, invalid transitions, and preserved historical Runs.
 
-3. **Unified Domain Model**
+4. **Unified Domain Model**
    - [ ] Define source-independent Project, Work, Workflow Definition, Workflow Run, Stage Run, ContractReference, Source, Artifact, Evidence, and Assessment types.
    - [ ] Define authoritative source fields versus Mochi-owned observations, projections, and human confirmations.
    - [ ] Define Work-to-Workflow binding and identity resolution across sources.
@@ -119,7 +129,9 @@ Feature Specs and plan tasks:
 **Outcome:** Mochi can observe executor activity and determine which Stage requirements have supporting Evidence.
 
 1. **AI Task Observation and Mapping**
+   - [ ] Encode the Spec's ownership rule: the AI Executor creates, decomposes, sequences, maintains, and manages the lifecycle/status of its execution Tasks; humans own Work goals, scope, constraints, acceptance, and decisions, not the execution Task hierarchy.
    - [ ] Define a source-neutral observed Task contract: source identity, Task identity, title/description, status, dependencies, actor/executor, timestamps, activity, and revision/provenance where available.
+   - [ ] Define read/observe-only behavior for Mochi by default; any future Task write-back requires an explicit integration, permission, and authority contract.
    - [ ] Define explicit Task-to-Stage mapping roles: implements, supports, and verifies; permit multiple Tasks per Stage.
    - [ ] Permit one Task to support multiple Stages only through separately justified mappings.
    - [ ] Define declared versus inferred mappings; inferred mappings retain confidence, rationale, and reviewability.
@@ -234,7 +246,7 @@ Feature Specs and plan tasks:
 - Each Feature branch starts from the latest main and contains one independent Spec.
 - Follow AGENTS.md, docs/engineering/feature-lifecycle.md, and docs/engineering/testing.md.
 - Use the repository's Superpowers workflow for requirements analysis, planning, implementation, review, and verification.
-- Plan checklist items here are product-development tasks, not AI Executor Task records.
+- Plan checklist items here are Mochi engineering/product-development tasks, not AI Executor Task records; the product's execution Task hierarchy is owned and maintained by the AI Executor.
 - Update a Feature Spec Status only on lifecycle transitions; track task progress in its Plan.
 - Do not mark a Feature Done without review, applicable CI verification, and verified Acceptance Criteria.
 - Preserve completed historical work and its evidence; reassess reuse rather than rewriting history.
