@@ -171,29 +171,31 @@
 - [x] **Step 8: Run focused Storage tests and typecheck**. Include a regression proving that Topic rename or removal does not relocate or break Event/Snapshot data, while replacing/moving the Workspace storage root fails closed.
 - [x] **Step 9: Commit** as `feat(storage): persist events and snapshots in workspace storage`.
 
-### Task 6: Recoverable migration from Topic-local storage
+### Task 6: Fixtures, public documentation, and full verification
 
 **Files:**
-- Create: `packages/storage/src/workspace-migration.ts`
-- Create: `packages/storage/src/workspace-migration.test.ts`
-- Modify: `packages/storage/src/index.ts`
+- Modify: `demo/workspace/` (Workspace-owned registry and central metadata; keep Markdown files byte-identical)
+- Modify: `demo/README.md`
+- Modify: `docs/superpowers/specs/2027-01-02-m1-workspace-owned-storage-design.md`
+- Modify: `packages/storage/src/workspace.ts` (remove legacy-layout detection)
+- Modify: `.github/workflows/ci.yml`
+- Modify: this plan's Verification Record
 
 **Interfaces:**
-- `migrateWorkspaceStorage(workspacePath: string): Promise<WorkspaceMigrationResult>` performs explicit migration from the current Topic-local layout.
-- Migration journal is stored under Workspace `.mochi/migrations/<migration-id>.json` and records a strict versioned phase plus the inventory/progress needed to resume safely. If a journal exists without a committed `workspace.json`, normal loading must report migration-incomplete and must not initialize a fresh registry.
-- Migration copies existing Topic metadata, Document metadata, Event records, and Snapshot blobs into central `.mochi/topics/<topic-id>/`; source files are never removed by migration.
-- Registry publication is the final commit point after all destination records have been copied and verified.
-- Existing central destinations are accepted only when byte-identical (or matching the applicable Snapshot hash); conflicting bytes stop migration without overwriting either side.
-- The migration API is idempotent and can resume after interruption. Cleanup of old Topic-local `.mochi` directories is explicitly out of scope.
+- The checked-in demo Workspace uses the central layout and loads through `loadWorkspace()`.
+- New Workspaces are initialized directly through `initializeWorkspaceStorage(workspacePath)`.
+- Legacy Topic-local storage is not imported, inspected, or maintained. There is no migration API, journal, recovery path, or migration-specific error.
+- Normal Workspace Storage security guarantees remain unchanged.
 
-- [x] **Step 1: Write failing inventory/validation tests** for valid legacy Topic(s), empty Workspace, malformed Topic/Document/Event JSON, duplicate Topic IDs, duplicate Document IDs/paths, invalid Event IDs, corrupt Snapshot hashes, missing referenced Markdown files, symlinks, unsupported entries, and pre-existing central destination conflicts.
-- [x] **Step 2: Write failing interruption tests** for interruption during copy, after all copies but before registry publication, after registry publication, and rerunning migration against a partially migrated Workspace.
-- [x] **Step 3: Run focused migration tests** with `npx vitest run packages/storage/src/workspace-migration.test.ts`; confirm failure before implementation.
-- [x] **Step 4: Implement a read-only migration inventory phase** that validates all source records and builds a deterministic manifest before destination mutation.
-- [x] **Step 5: Implement journaled copy phases** for Topic metadata, Document metadata, Events, and Snapshots. Verify every destination before recording progress; never overwrite a conflicting file.
-- [x] **Step 6: Publish the Workspace registry atomically only after every central destination is verified**. On resume, compare existing destinations and continue only when they match the source.
-- [x] **Step 7: Verify legacy sources remain byte-for-byte unchanged** after successful migration and after simulated interruption.
-- [x] **Step 8: Run migration, Storage typecheck, and focused regression tests**; commit as `feat(storage): migrate topic-local data to workspace storage`.
+- [x] **Step 1: Add a fixture integrity test** proving Markdown body files and Topic/Document IDs remain unchanged.
+- [x] **Step 2: Convert the demo fixture** to central Workspace storage and document direct initialization; do not mutate Git configuration.
+- [x] **Step 3: Run focused package tests**: `npm run test --workspace @mochi/contracts` and `npm run test --workspace @mochi/storage`.
+- [x] **Step 4: Run repository verification**: `npm run typecheck`, `npm test`, and `npm run build`.
+- [x] **Step 5: Verify supported-platform behavior** with CI on Linux, macOS, and Windows. Run full Storage functional tests only on platforms where secure filesystem primitives are supported; assert explicit fail-closed behavior elsewhere.
+- [ ] **Step 6: Remove migration-only code and verify legacy data is ignored** without importing or modifying it. Remove the migration CI step and all migration-only tests/fixtures.
+- [ ] **Step 7: Review the complete diff** against every design acceptance criterion, this Plan, root `AGENTS.md`, and existing storage security requirements.
+- [ ] **Step 8: Record acceptance evidence** and keep the Spec in `In Review` until independent PR review is complete.
+- [ ] **Step 9: Commit** the final fixture, documentation, and verification record.
 
 ### Task 7: Fixtures, public documentation, and full verification
 
@@ -222,9 +224,9 @@
 
 ## Plan self-review
 
-- **Spec coverage:** Tasks 1–2 cover the strict registry, Workspace storage root, atomic updates, and symlink rejection. Task 3 covers central Topic/Document metadata, direct-child discovery, and registry-backed loading. Task 4 covers live rename monitoring, startup reconciliation, manual relinking, nested-move rejection, and unavailable Topics. Task 5 covers central Event/Snapshot persistence, stable Topic-ID addressing, and Workspace containment. Task 6 covers inventory, idempotent migration, interruption recovery, conflict handling, and source preservation. Task 7 covers demo compatibility, Git non-interference, cross-platform verification, and criterion-level evidence.
+- **Spec coverage:** Tasks 1–2 cover the strict registry, Workspace storage root, atomic updates, and symlink rejection. Task 3 covers central Topic/Document metadata, direct-child discovery, and registry-backed loading. Task 4 covers live rename monitoring, startup reconciliation, manual relinking, nested-move rejection, and unavailable Topics. Task 5 covers central Event/Snapshot persistence, stable Topic-ID addressing, and Workspace containment. Task 6 covers the demo, direct initialization, no-legacy-migration scope, Git non-interference, cross-platform verification, and criterion-level evidence.
 - **Interface consistency:** Tasks 3–6 all consume `WorkspaceStorageContext` from Task 2. Event/Snapshot APIs consistently take that context and stable Topic ID. Rename/relink operations update only registry directory names; central storage paths remain keyed by Topic ID.
-- **Review Focus coverage:** inode identity loss/ambiguity is tested in Task 4; symlink and root replacement in Tasks 2, 3, and 5; migration interruption/conflicts in Task 6; registry atomicity/concurrent replacement in Task 2; out-of-Workspace and nested moves in Task 4.
+- **Review Focus coverage:** inode identity loss/ambiguity is tested in Task 4; symlink and root replacement in Tasks 2, 3, and 5; registry atomicity/concurrent replacement in Task 2; out-of-Workspace and nested moves in Task 4.
 - **TDD:** Every implementation task begins with failing tests and a focused command. Full verification is reserved for the final task.
 - **Scope:** No UI, IPC, CLI, database, new runtime dependency, or automatic Git configuration change is included.
 
