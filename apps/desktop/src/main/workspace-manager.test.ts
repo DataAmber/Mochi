@@ -70,6 +70,44 @@ linuxDescribe('createWorkspaceManager', () => {
     expect(chooseDirectory).not.toHaveBeenCalled();
   });
 
+  it('rejects overlapping Workspace selections and keeps persisted and active paths consistent', async () => {
+    let resolveSelection: (path: string | undefined) => void = () => undefined;
+    chooseDirectory = vi.fn(
+      () => new Promise<string | undefined>((resolve) => {
+        resolveSelection = resolve;
+      }),
+    );
+
+    const selectedWorkspacePath = join(root, 'selected-workspace');
+    await mkdir(selectedWorkspacePath);
+    const firstSelection = manager.selectWorkspace();
+
+    await vi.waitFor(() => {
+      expect(chooseDirectory).toHaveBeenCalledOnce();
+    });
+
+    await expect(manager.selectWorkspace()).rejects.toThrow(
+      /workspace selection is already in progress/i,
+    );
+    expect(chooseDirectory).toHaveBeenCalledOnce();
+
+    resolveSelection(selectedWorkspacePath);
+    const state = await firstSelection;
+    const settings = JSON.parse(
+      await readFile(join(userDataPath, 'settings.json'), 'utf8'),
+    ) as { schemaVersion: number; workspacePath: string };
+
+    expect(state).toMatchObject({
+      status: 'ready',
+      workspacePath: selectedWorkspacePath,
+    });
+    expect(manager.getState()).toEqual(state);
+    expect(settings).toEqual({
+      schemaVersion: 1,
+      workspacePath: selectedWorkspacePath,
+    });
+  });
+
   it('keeps first-run state unchanged when the native picker is cancelled', async () => {
     await expect(manager.selectWorkspace()).resolves.toEqual({ status: 'unconfigured' });
     await expect(access(userDataPath)).rejects.toMatchObject({ code: 'ENOENT' });
