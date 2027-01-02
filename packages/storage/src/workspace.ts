@@ -128,13 +128,14 @@ async function hasLegacyTopicStorage(rootPath: string): Promise<boolean> {
 
 async function validateDocumentFiles(
   topicDirectory: string,
+  topicDescriptorPath: string,
   documents: Document[],
 ): Promise<WorkspaceDocument[]> {
   const loaded: WorkspaceDocument[] = [];
   const resolvedPaths = new Set<string>();
 
   for (const document of documents) {
-    const unresolvedPath = resolve(topicDirectory, ...document.path.split('/'));
+    const unresolvedPath = resolve(topicDescriptorPath, ...document.path.split('/'));
     assertWithinDirectory(
       topicDirectory,
       unresolvedPath,
@@ -233,6 +234,7 @@ async function openRegisteredTopicDirectory(
     }
     return {
       path: canonicalPath,
+      handle,
       identity: {
         dev: openedStats.dev.toString(),
         ino: openedStats.ino.toString(),
@@ -244,8 +246,9 @@ async function openRegisteredTopicDirectory(
       throw createLoadError(error.message, error.path, error, error.code);
     }
     throw createLoadError('Unable to safely open registered Topic directory', displayPath, error);
-  } finally {
+  } catch (error) {
     await handle?.close();
+    throw error;
   }
 }
 
@@ -369,7 +372,16 @@ export async function loadWorkspace(
           context,
           registration.topicId,
         );
-        const documents = await validateDocumentFiles(directory.path, metadata.documents);
+        const documents = await validateDocumentFiles(
+          directory.path,
+          join(access.rootDescriptorPath, registration.directoryName),
+          metadata.documents,
+        );
+        const currentStats = await lstat(join(access.rootDescriptorPath, registration.directoryName), { bigint: true });
+        const openedStats = await directory.handle.stat({ bigint: true });
+        if (currentStats.isSymbolicLink() || !currentStats.isDirectory() || currentStats.dev !== openedStats.dev || currentStats.ino !== openedStats.ino) {
+          throw createLoadError('Registered Topic directory changed during Workspace loading', join(access.rootPath, registration.directoryName));
+        }
         topics.push({
           directoryPath: directory.path,
           topic: metadata.topic,
@@ -380,6 +392,8 @@ export async function loadWorkspace(
           throw createLoadError(error.message, error.path, error, error.code);
         }
         throw error;
+      } finally {
+        await directory.handle.close();
       }
     }
 
