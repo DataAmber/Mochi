@@ -158,7 +158,8 @@
 
 ## Independent Review Record
 
-- **Follow-up review finding:** The initial review identified an Important race: overlapping `selectWorkspace()` calls could interleave validation, settings persistence, and activation. WorkspaceManager now rejects a second in-flight selection before opening another picker, with a `finally`-protected guard covering the complete transaction. A deterministic manager test verifies the second request is rejected and the persisted path matches the active state. Awaiting CI verification and a fresh independent review.
+- **Follow-up review finding:** The initial review identified an Important race: overlapping `selectWorkspace()` calls could interleave validation, settings persistence, and activation. WorkspaceManager now rejects a second in-flight selection before opening another picker, with a `finally`-protected guard covering the complete transaction. A deterministic manager test verifies the second request is rejected and the persisted path matches the active state.
+- **Follow-up verification:** CI run [53298200787](https://github.com/DataAmber/Mochi/actions/runs/53298200787) passed on Linux, Windows, and macOS for head `e8a1dca839d8816d53a4d190b55f49a2ef4b4086`. Linux manager tests passed (13 tests), full tests, typecheck, and desktop build passed. The follow-up fix has been self-reviewed; formal PR review is now requested. Manual GUI scenarios remain outstanding and are explicitly not claimed as verified.
 - **Base:** `b6632f34964d7b91da972043180e30823b0b62d3` (`main` at feature start)
 - **Head:** `ad5b3bee71c7f685f19daf318f34037108cd5ad6`
 - **Review:** Read-only review of all changed implementation, tests, contracts, and documentation against this Spec and Plan.
@@ -182,6 +183,6 @@
 | Full test suite | Same run | Passed on Linux, Windows, and macOS |
 | Desktop production build | Same run | Passed on Linux, Windows, and macOS |
 | Independent code review | Review record above, base `b6632f3` to head `ad5b3bee` | No Critical/Important findings |
-| PR CI | PR #24, head `87b806da54faf43f4369df62a0ff9bd441ec2612` | CI passed |
+| PR CI (follow-up fix) | [GitHub Actions run 53298200787](https://github.com/DataAmber/Mochi/actions/runs/53298200787), head `e8a1dca839d8816d53a4d190b55f49a2ef4b4086` | Passed on Linux, Windows, and macOS: typecheck, full tests, desktop build |
 | Manual desktop launch / picker flow | User launched Electron through Codespaces GUI, selected existing `/workspaces/Mochi/demo/workspace`, quit and relaunched; same Workspace path was restored | Passed for launch, native picker selection, and startup restoration; replacement cancellation/recovery paths pending |
 | Acceptance Criteria | Automated evidence plus user-confirmed GUI launch, existing Workspace selection, and restart restoration | Partial: remaining replacement and unavailable-path recovery scenarios pending |
