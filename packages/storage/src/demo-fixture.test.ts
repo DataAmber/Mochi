@@ -33,7 +33,7 @@ function gitBlobSha(bytes: Buffer): string {
 }
 
 describe('Workspace demo fixture', () => {
-  it('preserves every Markdown document byte-for-byte', async () => {
+  it('preserves Markdown Git blobs across platform checkout line endings', async () => {
     for (const fixture of markdownFixtures) {
       const bytes = await readFile(join(demoWorkspacePath, fixture.path));
       const normalizedBytes = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
