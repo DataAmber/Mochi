@@ -33,7 +33,8 @@ The human-facing management hierarchy and execution model are:
 | Workflow Definition | A reusable, immutable, versioned process Contract | Defines Stages, requirements, dependencies, and completion rules; P0 |
 | Workflow Run | One Work's execution under an exact Definition version | Preserves execution and assessment history; P0 |
 | Workflow Stage / Stage Run | A required outcome/verification boundary and its Run instance | Supports dependencies, conditions, parallelism, attempts, and rework; P0 |
-| AI Executor Task | A concrete execution item created and managed by an Agent/executor | Observed and mapped by Mochi; no comprehensive human Task management; P0 observation |
+| Workflow Discovery / Candidate | An inferred process model derived from existing work artifacts, awaiting human confirmation | Discovery-first default; provenance/confidence retained; P0 |
+| AI Executor Task | A concrete execution item created and managed by an Agent/executor | Executor owns the execution hierarchy; Mochi observes and maps it; P0 observation |
 | Evidence | Provenance-bearing input tied to a Stage requirement | Supports requirement and Stage assessment; P0 |
 
 The conceptual relationship is:
@@ -42,7 +43,7 @@ The conceptual relationship is:
 
 AI Executor Tasks and source activities are mapped explicitly to Stage Runs. Stage assessments inform Workflow Run and Work assessment; Works inform Project assessment.
 
-Humans create, prioritize, scope, and supervise Projects and Works, define desired outcomes and acceptance expectations, and make material decisions. AI Agents/executors decompose Work into concrete Tasks, manage execution, and update the artifacts they own. Mochi observes these Tasks and maps them to Workflow Stages. A Stage may be supported by multiple Tasks; a Task may support multiple Stages only through explicit, traceable mappings. Task completion alone never completes a Stage.
+Humans own Project/Work management: goals, desired outcomes, priority, scope, constraints, acceptance expectations, and material decisions. The AI Executor owns creation, decomposition, sequencing, maintenance, status, and lifecycle management of all execution-level Tasks it performs. Humans do not manually maintain this execution hierarchy as a normal Mochi responsibility. Mochi observes executor-owned Tasks and maps them to Workflow Stages without silently mutating their records. A Stage may be supported by multiple Tasks; a Task may support multiple Stages only through explicit, traceable mappings. Task completion alone never completes a Stage.
 
 **Terminology boundary:** checklist items in the Product Development Plan are Mochi engineering/planning tasks, not AI Executor Task records in a user's Work.
 
@@ -61,13 +62,15 @@ The home experience is the user's single daily entry point. It provides:
 
 Versioned Project and Work Contracts declare identity, intent, goals, expected outcomes, constraints, deliverables, acceptance expectations, relationships, and source references.
 
-A versioned Workflow Definition is a separate reusable Contract describing how a Work should progress and how its outcomes are assessed. A Work binds to an exact Definition ID/version. Published Definition versions are immutable; a new version does not silently alter an existing Run.
+A versioned Workflow Definition is a separate reusable Contract describing how a Work should progress and how its outcomes are assessed. Mochi supports two acquisition paths: it first infers candidate Workflows from existing Contracts, Specs, Plans, Task descriptions, repository artifacts/history, source metadata, and activity; users may also create or edit Definitions directly. Inferred candidates retain source references/revisions, observation times, rationale, confidence, and ambiguity, and require human review/confirmation before becoming authoritative. Missing or conflicting sources remain Unknown/Conflicted. Workflow Categories are advisory, not a closed catalogue. A Work binds only to an exact confirmed Definition ID/version. Published Definition versions are immutable; a new version does not silently alter an existing Run.
 
 The Contract Owner or authoritative source maintains true Project/Work intent and state. Mochi reads, validates, maps, and assesses it. Mochi-owned observations, projections, Comments, Evidence links, and human confirmations remain distinct from authoritative source data.
 
 ### 3.3 Workflow Supervision
 
-Each assessed Work uses a Workflow Definition and corresponding Workflow Run. Definitions describe Stages, required outcomes, required Evidence, acceptance/completion criteria, dependencies, permitted transitions, conditional branches, and rework/retry behavior.
+Mochi should understand the user's existing working method before asking the user to design a Workflow. Discovery-first inference from existing work artifacts is the default path; direct user-defined Workflow authoring and editing is also supported. Inferred candidates are never authoritative until human confirmation and retain provenance, confidence, and source revision context. Categories may guide discovery but cannot restrict custom Workflows.
+
+Each assessed Work uses a confirmed Workflow Definition and corresponding Workflow Run. Definitions describe Stages, required outcomes, required Evidence, acceptance/completion criteria, dependencies, permitted transitions, conditional branches, and rework/retry behavior.
 
 Runs instantiate Stage Runs and preserve attempts, mappings, Evidence, and assessment history. Progress is not assumed to be a fixed linear checklist: dependencies, parallel Stages, conditional Stages, and rework paths must be representable.
 
@@ -145,7 +148,7 @@ Responsibility boundaries:
 |---|---|
 | Project / Work Owner (human) | Creates and prioritizes Projects/Works; defines goals, constraints, acceptance expectations; makes decisions and confirms outcomes |
 | Workflow Definition Owner | Defines and versions reusable process, Stage requirements, dependencies, transitions, and completion rules |
-| AI Agent / executor | Decomposes and manages concrete execution Tasks; performs work; updates owned artifacts; reports claims and results |
+| AI Agent / executor | Owns creation, decomposition, sequencing, maintenance, status, and lifecycle of its execution Tasks; performs work; updates owned artifacts; reports claims and results |
 | Source adapter | Retrieves Contracts, Workflow Definitions, Tasks, activities, artifacts, revisions, Evidence, errors, and access constraints |
 | Mochi | Observes/maps execution, validates Contracts, records Runs, links Stage Evidence, assesses progress, presents attention, supports Review, and prepares Handoffs |
 | Human Reviewer | Reviews Evidence and assessments, resolves conflicts, makes decisions, and confirms acceptance |
@@ -186,12 +189,17 @@ M0/M1 remain historical implementation. Their existence does not imply the new P
 ### P0 — Work, Workflow, and Domain Foundation
 
 - Define versioned Project and Work Contracts and source-of-truth boundaries.
-- Define reusable immutable Workflow Definitions and Work binding to exact versions.
+- Define discovery-first Workflow inference from existing Contracts, Specs, Plans, Task descriptions, repository artifacts/history, source metadata, and activity.
+- Preserve provenance, source revisions, observation times, rationale, confidence, and ambiguity for candidate Workflow/Stage/requirement mappings; surface missing/conflicting inputs as Unknown/Conflicted.
+- Provide direct user-defined Workflow authoring/editing and require human confirmation before any candidate becomes an authoritative Work-bound Definition.
+- Treat Workflow Categories as optional discovery aids, never as a closed catalogue.
+- Define reusable immutable Workflow Definitions and Work binding to exact confirmed versions.
 - Define Work-scoped Workflow Runs and Stage Run identity, attempts, dependencies, transitions, conditions, and rework.
 - Inspect and explicitly evolve/bridge existing Topic-scoped linear Workflow contracts without silently changing their meaning.
 - Define source-independent Project/Work/Workflow/Task/Evidence/Assessment domain types.
+- Define the ownership contract: humans own Project/Work intent and decisions; AI Executors own the complete execution-level Task lifecycle; Mochi observes/maps by default and does not silently mutate executor records.
 
-**Exit criteria:** approved Contracts and deterministic mapping rules represent a Work under a versioned Workflow while preserving historical Run semantics and existing data compatibility.
+**Exit criteria:** approved Contracts and deterministic mapping rules represent a Work under a human-confirmed, versioned Workflow; both discovery and user-authoring paths are represented; provenance and uncertainty are preserved; executor Task ownership is unambiguous; historical Run semantics and existing data compatibility are preserved.
 
 ### P0 — Mochi SDLC Reference Workflow
 
@@ -203,7 +211,7 @@ M0/M1 remain historical implementation. Their existence does not imply the new P
 
 ### P0 — AI Task Observation and Stage Evidence
 
-- Observe Agent-created execution Tasks and source activities.
+- Observe AI Executor-owned execution Tasks and source activities; the Agent owns Task creation/decomposition/maintenance/status/lifecycle, while Mochi observes and maps without default write-back.
 - Map Tasks explicitly to Stage Runs with declared/inferred provenance and confidence.
 - Define Stage requirement Evidence with source, exact revision, observation time, kind/role, provenance, and Task/activity linkage.
 - Distinguish executor claims from independently observed artifacts, test results, reviews, approvals, and operational observations.
@@ -278,7 +286,7 @@ M0/M1 remain historical implementation. Their existence does not imply the new P
 
 - Project Plan 2.0.0 established an Android-P0, mobile-first Topic/document-review direction.
 - Project Plan 3.0.0 replaced that product definition with the Contract-driven Personal Work Command Center.
-- This PR review refinement keeps version **3.0.0** and makes Workflow, Agent Task observation, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence.
+- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence.
 - Existing M0/M1 work and Topic-scoped Workflow contracts remain historical implementation and potential reuse; they do not prove the new Work-level model is implemented.
 - PR #27 carries the strategy, development plan, and Project Plan refinements. It remains open and unmerged pending user review.
 - No new application implementation, Work-level Workflow runtime, Agent integration, Stage Evidence assessment engine, or Runtime Enforcement is claimed by this documentation update.
