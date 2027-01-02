@@ -1,4 +1,8 @@
+import { SourceRecordIdentitySchema } from '@mochi/contracts';
 import { z } from 'zod';
+
+export { SourceRecordIdentitySchema } from '@mochi/contracts';
+export type { SourceRecordIdentity } from '@mochi/contracts';
 
 const UtcDateTimeSchema = z.iso.datetime({ precision: 3 });
 
@@ -10,7 +14,7 @@ export const SourceCapabilitySchema = z.enum([
 
 export const SourceProviderSchema = z
   .object({
-    id: z.string().min(1),
+    providerKey: z.string().min(1),
     displayName: z.string().min(1),
     capabilities: z.array(SourceCapabilitySchema),
   })
@@ -19,24 +23,15 @@ export const SourceProviderSchema = z
 export const SourceConnectionSchema = z
   .object({
     id: z.string().min(1),
-    providerId: z.string().min(1),
+    providerKey: z.string().min(1),
     accessState: z.enum(['available', 'limited', 'revoked', 'unavailable']),
     grantedCapabilities: z.array(SourceCapabilitySchema),
   })
   .strict();
 
-export const SourceRecordReferenceSchema = z
-  .object({
-    providerId: z.string().min(1),
-    recordKind: z.string().min(1),
-    externalId: z.string().min(1),
-    url: z.url().optional(),
-  })
-  .strict();
-
 export const SourceProvenanceSchema = z
   .object({
-    providerId: z.string().min(1),
+    providerKey: z.string().min(1),
     endpoint: z.string().min(1),
     requestId: z.string().min(1).optional(),
   })
@@ -51,7 +46,7 @@ export const SourceAvailabilitySchema = z.enum([
 
 export const SourceObservationSchema = z
   .object({
-    reference: SourceRecordReferenceSchema,
+    reference: SourceRecordIdentitySchema,
     sourceRevision: z.string().min(1).optional(),
     retrievedAt: UtcDateTimeSchema,
     provenance: SourceProvenanceSchema,
@@ -63,7 +58,7 @@ export const SourceObservationSchema = z
 export const SourceUnavailableResultSchema = z
   .object({
     status: z.literal('unavailable'),
-    reference: SourceRecordReferenceSchema,
+    reference: SourceRecordIdentitySchema,
     availability: z.enum(['inaccessible', 'deleted', 'unknown']),
     retrievedAt: UtcDateTimeSchema,
     provenance: SourceProvenanceSchema,
@@ -84,7 +79,7 @@ export const SourceReadResultSchema = z.discriminatedUnion('status', [
 
 export const SourceFailureSchema = z
   .object({
-    reference: SourceRecordReferenceSchema.optional(),
+    reference: SourceRecordIdentitySchema.optional(),
     category: z.enum([
       'rate-limited',
       'permission-denied',
@@ -136,7 +131,6 @@ export const SourcePageSchema = z
 export type SourceCapability = z.infer<typeof SourceCapabilitySchema>;
 export type SourceProvider = z.infer<typeof SourceProviderSchema>;
 export type SourceConnection = z.infer<typeof SourceConnectionSchema>;
-export type SourceRecordReference = z.infer<typeof SourceRecordReferenceSchema>;
 export type SourceProvenance = z.infer<typeof SourceProvenanceSchema>;
 export type SourceAvailability = z.infer<typeof SourceAvailabilitySchema>;
 export type SourceObservation<TPayload = unknown> = Omit<

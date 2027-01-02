@@ -8,7 +8,7 @@ export {
   SourceProviderSchema,
   SourceProvenanceSchema,
   SourceReadResultSchema,
-  SourceRecordReferenceSchema,
+  SourceRecordIdentitySchema,
   SourceUnavailableResultSchema,
 } from './contracts.js';
 
@@ -22,7 +22,7 @@ export type {
   SourceProvider,
   SourceProvenance,
   SourceReadResult,
-  SourceRecordReference,
+  SourceRecordIdentity,
   SourceUnavailableResult,
 } from './contracts.js';
 

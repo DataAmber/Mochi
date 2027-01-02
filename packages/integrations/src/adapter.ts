@@ -3,7 +3,7 @@ import type {
   SourcePage,
   SourceProvider,
   SourceReadResult,
-  SourceRecordReference,
+  SourceRecordIdentity,
 } from './contracts.js';
 
 export interface SourceListRequest {
@@ -22,7 +22,7 @@ export interface SourceChangesRequest {
 export interface SourceAdapter<TPayload = unknown> {
   readonly provider: SourceProvider;
   readonly connection: SourceConnection;
-  getRecord(reference: SourceRecordReference): Promise<SourceReadResult<TPayload>>;
+  getRecord(reference: SourceRecordIdentity): Promise<SourceReadResult<TPayload>>;
   listRecords(request: SourceListRequest): Promise<SourcePage<TPayload>>;
   listChanges(request: SourceChangesRequest): Promise<SourcePage<TPayload>>;
 }
