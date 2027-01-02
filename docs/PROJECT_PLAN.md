@@ -4,7 +4,7 @@
 > **Updated:** 2027-01-02  
 > **Baseline:** Contract-driven Personal Work Command Center  
 >
-> This is the authoritative product direction, scope, domain foundation, roadmap, and delivery principles for Mochi. Feature-level behavior, schemas, architecture decisions, and implementation details belong in separate approved Specs and Plans.
+> This document records the current proposed product direction, scope, domain foundation, roadmap, and delivery principles for Mochi. The revised strategy and planning baseline remain pending review and explicit user acceptance. Feature-level behavior, schemas, architecture decisions, and implementation details belong in separate approved Specs and Plans.
 >
 > **Versioning:** This version tracks this Project Plan and roadmap, not the application release. Version 2.0.0 established a mobile-first, Android-P0 Topic/document-review direction; 3.0.0 replaced that product definition with the Contract-driven Work Command Center. This revision refines the 3.0.0 roadmap in response to PR #27 review; it does not introduce another product-direction major version.
 
@@ -20,7 +20,7 @@ The daily loop is:
 
 The user should not need to reconstruct project status by visiting multiple tools or maintain duplicate progress fields in Mochi.
 
-The approved product definition is recorded in [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md). The phased delivery tasks are in [Mochi Product Development Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md).
+The current proposed product definition is recorded in [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md) (Pending Review). The phased delivery tasks are in [Mochi Product Development Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md) (Planning baseline pending review).
 
 ## 2. Product Hierarchy and Domain Model
 
@@ -32,7 +32,7 @@ The human-facing management hierarchy and execution model are:
 | Work | An independently meaningful outcome within a Project | Human-managed; primary unit of priority, supervision, and acceptance; P0 |
 | Workflow Definition | A reusable, immutable, versioned process Contract | Discovered as a candidate or authored directly; human-confirmed before binding; P0 |
 | Workflow Run | One Work's execution under an exact Definition version | Preserves execution and assessment history; P0 |
-| Workflow Stage / Stage Run | A required outcome/verification boundary and its Run instance | Supports dependencies, conditions, parallelism, attempts, and rework; P0 |
+| Workflow Stage / Stage Run | A required outcome/verification boundary and its Run instance | Tracks execution lifecycle separately from assessment outcome; supports dependencies, conditions, parallelism, attempts, and rework; P0 |
 | Workflow Discovery / Candidate | An inferred process model derived from existing work artifacts, awaiting human confirmation | Discovery-first default; provenance/confidence retained; P0 |
 | AI Executor Task | A concrete execution item created and managed by an Agent/executor | Executor owns the execution hierarchy; Mochi observes and maps it; P0 observation |
 | Evidence | Provenance-bearing input tied to a Stage requirement | Supports requirement and Stage assessment; P0 |
@@ -72,7 +72,12 @@ Mochi should understand the user's existing working method before asking the use
 
 Each assessed Work uses a confirmed Workflow Definition and corresponding Workflow Run. Definitions describe Stages, required outcomes, required Evidence, acceptance/completion criteria, dependencies, permitted transitions, conditional branches, and rework/retry behavior.
 
-Runs instantiate Stage Runs and preserve attempts, mappings, Evidence, and assessment history. Progress is not assumed to be a fixed linear checklist: dependencies, parallel Stages, conditional Stages, and rework paths must be representable.
+Runs instantiate Stage Runs and preserve attempts, mappings, Evidence, and assessment history. Each Stage Run has two independent state dimensions:
+
+- **Execution lifecycle:** Pending, Ready, In progress, Blocked, Awaiting evidence, or Completed. This describes execution progress; Completed means the attempt ended, not that acceptance passed.
+- **Assessment outcome:** Unknown, Not met, Satisfied, Conflicted, or Not applicable. This is derived from requirement assessments and Evidence, independently of execution lifecycle.
+
+For example, In progress + Unknown, Blocked + Not met, and Completed + Not met are all valid combinations. Completed never implies Satisfied; absence of Evidence remains Unknown. These dimensions must remain separate in the domain model, UI, and roll-up rules. Progress is not assumed to be a fixed linear checklist: dependencies, parallel Stages, conditional Stages, and rework paths must be representable.
 
 The first validation instance is Mochi's own Spec-driven Development process. This is a concrete Reference Workflow, not a requirement that every Mochi user adopt SDLC and not a commitment to build a general-purpose automation engine.
 
@@ -220,12 +225,14 @@ M0/M1 remain historical implementation. Their existence does not imply the new P
 
 ### P0 — Evidence-based Assessment and Attention
 
-- Define Unknown, Not met, Satisfied, Conflicted, and Not applicable requirement states.
-- Assess Stage Runs from requirements/Evidence and Workflow Runs from Stage dependencies, conditions, and rework.
+- Define Unknown, Not met, Satisfied, Conflicted, and Not applicable requirement/Stage assessment outcomes.
+- Define the independent Stage execution lifecycle (Pending, Ready, In progress, Blocked, Awaiting evidence, Completed) and permitted transitions.
+- Assess Stage outcomes from requirements/Evidence independently of execution lifecycle; assess Workflow Runs from Stage dependencies, conditions, and rework.
+- Verify valid cross-dimension combinations, including In progress + Unknown, Blocked + Not met, and Completed + Not met/Unknown/Conflicted; Completed must never imply Satisfied.
 - Derive Work and Project assessments with explicit rules, freshness, confidence, and uncertainty.
 - Surface blockers, stale work, missing/failed verification, review needs, and decisions.
 
-**Exit criteria:** deterministic, evidence-backed assessments; missing Evidence remains Unknown; PR merge alone cannot mark a Work complete.
+**Exit criteria:** deterministic, evidence-backed assessments; missing Evidence remains Unknown; Stage lifecycle and assessment outcomes remain independent; PR merge or Stage execution completion alone cannot mark a Work complete.
 
 ### P0 — Daily Portfolio and Work Workspace
 
@@ -286,7 +293,7 @@ M0/M1 remain historical implementation. Their existence does not imply the new P
 
 - Project Plan 2.0.0 established an Android-P0, mobile-first Topic/document-review direction.
 - Project Plan 3.0.0 replaced that product definition with the Contract-driven Personal Work Command Center.
-- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence. The associated Product Development Plan remains **pending review** until the user accepts the baseline.
+- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, separate Stage execution lifecycle and assessment outcomes, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence. The Strategy Spec is **Pending Review** and the associated Product Development Plan remains **pending review** until the user accepts the baseline.
 - Existing M0/M1 work and Topic-scoped Workflow contracts remain historical implementation and potential reuse; they do not prove the new Work-level model is implemented.
 - PR #27 carries the strategy, development plan, and Project Plan refinements. It remains open and unmerged pending user review.
 - No new application implementation, Work-level Workflow runtime, Agent integration, Stage Evidence assessment engine, or Runtime Enforcement is claimed by this documentation update.
