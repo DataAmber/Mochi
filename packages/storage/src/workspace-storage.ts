@@ -50,8 +50,10 @@ export interface WorkspaceStorageAccess {
   readonly rootPath: string;
   readonly storagePath: string;
   readonly topicsPath: string;
+  readonly rootDescriptorPath: string;
   readonly storageDescriptorPath: string;
   readonly topicsDescriptorPath: string;
+  readonly rootHandle: FileHandle;
   readonly storageHandle: FileHandle;
   readonly topicsHandle: FileHandle;
 }
@@ -278,8 +280,10 @@ export async function getWorkspaceStorageAccess(
       rootPath: internal.rootPath,
       storagePath: internal.storagePath,
       topicsPath: internal.topicsPath,
+      rootDescriptorPath: descriptorPath(internal.rootHandle),
       storageDescriptorPath: descriptorPath(internal.storageHandle),
       topicsDescriptorPath: descriptorPath(internal.topicsHandle),
+      rootHandle: internal.rootHandle,
       storageHandle: internal.storageHandle,
       topicsHandle: internal.topicsHandle,
     };
