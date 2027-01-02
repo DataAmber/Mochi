@@ -75,7 +75,7 @@
   - Run: `npm run build`
   - Expected: all commands exit 0; GitHub Actions CI is green for the feature branch.
 
-- [ ] **Step 6: Review the complete diff and record verification.**
+- [x] **Step 6: Review the complete diff and record verification.**
   - Verify only the intended files changed, the package source fixture remains unchanged, Xvfb remains `1280x800x24`, and websockify/VNC remain loopback-only.
   - Record the exact CI run, review result, and any manual mobile/desktop checks that cannot be performed in CI.
 
@@ -88,5 +88,8 @@
 - RED: GitHub Actions run [#53301805125](https://github.com/DataAmber/Mochi/actions/runs/53301805125) failed at the newly added Linux GUI script test with exit 127 because the helper did not yet exist; this is the expected pre-implementation failure. The macOS and Windows jobs passed.
 - noVNC compatibility correction: Ubuntu 24.04 provides noVNC 1.3.0; upstream release notes identify `defaults.json` support as a 1.6.0 feature. The 1.3.0 UI reads URL and saved browser settings, so the design now seeds `localStorage.resize` only when absent.
 - RED (corrected behavior): the updated local fixture test failed against the earlier helper because it symlinked `vnc.html` instead of generating the patched runtime copy. The new implementation passes the fixture test locally with the helper at mode 100644, invoked through Bash.
-- GREEN: final branch CI is pending; record the exact run after all checks complete.
+- Local integration: the fixture overlay was served through the installed websockify process; HTTP requests for the patched `vnc.html` and symlinked `app/`, `core/`, and `vendor/` assets all succeeded.
+- Static self-review: the diff contains only the seven planned files, has no trailing whitespace, preserves Xvfb `1280x800x24`, preserves x11vnc loopback binding, and points websockify only at the private runtime overlay. No remaining Critical or Important findings.
+- CI run [#53302584729](https://github.com/DataAmber/Mochi/actions/runs/53302584729): Ubuntu 24.04 and Windows jobs passed; macOS job was queued when PR #26 was opened. Step 5 remains open until the matrix completes.
+- Live Codespaces startup and real phone/desktop browser interaction remain unverified and are explicitly called out in PR #26.
 - Mobile/desktop browser interaction requires a live Codespaces session and remains unverified unless manually exercised.
