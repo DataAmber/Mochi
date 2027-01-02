@@ -15,6 +15,13 @@ https://github.com/DataAmber/Mochi.git
 
 ## Execution Requirements
 
+- **GitHub Issues are the single source of truth for the canonical Feature backlog and Feature-level scope, dependencies, status, blockers, and progress.** When identifying or selecting the next Feature, inspect the current GitHub Issues directly, including their dependencies and acceptance context, and reconcile them with the actual repository state, Specs, Plans, commits, PRs, and CI/verification results. Do not select work from the Project Plan or `docs/FEATURE_BACKLOG.md` alone.
+- **A GitHub Issue is a mandatory entry gate for all development work: no Issue, no development.** Before implementation or other Feature-level engineering work begins, identify the corresponding open Issue and ensure it accurately captures the intended scope, requirements, dependencies, and acceptance criteria. Start development from that Issue—not from a chat request, discussion, Project Plan entry, Spec, or ad hoc task description alone.
+- When a user raises a problem, requirement, or idea that may require development, first search the existing Issues. If a suitable Issue already exists, update it to capture the clarified or changed scope and acceptance criteria. If a related Issue exists but does not adequately cover the work, determine whether it should be extended or whether a separate Issue is warranted; avoid duplicate Issues. If no suitable Issue exists, create a new Issue with clear scope and acceptance criteria before starting development.
+- Until the relevant Issue has been created or updated and is sufficiently clear, limit work to discussion, investigation, and requirements clarification. Do not begin implementation or make product-code changes. Creating or refining the Issue is the required next step, not a reason to silently proceed without one.
+- `docs/PROJECT_PLAN.md` defines accepted product direction and broad phases. `docs/FEATURE_BACKLOG.md` is foundational planning context only: its Epic taxonomy, Feature links, and dependency/sequence examples are reference snapshots, not an authoritative or maintained Feature list. If either document conflicts with current GitHub Issues, Issues take precedence.
+- Do not create or maintain a parallel Feature backlog in planning documents. Update those documents only when foundational product direction, planning assumptions, or Epic-level rationale changes—not to mirror routine Feature changes or progress.
+
 - Feature Status definitions and transitions are maintained in [docs/engineering/feature-lifecycle.md](docs/engineering/feature-lifecycle.md). Keep the detailed lifecycle rules there; do not duplicate them in this file.
 - Repository-wide testing conventions and test-runner-specific behavior are maintained in [docs/engineering/testing.md](docs/engineering/testing.md). Keep the detailed rules there; do not duplicate them in this file.
 
@@ -55,5 +62,6 @@ Choose the simplest solution that correctly satisfies the requirements. Apply th
 - Develop each independent Feature Spec on its own feature branch, created from the latest `main`.
 - Keep each feature branch scoped to one independent Spec; do not accumulate unrelated Specs on the same branch.
 - After implementation, tests, and code review are complete, proactively open a pull request.
-- Merge the completed branch into `main` after pull request review and successful verification.
+- After the PR is opened and reviewed, perform User Acceptance Testing (UAT) when it is applicable or useful for the Feature. UAT is optional; it does not replace automated tests, required CI checks, or code review. Record relevant UAT results and acceptance in the Issue or PR.
+- Merge the completed branch into `main` only after PR review and all required verification checks pass, and after any planned UAT has been completed and accepted. If UAT is not applicable, proceed without it.
 - Start the next independent Spec only after the previous branch has merged into `main`, and create its branch from the latest `main`.

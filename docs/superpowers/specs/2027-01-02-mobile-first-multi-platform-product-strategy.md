@@ -1,6 +1,6 @@
 # Mochi Product Strategy — Personal Work Command Center
 
-- Status: Pending Review (this revised strategy has not yet been accepted)
+- Status: Accepted (explicit user acceptance recorded 2027-01-02; PR #27 merged)
 - Date: 2027-01-02
 - Scope: Product direction, domain concepts, core workflows, product boundaries, and roadmap foundation. Detailed feature behavior, schemas, and implementation belong in separate Feature Specs.
 
@@ -331,6 +331,6 @@ Mochi's own Spec-driven Development is the first concrete Reference Workflow use
 
 This reference process is not required of every Mochi user. It must support parallel work where dependencies allow, conditional stages such as release validation, and rework paths that return work to an earlier stage. A review rejection or failed acceptance check creates explicit rework; it does not erase prior evidence or history.
 
-The Reference Workflow is a validation fixture for the smallest useful Workflow capability, not a commitment to build a general-purpose workflow engine. The authoritative milestone order and delivery status live in [the Project Plan](../../PROJECT_PLAN.md); the detailed task breakdown lives in the [Product Development Plan](../plans/2027-01-02-mobile-first-platform-transition.md).
+The Reference Workflow is a validation fixture for the smallest useful Workflow capability, not a commitment to build a general-purpose workflow engine. The product-level outcomes and principles live in [the Project Plan](../../PROJECT_PLAN.md). GitHub Issues are the single source of truth for the canonical Feature backlog and Feature-level dependencies/progress. The [Feature Backlog](../../FEATURE_BACKLOG.md) is only a foundational planning reference with an initial Epic grouping and non-authoritative dependency snapshot; detailed strategic phase context lives in the [Product Development Plan](../plans/2027-01-02-mobile-first-platform-transition.md).
 
 This strategy refines the prior Topic-centric, Android-P0 product assumption. Existing implementation and completed work remain repository history and may be reused only after the new Feature Specs validate their fit. No existing code or milestone is implicitly deleted or declared obsolete by this strategy alone.

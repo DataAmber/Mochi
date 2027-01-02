@@ -1,13 +1,17 @@
 # Mochi Product Development Plan
 
-> **For agentic workers:** Follow the current Product Strategy Spec (pending review) and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
+> **For agentic workers:** Follow the accepted Product Strategy Spec and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
 
-**Status:** Planning baseline pending review; implementation phases not started.  
+**Status:** Planning baseline accepted on 2027-01-02; implementation phases not started.  
 **Date:** 2027-01-02  
 **Strategy Spec:** [Mochi Product Strategy](../specs/2027-01-02-mobile-first-multi-platform-product-strategy.md)  
-**Authoritative roadmap:** [Project Plan](../../PROJECT_PLAN.md)
+**Planning references:** [Project Plan](../../PROJECT_PLAN.md) and [Feature Backlog](../../FEATURE_BACKLOG.md). GitHub Issues are the single source of truth for the canonical Feature backlog and Feature-level dependencies/status/progress.
 
 ## 1. Goal
+
+## Feature selection authority
+
+This Plan describes the accepted strategic direction and broad implementation phases; it is not the operational Feature queue. When deciding what to implement next, inspect the current GitHub Feature Issues first, then verify their dependencies against the current repository, approved Specs/Plans, commits, open/merged PRs, and CI/acceptance evidence. Use this Plan and `docs/FEATURE_BACKLOG.md` as context for intent and high-level sequencing only. Never infer that a Feature is currently actionable or next merely because it appears here. If planning references and Issues disagree, the current Issues and repository evidence take precedence.
 
 Establish Mochi as the user's Personal Work Command Center: one daily entry point for understanding Projects and Works, supervising each Work through an explicit Workflow, observing AI execution Tasks, assessing Stage-specific Evidence, identifying human attention, reviewing source artifacts, making decisions, and directing executors through contextual Action Contracts and Handoffs.
 
@@ -58,7 +62,7 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 
 ### Phase 0 — Product Strategy Baseline
 
-**Outcome:** one coherent proposed product definition and a consistent roadmap, pending explicit user acceptance.
+**Outcome:** one coherent accepted product definition and a consistent roadmap. Implementation remains gated by dedicated Feature Specs, Plans, and verification.
 
 - [x] Define Mochi as the Personal Work Command Center and establish Project/Work as the human management surface.
 - [x] Define Workflow Definition, Workflow Run, and Workflow Stage as first-class Work-level concepts.
@@ -67,9 +71,9 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 - [x] Separate Stage execution lifecycle from assessment outcome; explicitly prohibit treating Completed as Satisfied.
 - [x] Distinguish contractual supervision from Agent runtime enforcement.
 - [x] Select Mochi's own Spec-driven Development as the first Reference Workflow.
-- [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; explicitly accept the planning baseline. Only after that confirmation may this Plan's status change to approved and this item be checked.
+- [x] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; explicitly accept the planning baseline (user confirmation recorded 2027-01-02).
 
-**Verification:** all three planning artifacts agree; links resolve; PR remains open and unmerged pending user review. Documentation changes do not claim application capability.
+**Verification:** the three planning artifacts agree; links resolve; PR #27 merged into main and main CI run #53317519962 passed. Documentation changes do not claim application capability.
 
 ### Phase 1 — Work, Workflow, and Domain Foundation (P0)
 
@@ -269,7 +273,7 @@ Feature Specs and plan tasks:
 | 7 — Action Contract/Handoff | Not started | Approved Action Contract and supervisory Handoff Feature Spec |
 | 8 — Reassessment/integrations | Deferred until earlier loop validated | Evidence-backed closure; separate Agent runtime, routing, and platform Features |
 
-This is a product-level dependency sequence, not authorization to implement all phases together. Select the next Feature only after inspecting actual repository code, existing Specs/Plans, open PRs, commits, and verification evidence. Prefer the smallest independently useful vertical slice that satisfies the next unmet dependency.
+This is a product-level dependency sequence, not authorization to implement all phases together or an operational Feature queue. Select the next Feature from the current GitHub Issues: inspect their current scope, dependencies, and acceptance context, then reconcile them with actual repository code, existing Specs/Plans, open PRs, commits, and verification evidence. Use this Plan and the Feature Backlog document only as planning context. Prefer the smallest independently useful vertical slice that satisfies the next unmet dependency.
 
 ## 8. Verification Record for This Planning Revision
 

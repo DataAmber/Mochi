@@ -4,7 +4,7 @@
 > **Updated:** 2027-01-02  
 > **Baseline:** Contract-driven Personal Work Command Center  
 >
-> This document records the current proposed product direction, scope, domain foundation, roadmap, and delivery principles for Mochi. The revised strategy and planning baseline remain pending review and explicit user acceptance. Feature-level behavior, schemas, architecture decisions, and implementation details belong in separate approved Specs and Plans.
+> This document records the accepted product direction, scope, domain foundation, roadmap, and delivery principles for Mochi. The revised strategy and planning baseline were explicitly accepted by the user on 2027-01-02. Feature-level behavior, schemas, architecture decisions, and implementation details belong in separate approved Specs and Plans.
 >
 > **Versioning:** This version tracks this Project Plan and roadmap, not the application release. Version 2.0.0 established a mobile-first, Android-P0 Topic/document-review direction; 3.0.0 replaced that product definition with the Contract-driven Work Command Center. This revision refines the 3.0.0 roadmap in response to PR #27 review; it does not introduce another product-direction major version.
 
@@ -20,7 +20,7 @@ The daily loop is:
 
 The user should not need to reconstruct project status by visiting multiple tools or maintain duplicate progress fields in Mochi.
 
-The current proposed product definition is recorded in [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md) (Pending Review). The phased delivery tasks are in [Mochi Product Development Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md) (Planning baseline pending review).
+The accepted product definition is recorded in [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md). **GitHub Issues are the single source of truth for the canonical Feature backlog and all Feature-level dependencies and progress.** [Feature Backlog and Delivery Roadmap](FEATURE_BACKLOG.md) is a foundational planning reference containing an initial Epic taxonomy and non-authoritative planning snapshots; it is not the maintained Feature list. Detailed strategic context is in the [Mochi Product Development Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md).
 
 ## 2. Product Hierarchy and Domain Model
 
@@ -293,8 +293,8 @@ M0/M1 remain historical implementation. Their existence does not imply the new P
 
 - Project Plan 2.0.0 established an Android-P0, mobile-first Topic/document-review direction.
 - Project Plan 3.0.0 replaced that product definition with the Contract-driven Personal Work Command Center.
-- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, separate Stage execution lifecycle and assessment outcomes, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence. The Strategy Spec is **Pending Review** and the associated Product Development Plan remains **pending review** until the user accepts the baseline.
+- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, separate Stage execution lifecycle and assessment outcomes, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence. The Strategy Spec and Product Development Plan baseline were explicitly accepted by the user on 2027-01-02; implementation of the roadmap Features remains subject to their own approved Specs and Plans.
 - Existing M0/M1 work and Topic-scoped Workflow contracts remain historical implementation and potential reuse; they do not prove the new Work-level model is implemented.
-- PR #27 carries the strategy, development plan, and Project Plan refinements. It remains open and unmerged pending user review.
+- PR #27 carries the strategy, development plan, and Project Plan refinements. It was merged into main on 2027-01-02; main CI run #53317519962 passed.
 - No new application implementation, Work-level Workflow runtime, Agent integration, Stage Evidence assessment engine, or Runtime Enforcement is claimed by this documentation update.
 - The next development Feature must be selected only after inspecting current repository code, Contracts, Specs, Plans, open PRs, commits, and verification evidence. The first dependency is the Work-level Contract/Workflow Domain Foundation, including an explicit compatibility decision for the existing Topic-scoped Workflow implementation.
