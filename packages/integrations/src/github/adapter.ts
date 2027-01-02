@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import {
+  SourceConnectionSchema,
   SourceProviderSchema,
   SourcePageSchema,
   SourceReadResultSchema,
+  type SourceConnection,
   type SourceFailure,
   type SourceObservation,
   type SourcePage,
@@ -34,6 +36,7 @@ export interface GitHubSourceAdapterOptions {
   readonly owner: string;
   readonly repo: string;
   readonly client: GitHubClient;
+  readonly connection: SourceConnection;
   readonly now?: () => Date;
 }
 
@@ -55,6 +58,23 @@ export function createGitHubSourceAdapter(
     displayName: 'GitHub',
     capabilities: ['read-records', 'list-changes', 'read-verification'],
   });
+  const connection = SourceConnectionSchema.parse(options.connection);
+  if (connection.providerId !== provider.id) {
+    throw new TypeError('GitHub connection provider does not match the GitHub adapter.');
+  }
+
+  function assertCapability(capability: 'read-records' | 'list-changes' | 'read-verification'): void {
+    if (connection.accessState === 'revoked' || connection.accessState === 'unavailable') {
+      throw new SourceAdapterError('permission-denied', 'GitHub connection is not available.', {
+        retryable: false,
+      });
+    }
+    if (!connection.grantedCapabilities.includes(capability)) {
+      throw new SourceAdapterError('permission-denied', `GitHub connection lacks ${capability} capability.`, {
+        retryable: false,
+      });
+    }
+  }
 
   function retrievedAt(): string {
     return now().toISOString();
@@ -296,8 +316,15 @@ export function createGitHubSourceAdapter(
       });
     }
 
+    const requestedKind = reference.recordKind as GitHubRecordKind;
+    assertCapability(
+      requestedKind === 'workflow_run' || requestedKind === 'check_run'
+        ? 'read-verification'
+        : 'read-records',
+    );
+
     let endpoint = repositoryPath;
-    let kind = reference.recordKind as GitHubRecordKind;
+    let kind = requestedKind;
     let payload: unknown;
 
     try {
@@ -381,8 +408,10 @@ export function createGitHubSourceAdapter(
 
   return {
     provider,
+    connection,
     getRecord,
     async listRecords(request: SourceListRequest): Promise<SourcePage<GitHubPayload>> {
+      assertCapability('read-records');
       const pageSize = validatePageSize(request.pageSize);
       if (request.recordKind === 'repository') {
         const reference: SourceRecordReference = {
@@ -423,6 +452,7 @@ export function createGitHubSourceAdapter(
       });
     },
     async listChanges(request: SourceChangesRequest): Promise<SourcePage<GitHubPayload>> {
+      assertCapability('list-changes');
       const pageSize = validatePageSize(request.pageSize);
       if (request.since !== undefined && !z.iso.datetime().safeParse(request.since).success) {
         throw new SourceAdapterError('invalid-response', 'GitHub change timestamp must be ISO 8601.', {

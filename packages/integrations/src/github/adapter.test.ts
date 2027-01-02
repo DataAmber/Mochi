@@ -279,6 +279,19 @@ describe('GitHub source adapter', () => {
     expect(client.getPage).not.toHaveBeenCalled();
   });
 
+  it('rejects a connection whose provider does not match the adapter', () => {
+    const { client } = adapterWithPage([]);
+    expect(() =>
+      createGitHubSourceAdapter({
+        owner: 'acme',
+        repo: 'mochi',
+        client,
+        now,
+        connection: { ...connection, providerId: 'other-provider' },
+      }),
+    ).toThrow('GitHub connection provider does not match the GitHub adapter.');
+  });
+
   it('requires the read-verification capability for workflow evidence', async () => {
     const client = {
       get: vi.fn(),
