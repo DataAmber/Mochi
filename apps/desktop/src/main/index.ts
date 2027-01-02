@@ -40,9 +40,10 @@ export function createMainWindow(): BrowserWindow {
   const rendererFilePath = join(app.getAppPath(), 'out', 'renderer', 'index.html');
   const rendererFileUrl = pathToFileURL(rendererFilePath).toString();
   const preloadPath = fileURLToPath(new URL('../preload/index.cjs', import.meta.url));
+  const mobileGui = process.env.MOCHI_GUI_PROFILE === 'mobile';
   const window = new BrowserWindow({
-    width: 1000,
-    height: 700,
+    width: mobileGui ? 440 : 1000,
+    height: mobileGui ? 820 : 700,
     title: 'Mochi',
     webPreferences: {
       nodeIntegration: false,
