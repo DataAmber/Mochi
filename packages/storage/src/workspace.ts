@@ -32,9 +32,16 @@ export type WorkspaceTopic = {
   documents: WorkspaceDocument[];
 };
 
+export type WorkspaceUnavailableTopic = {
+  topicId: string;
+  directoryName: string;
+  reason: 'missing-directory' | 'needs-relink';
+};
+
 export type Workspace = {
   rootPath: string;
   topics: WorkspaceTopic[];
+  unavailableTopics: WorkspaceUnavailableTopic[];
 };
 
 export class WorkspaceLoadError extends Error {
@@ -42,6 +49,7 @@ export class WorkspaceLoadError extends Error {
     message: string,
     readonly path: string,
     cause?: unknown,
+    readonly code?: string,
   ) {
     super(message, cause === undefined ? undefined : { cause });
     this.name = 'WorkspaceLoadError';
@@ -416,5 +424,5 @@ export async function loadWorkspace(
     topics.push(loadedTopic);
   }
 
-  return { rootPath, topics };
+  return { rootPath, topics, unavailableTopics: [] };
 }
