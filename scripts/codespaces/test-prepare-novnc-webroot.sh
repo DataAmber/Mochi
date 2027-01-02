@@ -24,6 +24,7 @@ bash "$HELPER" "$SOURCE_ROOT" "$RUNTIME_ROOT"
 
 [[ -f "$RUNTIME_ROOT/vnc.html" && ! -L "$RUNTIME_ROOT/vnc.html" ]] || fail "runtime vnc.html must be a patched regular file"
 [[ "$(grep -o 'data-mochi-default-scaling' "$RUNTIME_ROOT/vnc.html" | wc -l)" -eq 1 ]] || fail "runtime vnc.html does not contain exactly one scaling bootstrap"
+[[ ! -e "$RUNTIME_ROOT/defaults.json" ]] || fail "unsupported defaults.json was generated for noVNC 1.3.0"
 for asset in app core vendor; do
   [[ -L "$RUNTIME_ROOT/$asset" ]] || fail "$asset is not a symbolic link"
   [[ "$(readlink "$RUNTIME_ROOT/$asset")" == "$SOURCE_ROOT/$asset" ]] || fail "$asset does not point to the installed asset"
