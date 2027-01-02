@@ -1,52 +1,58 @@
 # Mochi Product Development Plan
 
-> **For agentic workers:** Follow the approved Product Strategy Spec and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each Feature must have its own approved Spec, implementation plan, feature branch, tests, review, and verification evidence.
+> **For agentic workers:** Follow the approved Product Strategy Spec and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
 
 **Status:** Planning baseline approved; implementation phases not started.  
 **Date:** 2027-01-02  
-**Strategy Spec:** `docs/superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md`  
-**Authoritative roadmap:** `docs/PROJECT_PLAN.md`
+**Strategy Spec:** docs/superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md  
+**Authoritative roadmap:** docs/PROJECT_PLAN.md
 
 ## 1. Goal
 
-Establish Mochi as the user's Personal Work Command Center: one daily entry point for understanding multiple Projects and Works, identifying where human attention is needed, reviewing source artifacts, making decisions, and directing AI Agents or other executors through contextual Action Contracts and Handoffs.
+Establish Mochi as the user's Personal Work Command Center: one daily entry point for understanding Projects and Works, supervising each Work through an explicit Workflow, observing AI execution Tasks, assessing Stage-specific Evidence, identifying human attention, reviewing source artifacts, making decisions, and directing executors through contextual Action Contracts and Handoffs.
 
-The product is Contract-driven and evidence-based. Mochi observes and assesses work; authoritative source owners and executors maintain their source artifacts. Mochi stores its own Review Layer and handoff history without silently becoming a competing source of truth.
+The product is Contract-driven and evidence-based. Humans own Project/Work outcomes and decisions. AI Agents create and manage concrete execution Tasks. Mochi observes and maps execution to Workflow Stages, assesses outcomes, and supervises the work loop. Initial copy/paste Handoff is contractual supervision, not technical runtime enforcement.
 
 ## 2. Target Domain Architecture
 
-The conceptual pipeline is:
+The conceptual model is:
 
-`Sources → Discovery → Contract Parsing → Unified Domain Model → Evidence Collection → Progress Assessment → State Projection → Human Actions`
+**Project → Work → Workflow Definition (versioned) → Workflow Run → Workflow Stage Runs**
 
-The core domain concepts are:
+Observed Agent Tasks and source activities are explicitly mapped to Stage Runs. Stage-specific Evidence supports requirement assessments. Stage assessments roll up to Workflow Run, Work, and Project assessments.
 
 | Concept | Responsibility | Initial priority |
 |---|---|---:|
-| Project | Portfolio-level goal/initiative, relationships, overall progress | P0 |
-| Work | Independently meaningful outcome within a Project; main unit of progress and attention | P0 |
-| Task | Execution-level item within a Work; may be imported or referenced, not manually managed comprehensively | P2 |
-| Contract | Versioned declaration of intent, expected state, constraints, deliverables, and acceptance | P0 |
-| Source / Artifact | External or local source and its documents, files, revisions, and provenance | P0 |
-| Evidence | Observed facts and references used to assess a Work | P0 |
-| Progress Assessment | Explainable derived view of Project/Work state, confidence, risks, and blockers | P0 |
-| Comment Thread | Contextual review, decision, instruction, and replies | P0 |
-| Action Contract | Structured actionable request compiled from Comments and context | P1 |
-| Handoff | Prepared and tracked transfer of an Action Contract to an intended executor | P1 |
-| Review Layer | Mochi-owned comments, anchors, resolution state, and history independent of source writes | P0 |
+| Project | Human-managed goal/initiative and portfolio relationships | P0 |
+| Work | Human-managed outcome, priority, constraints, and acceptance expectations | P0 |
+| Workflow Definition | Reusable, immutable versioned process Contract | P0 |
+| Workflow Run | Work execution instance bound to an exact Definition version | P0 |
+| Workflow Stage / Stage Run | Outcome and verification boundary, dependencies, attempts, and assessment | P0 |
+| AI Executor Task | Agent-created execution item observed and mapped by Mochi | P0 observation; not manual task management |
+| Evidence | Provenance-bearing input tied to a Stage requirement | P0 |
+| Assessment | Explainable requirement, Stage, Run, Work, and Project state | P0 |
+| Source / Artifact | Source identity, content/revision, retrieval and provenance | P0 |
+| Comment Thread / Review Layer | Human review, decisions, instructions, replies, and anchors | P1 |
+| Action Contract / Handoff | Structured human direction and copyable executor instruction | P1 |
 
-The model must distinguish authoritative source data from Mochi-owned records. Contract parsing and assessment must preserve source identity, revision, retrieval time, and evidence provenance.
+**Do not conflate two uses of the word Task:**
+- **AI Executor Task** is a runtime work item created and managed by an Agent/executor. Mochi observes it and maps it to one or more Workflow Stage Runs through explicit relationships.
+- **Plan task** in this document is a Mochi product-development checklist item. It is not an entity in the user's Work data model and is not an Agent runtime Task.
+
+A Stage may be supported by multiple executor Tasks. A Task may support multiple Stages only when each mapping is explicit and records its role, such as implements, supports, or verifies. Task completion is never sufficient by itself to satisfy a Stage.
 
 ## 3. Architecture Boundaries
 
-- **Source adapters** retrieve data from GitHub, local files, and future systems. They expose provenance, revisions, access limitations, and errors.
-- **Discovery and parsing** locate supported artifacts, identify Contracts, validate schema/version, and map external representations into the unified Domain Model.
-- **Domain** contains platform- and source-independent semantics for Project, Work, Contract, Comment, Action Contract, Handoff, and deterministic assessment rules.
-- **Assessment** derives progress and attention from Contracts plus observed evidence. Derived conclusions remain distinguishable from observed facts and human confirmations.
-- **Review Layer** stores comments, replies, anchors, decisions, review status, resolution history, and source revision references. It does not require writes to the original source.
-- **Presentation** provides the daily Portfolio, Project/Work drill-down, attention inbox, document reader, review interaction, and handoff preparation.
-- **Handoff adapters** initially render copyable instructions. Automated dispatch, recipient identity resolution, and Agent integrations are deferred.
-- **Platform adapters** isolate file access, persistence, lifecycle, permissions, and native capabilities. Mobile-quality UX is required; platform/runtime selection must be justified by a separate architecture Feature rather than assumed by this strategic plan.
+- **Contract and Workflow definitions:** versioned Project/Work intent and reusable Workflow process requirements; immutable published versions.
+- **Workflow execution model:** Work-bound Runs and Stage Run instances, dependency/branch/rework relationships, and historical attempts. The first increment models the SDLC reference case; it is not a general-purpose automation engine.
+- **Task observation and mapping:** source adapters ingest executor Task/activity metadata and associate it with Stage Runs. Inferred mappings are Derived, confidence-bearing, and reviewable.
+- **Evidence:** evidence records identify the exact Work/Run/Stage/requirement, source and revision, observation time, kind/role, provenance, and related Task/activity. A test result must identify the code revision it tested.
+- **Assessment:** deterministic, explainable requirement and Stage assessments distinguish Unknown, Not met, Satisfied, Conflicted, and Not applicable. Unknown is not Failed.
+- **Source adapters:** retrieve Contracts, Workflow Definitions, Tasks, activities, artifacts, revisions, and verification records while exposing errors and access constraints.
+- **Review Layer:** stores Comments, replies, anchors, decisions, review status, and resolution history independently of source writes.
+- **Presentation:** Portfolio, Work/Workflow drill-down, attention inbox, artifact reader, review interaction, and Handoff preparation.
+- **Handoff:** initially renders copyable instructions. It defines a Contractual/Supervisory Boundary only; Runtime Enforcement requires a supported Agent integration and separate security design.
+- **Platform adapters:** isolate persistence, permissions, file access, and native capabilities. Mobile-quality UX is required; platform/runtime selection remains a separate architecture decision.
 
 ## 4. Phased Feature Plan and Tasks
 
@@ -54,183 +60,205 @@ The model must distinguish authoritative source data from Mochi-owned records. C
 
 **Outcome:** one approved product definition and a consistent roadmap.
 
-- [x] Reconcile the product vision with the user's daily workflow: Portfolio → Project → Work → Review/Decision → Handoff → Reassessment.
-- [x] Define Project / Work / Task hierarchy and prioritize Project/Work over detailed Task management.
-- [x] Define Contract-first semantics and the source-of-truth boundary.
-- [x] Define Observed, Derived, and Confirmed state semantics.
-- [x] Define document review, Comment threads/replies, Action Contracts, and Handoffs.
-- [x] Define copy/paste as the initial Handoff mechanism; defer automated routing.
-- [x] Replace the previous product strategy baseline and update the Project Plan.
-- [ ] Review the updated PR diff and approve the planning baseline.
+- [x] Define Mochi as the Personal Work Command Center and establish Project/Work as the human management surface.
+- [x] Define Workflow Definition, Workflow Run, and Workflow Stage as first-class Work-level concepts.
+- [x] Define human ownership of Project/Work outcomes and Agent ownership of concrete execution Tasks.
+- [x] Define Stage-mapped Evidence and the Unknown / Not met / Satisfied / Conflicted / Not applicable semantics.
+- [x] Distinguish contractual supervision from Agent runtime enforcement.
+- [x] Select Mochi's own Spec-driven Development as the first Reference Workflow.
+- [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; accept the planning baseline.
 
-**Verification:** strategy, plan, and Project Plan agree; links resolve; PR remains open and unmerged pending user review.
+**Verification:** all three planning artifacts agree; links resolve; PR remains open and unmerged pending user review. Documentation changes do not claim application capability.
 
-### Phase 1 — Contract and Unified Domain Model (P0)
+### Phase 1 — Work, Workflow, and Domain Foundation (P0)
 
-**Outcome:** Mochi can represent Projects and Works consistently regardless of source format.
+**Outcome:** Mochi can represent a human-owned Work, its selected versioned Workflow, and a Run without confusing definitions and execution records.
 
-Feature Specs and tasks:
+Feature Specs and plan tasks:
 
-1. **Project and Work Contract**
-   - [ ] Inspect existing `packages/contracts`, `packages/domain`, and persisted data before proposing changes.
-   - [ ] Define canonical Project and Work identities, relationships, ownership, goals, deliverables, dependencies, and acceptance criteria.
-   - [ ] Define required/optional fields, lifecycle vocabulary, schema versioning, compatibility, and migration policy.
-   - [ ] Define Markdown, JSON, and YAML representation/mapping examples without requiring a rigid repository layout.
-   - [ ] Define validation errors, unknown fields, unsupported versions, and ambiguous identity behavior.
-   - [ ] Define traceability from normalized fields to source document, path/anchor, and revision.
-   - [ ] Add contract fixtures and validation tests for valid, invalid, incomplete, and version-mismatched inputs.
-2. **Unified Domain Model**
-   - [ ] Define Project, Work, ContractReference, Source, Artifact, Evidence, and Assessment domain types.
-   - [ ] Define boundaries between authoritative source fields and Mochi-owned annotations.
-   - [ ] Define relationship and identity resolution across multiple sources.
-   - [ ] Define conflict behavior when two sources declare inconsistent values.
-   - [ ] Verify deterministic parsing/mapping with unit tests.
+1. **Project and Work Contracts**
+   - [ ] Inspect existing Topic/Document contracts, persistence, fixtures, and current Project/Work sources before defining canonical identities and mappings.
+   - [ ] Define Project/Work identity, ownership, goals, expected outcomes, acceptance expectations, dependencies, and source authority.
+   - [ ] Define schema versioning, required/optional fields, compatibility, migration, malformed/ambiguous input, and traceability rules.
+   - [ ] Define Markdown/JSON/YAML representations and mapping examples without requiring a rigid repository layout.
+   - [ ] Add valid, incomplete, invalid, conflicting, and version-mismatch fixtures with deterministic validation tests.
 
-**Gate:** approved schemas and domain rules cover Project and Work without requiring full Task management. No dashboard percentage logic is implemented before the assessment semantics are specified.
+2. **Work-level Workflow Definition and Run**
+   - [ ] Inspect the existing Topic-scoped Workflow Definition, Run, Evaluation contracts, Event variants, tests, and their current linear ordered-prefix semantics.
+   - [ ] Record a compatibility/evolution decision: reuse suitable versioning, ULID, timestamp, strict-schema, and immutable-history patterns; do not silently reinterpret Topic-scoped records as Work-scoped records.
+   - [ ] Define reusable immutable Workflow Definition versions and Work binding to an exact Definition ID/version.
+   - [ ] Define Work-scoped Workflow Runs and Stage Run identity, attempts, lifecycle, and historical retention.
+   - [ ] Define Stage requirements, required outcomes/Evidence, acceptance criteria, dependencies, permitted transitions, conditional branches, parallel readiness, and rework behavior.
+   - [ ] Define explicit migration/compatibility treatment for existing Topic Workflow records and the prior ordered-Step model.
+   - [ ] Test Definition immutability/version binding, missing references, duplicate identities, invalid transitions, and preserved historical Runs.
 
-### Phase 2 — Source Discovery and Evidence Collection (P0)
+3. **Unified Domain Model**
+   - [ ] Define source-independent Project, Work, Workflow Definition, Workflow Run, Stage Run, ContractReference, Source, Artifact, Evidence, and Assessment types.
+   - [ ] Define authoritative source fields versus Mochi-owned observations, projections, and human confirmations.
+   - [ ] Define Work-to-Workflow binding and identity resolution across sources.
+   - [ ] Verify deterministic normalization and conflict behavior with unit tests.
 
-**Outcome:** Mochi can find and read the artifacts needed to understand current Project/Work state.
+**Gate:** approved Work/Workflow contracts and domain rules represent the same Work under a versioned Workflow, preserve historical Runs, and do not claim that a general workflow engine or Agent runtime exists.
 
-- [ ] Inspect current repository/source access capabilities and existing GitHub integration before designing new adapters.
-- [ ] Define a minimal Source Adapter contract for discovery, read, revision identity, timestamps, access errors, and refresh.
-- [ ] Define initial supported source types and the minimum evidence required for Project/Work assessment.
-- [ ] Implement artifact discovery for configured sources without mirroring every repository file or historical event.
-- [ ] Identify and parse Contract candidates; report duplicate, missing, ambiguous, malformed, and unsupported Contracts.
-- [ ] Collect relevant Specs, Plans, verification records, PR/commit/CI references, and linked artifacts as evidence.
-- [ ] Define incremental refresh, stale-data detection, retry, and partial-source failure behavior.
-- [ ] Test unavailable sources, revoked permissions, deleted/moved files, stale revisions, malformed content, and conflicting evidence.
+### Phase 2 — Mochi SDLC Reference Workflow (P0)
 
-**Gate:** source observations are traceable and failures are visible; source retrieval is not mistaken for verified Project progress.
+**Outcome:** validate the smallest useful Workflow model against Mochi's real Spec-driven Development process before generalizing.
 
-### Phase 3 — Progress Assessment and Attention Intelligence (P0)
+- [ ] Model the stages: Specification, Plan, AI Task Decomposition, Implementation, Testing, Verification against Acceptance Criteria, Code Review, Integration/Merge, and conditional Release/Deployment Validation.
+- [ ] Define stage outcomes, required evidence, acceptance criteria, and source-of-truth references using actual Mochi repository artifacts and lifecycle conventions.
+- [ ] Define dependencies and permitted parallelism; independent implementation tasks may proceed in parallel only after their prerequisite specification/plan boundaries are satisfied.
+- [ ] Define conditional stages such as release validation and explicit rework paths from failed verification or rejected review to the relevant earlier Stage.
+- [ ] Define how the reference Workflow binds to a Mochi Work and how a new Definition version affects new versus existing Runs.
+- [ ] Create representative fixtures for a normal path, parallel implementation, conditional release, failed test/rework, rejected review/rework, and incomplete evidence.
+- [ ] Validate that the reference model can describe an actual Mochi Feature lifecycle without assuming every stage is strictly linear.
 
-**Outcome:** Mochi can explain the state of Projects and Works and identify where human attention is required.
+**Gate:** the reference Workflow can represent the full lifecycle, its branches, rework, and evidence requirements. This validates domain fit; it does not prove a runtime engine executes or enforces the process.
 
-- [ ] Define Work lifecycle and assessment dimensions (progress, health, blockers, freshness, review/decision needs) based on Contracts and evidence.
-- [ ] Define the distinction between declared status, observed evidence, derived assessment, and human confirmation.
-- [ ] Define assessment rules, weighting/aggregation constraints, confidence, freshness, and uncertainty.
-- [ ] Define Project roll-up from Works, including importance, dependencies, and incomplete evidence; prohibit naive percentage averaging.
-- [ ] Define evidence thresholds for blocked, stale, awaiting verification, awaiting review, decision required, and apparently complete.
-- [ ] Define explainability: every derived state links to its evidence and rule/version.
-- [ ] Implement deterministic assessment in the domain layer.
-- [ ] Add fixtures for contradictory, incomplete, stale, and positive evidence.
-- [ ] Verify that PR merge alone cannot mark a Work complete.
-- [ ] Define user confirmation and correction behavior without rewriting authoritative source Contracts.
+### Phase 3 — AI Task Observation and Stage Evidence (P0)
 
-**Gate:** Project/Work assessments are explainable, reproducible, and uncertainty-aware. No inferred state is presented as an observed fact.
+**Outcome:** Mochi can observe executor activity and determine which Stage requirements have supporting Evidence.
 
-### Phase 4 — Daily Portfolio and Work Workspace (P0)
+1. **AI Task Observation and Mapping**
+   - [ ] Define a source-neutral observed Task contract: source identity, Task identity, title/description, status, dependencies, actor/executor, timestamps, activity, and revision/provenance where available.
+   - [ ] Define explicit Task-to-Stage mapping roles: implements, supports, and verifies; permit multiple Tasks per Stage.
+   - [ ] Permit one Task to support multiple Stages only through separately justified mappings.
+   - [ ] Define declared versus inferred mappings; inferred mappings retain confidence, rationale, and reviewability.
+   - [ ] Test unknown/unmapped Tasks, duplicate source identities, conflicting Task status, deleted Tasks, and incomplete metadata.
+   - [ ] Verify that Task completion does not automatically satisfy a Stage.
 
-**Outcome:** Mochi becomes a useful single daily entry point.
+2. **Stage Evidence Contract**
+   - [ ] Define Evidence identity and links to Work, Workflow Run, Stage Run, requirement ID, source, exact revision, observed time, kind/role, provenance, and related Task/activity.
+   - [ ] Distinguish executor completion claims from independently observed artifacts, test results, review outcomes, approvals, and operational observations.
+   - [ ] Define revision compatibility rules, including a test report's relationship to the exact code revision tested.
+   - [ ] Test missing, inaccessible, stale, contradictory, wrong-revision, duplicate, and unverifiable Evidence.
+   - [ ] Preserve Evidence history when a Stage is reworked or reevaluated.
 
-- [ ] Define the daily Portfolio information hierarchy and attention prioritization.
-- [ ] Define Project overview: goal, overall assessment, Work list, dependencies, risks, and attention items.
-- [ ] Define Work detail: Contract, progress explanation, evidence, linked artifacts, review state, and next required human action.
-- [ ] Design phone-quality navigation and responsive interaction for the Portfolio → Project → Work flow.
-- [ ] Implement Portfolio and Project/Work views using the assessment model.
-- [ ] Make evidence freshness, confidence, and observed/derived/confirmed distinctions visible.
-- [ ] Add empty, loading, partial-source, stale, and error states.
-- [ ] Validate daily workflows on the selected target platform and real user device(s).
+**Gate:** each Evidence item is traceable to a Stage requirement and source revision; claims are not treated as verification; absence remains Unknown.
 
-**Gate:** a user can quickly understand all managed Projects, each Work's progress, and what needs attention without manually maintaining duplicate progress fields.
+### Phase 4 — Evidence-based Assessment and Attention (P0)
 
-### Phase 5 — Document Review and Comment Threads (P0)
+**Outcome:** Mochi explains Stage, Workflow Run, Work, and Project state from explicit requirements and Evidence.
 
-**Outcome:** a user can inspect source artifacts and discuss them in Mochi without requiring source-system write access.
+- [ ] Define requirement assessment states: Unknown, Not met, Satisfied, Conflicted, and Not applicable, including allowed transitions and evidence thresholds.
+- [ ] Define rules for inaccessible/stale Evidence and explicit failed verification without converting absence into failure.
+- [ ] Define Stage assessment aggregation from its required outcomes and Evidence; preserve the explanation and requirement-level references.
+- [ ] Define Workflow Run assessment from Stage dependencies, conditions, rework attempts, and permitted transitions.
+- [ ] Define Work assessment from its active Run, acceptance expectations, human confirmations, and unresolved conflicts.
+- [ ] Define Project roll-up from Works, importance, dependencies, and Evidence; prohibit naive percentage averaging.
+- [ ] Keep Observed, Derived, and Confirmed values separate and version assessment rules.
+- [ ] Add deterministic fixtures for positive, negative, missing, stale, conflicting, wrong-revision, rework, and not-applicable cases.
+- [ ] Verify that PR merge, Task completion, and Agent claims cannot independently mark a Work complete.
 
-- [ ] Define the document reader boundary and supported initial formats: Markdown, JSON, YAML, and source code.
+**Gate:** assessments are reproducible, explainable, revision-aware, and uncertainty-preserving at requirement, Stage, Run, Work, and Project levels.
+
+### Phase 5 — Daily Portfolio and Work Workspace (P0)
+
+**Outcome:** a user can supervise all Projects/Works and identify the next human intervention.
+
+- [ ] Define Portfolio information hierarchy and attention prioritization from assessment outputs.
+- [ ] Define Project overview: goal, overall assessment, Works, dependencies, risks, and attention items.
+- [ ] Define Work detail: Contract, selected Workflow Definition/version, current Run, Stage graph/status, mapped Tasks, Evidence, assessment explanation, and next human action.
+- [ ] Design phone-quality navigation for Portfolio → Project → Work → Workflow Stage.
+- [ ] Implement Portfolio and Work views using verified domain/assessment contracts.
+- [ ] Make Evidence freshness, source revision, confidence, and Observed/Derived/Confirmed distinctions visible.
+- [ ] Add empty, loading, partial-source, stale, unknown, conflicted, and error states.
+- [ ] Validate daily supervision on the selected target platform and real user device(s).
+
+**Gate:** the user can understand Project/Work progress, inspect why a Stage is or is not satisfied, and identify where human attention is needed without manually maintaining Agent Tasks.
+
+### Phase 6 — Document Review and Comment Threads (P1)
+
+**Outcome:** users can inspect source artifacts and discuss them in Mochi without requiring source-system write access.
+
+- [ ] Define the reader boundary and supported initial formats: Markdown, JSON, YAML, and source code.
 - [ ] Define safe rendering and treatment of untrusted content.
-- [ ] Define format-aware anchors: Markdown text/heading context, JSON Pointer, YAML path, and source-code path/context/revision.
-- [ ] Define document-level and anchored Comment types, replies, authorship/provenance, timestamps, and thread states.
-- [ ] Define independent Review Layer persistence and source identity/revision linkage.
-- [ ] Define conservative re-anchoring after source changes and the needs-reconfirmation state.
-- [ ] Implement document reading and navigation from a Work's artifacts.
+- [ ] Define format-aware anchors and source revision linkage.
+- [ ] Define document-level and anchored Comments, replies, authorship/provenance, timestamps, decisions, and thread states.
+- [ ] Define independent Review Layer persistence.
+- [ ] Define conservative re-anchoring after source changes.
+- [ ] Implement reading and navigation from a Work's Workflow/Evidence context.
 - [ ] Implement Comment creation, replies, resolution, and history.
-- [ ] Test changed/deleted/duplicated text, reordered JSON/YAML structures, code changes, ambiguous anchors, and unavailable sources.
-- [ ] Verify comments never silently attach to unrelated content.
+- [ ] Test changed/deleted/duplicated content, reordered JSON/YAML, code revisions, ambiguous anchors, and unavailable sources.
 
-**Gate:** review history remains reliable across source revisions, and Mochi can provide useful review without writing to the original source.
+**Gate:** review history remains reliable across revisions and Comments can reference the relevant Work, Stage, requirement, and Evidence.
 
-### Phase 6 — Action Contracts and Copyable Handoffs (P1)
+### Phase 7 — Action Contracts and Copyable Handoffs (P1)
 
-**Outcome:** contextual human input becomes a complete instruction that can be transferred to an executor with minimal friction.
+**Outcome:** contextual human input becomes a complete instruction that can be transferred to an executor.
 
-- [ ] Define Comment intents: Review, Decision, and Instruction.
-- [ ] Define Action Contract fields: desired outcome, context, target Work, source anchors/revisions, constraints, expected output, and acceptance criteria.
-- [ ] Define how one or more Comments and replies can contribute to an Action Contract without losing their original history.
-- [ ] Define when Action Contract generation is explicit versus suggested; avoid turning every Comment into a Task.
-- [ ] Define Handoff content assembly and context minimization.
-- [ ] Define initial recipient representation as a manual label or free-form destination; do not build identity resolution or automated routing yet.
-- [ ] Define Handoff lifecycle and provenance, distinguishing prepared, copied, manually reported sent, acknowledged, in progress, returned for review, and resolved.
+- [ ] Define Review, Decision, and Instruction Comment intents.
+- [ ] Define Action Contract fields: desired outcome, target Work, Workflow/Stage/requirement context, source anchors/revisions, constraints, expected output, and acceptance criteria.
+- [ ] Define how Comments/replies contribute without losing original history.
+- [ ] Define explicit versus suggested Action Contract creation; do not turn every Comment into a Task.
+- [ ] Define context assembly and minimization for a Handoff.
+- [ ] Define a manual recipient label/free-form destination; defer identity resolution and routing.
+- [ ] Define Handoff lifecycle and provenance; copying is not delivery or acknowledgement.
 - [ ] Implement instruction preview and one-tap copy.
-- [ ] Ensure generated instructions include enough context to be actionable outside Mochi.
-- [ ] Verify copying does not imply delivery, acknowledgement, execution, or completion.
+- [ ] Verify the generated instruction contains enough context for an external Agent to follow the contractual Workflow and report results.
 
-**Gate:** a user can review a Work, add a contextual Comment, prepare a complete Action Contract, and copy a Handoff for a selected human or Agent.
+**Gate:** a user can prepare a contextual Action Contract and copy a Handoff that states Workflow expectations and acceptance evidence without implying runtime enforcement.
 
-### Phase 7 — Replies, Reassessment, and Work Closure (P1)
+### Phase 8 — Reassessment, Closure, and Advanced Integrations (P1/P2)
 
-**Outcome:** the handoff loop closes through returned work, discussion, evidence, and human confirmation.
+- [ ] Associate returned replies, Task updates, and artifact revisions with the originating Handoff and Workflow Run.
+- [ ] Refresh Evidence and Task-to-Stage mappings after execution.
+- [ ] Reassess affected Stage Runs, Workflow Run, Work, and Project.
+- [ ] Define human review/confirmation for resolving conflicts and closing Work.
+- [ ] Preserve Comment, Handoff, Task, Evidence, rework, and resolution history.
+- [ ] Test duplicate/out-of-order responses, partial completion, reopened work, changed source revisions, and conflicting claims.
+- [ ] Only after the supervisory loop is validated, evaluate direct Agent integrations and Runtime Enforcement as separate Features with explicit security/permission/bypass behavior.
+- [ ] Evaluate recipient directory, automated routing, source write-back, and platform expansion as separate Features with validated business cases.
 
-- [ ] Define how external replies or updated artifacts are associated with the originating Handoff and Action Contract.
-- [ ] Define how an executor can respond using source updates, a reply, or a returned evidence reference.
-- [ ] Re-read changed artifacts and refresh relevant evidence after a Handoff.
-- [ ] Reassess the Work and identify remaining acceptance criteria, review findings, or decisions.
-- [ ] Define resolution rules and human confirmation for closing an Action Contract and/or Work.
-- [ ] Preserve the full Comment, Handoff, response, and resolution history.
-- [ ] Test duplicate responses, out-of-order updates, partial completion, reopened work, and conflicting claims.
-
-**Gate:** Mochi can distinguish executor-reported completion from evidence-backed completion and human-confirmed resolution.
-
-### Phase 8 — Advanced Routing and Platform Expansion (P2; separately prioritized)
-
-- [ ] Evaluate recipient directory and Agent identity models only after manual Handoff usage is validated.
-- [ ] Evaluate direct Agent integrations and delivery acknowledgements as separate Features.
-- [ ] Evaluate source write-back only where a clear user-authorized use case exists.
-- [ ] Reassess iOS/iPadOS, Web, and desktop delivery based on validated usage and shared domain boundaries.
-- [ ] Define platform-specific architecture and acceptance Specs before implementation.
-- [ ] Add additional document formats only when supported by demonstrated user needs.
-
-**Gate:** each integration/platform target has a clear user benefit, security model, ownership model, and independent Feature Spec.
+**Gate:** Mochi closes the loop with revision-aware Evidence and human confirmation. Any runtime integration has its own approved security and enforcement contract.
 
 ## 5. Cross-Cutting Constraints
 
-- Never treat a derived assessment as an observed fact.
-- Never infer completion from a single proxy signal such as PR merge.
+- Never treat a Derived assessment as an Observed fact.
+- Never treat missing Evidence as Failed; use Unknown when the requirement cannot be decided.
+- Never infer Stage/Work completion from PR merge, Task completion, or an Agent statement alone.
+- Never accept test Evidence without identifying the revision tested.
 - Never silently drop malformed, inaccessible, stale, or conflicting source data.
-- Never silently re-anchor a Comment to unrelated content.
-- Never claim a Handoff was delivered because text was copied.
-- Never require a duplicate manual status update when the authoritative source already contains the information.
-- Keep source adapters, domain semantics, assessment, Review Layer, presentation, and Handoff responsibilities separate.
+- Never silently infer or alter a Task-to-Stage mapping without preserving its rationale and provenance.
+- Never let a new Workflow Definition version silently mutate an existing Run.
+- Preserve Evidence and assessment history across rework.
+- Do not require comprehensive manual Task maintenance.
+- Do not imply external Agent runtime enforcement when only copy/paste supervision exists.
+- Do not build a general-purpose Workflow engine before validating the Mochi SDLC Reference Workflow.
+- Keep source adapters, domain semantics, Workflow model, Task observation, Evidence, assessment, Review Layer, presentation, and Handoff responsibilities separate.
 - Keep user content and Comments untrusted; apply safe parsing/rendering and input validation.
-- Do not require source write permissions for the initial review and Handoff workflows.
-- Do not implement automated Agent routing before manual copy/paste Handoff is useful and validated.
 - Mobile-quality UX is required, but no specific runtime/framework is selected by this plan.
 
 ## 6. Feature Delivery Rules
 
-- Each independently deliverable capability in Phases 1–8 must have its own Feature Spec and detailed implementation plan.
-- Each Feature branch starts from the latest `main` and contains one independent Spec.
-- Follow `AGENTS.md`, `docs/engineering/feature-lifecycle.md`, and `docs/engineering/testing.md`.
-- Use the repository's Superpowers workflow for discovery, design, planning, implementation, review, and verification.
-- Update a Feature Spec Status only on lifecycle transitions. Track task progress in its plan.
+- Each independently deliverable capability in Phases 1–8 requires its own Feature Spec and detailed implementation Plan.
+- Each Feature branch starts from the latest main and contains one independent Spec.
+- Follow AGENTS.md, docs/engineering/feature-lifecycle.md, and docs/engineering/testing.md.
+- Use the repository's Superpowers workflow for requirements analysis, planning, implementation, review, and verification.
+- Plan checklist items here are product-development tasks, not AI Executor Task records.
+- Update a Feature Spec Status only on lifecycle transitions; track task progress in its Plan.
 - Do not mark a Feature Done without review, applicable CI verification, and verified Acceptance Criteria.
-- Keep completed historical work and its evidence; reassess reuse rather than rewriting history.
+- Preserve completed historical work and its evidence; reassess reuse rather than rewriting history.
 - GitHub remains the source of truth for branches, commits, PRs, CI, and review state.
 
 ## 7. Current Planning Status and Verification Record
 
 | Phase | Status | Evidence / next gate |
 |---|---|---|
-| 0 — Product strategy baseline | Planning artifacts updated; awaiting PR review | Updated strategy Spec, this plan, Project Plan, and PR diff |
-| 1 — Contract/domain model | Not started | Approved Project/Work Contract and Domain Feature Specs |
-| 2 — Source discovery/evidence | Not started | Approved source adapter and discovery Feature Specs |
-| 3 — Progress assessment | Not started | Approved assessment semantics and deterministic verification |
-| 4 — Daily Portfolio | Not started | Approved Portfolio UX and assessment integration |
-| 5 — Document Review | Not started | Approved format/anchor/review Feature Specs |
-| 6 — Action Contract/Handoff | Not started | Approved Action Contract and copyable Handoff Feature Spec |
-| 7 — Reassessment/closure | Not started | Evidence-backed lifecycle and resolution verification |
-| 8 — Advanced routing/platform expansion | Deferred | Separate validated business case and Feature Specs |
+| 0 — Product strategy baseline | Updated; awaiting PR review | Strategy Spec, this Plan, Project Plan, and PR diff |
+| 1 — Work/Workflow/domain foundation | Not started | Dedicated Project/Work and Work-level Workflow Feature Specs; compatibility decision for existing Topic Workflow contracts |
+| 2 — Mochi SDLC Reference Workflow | Not started | Reference Workflow definition and representative path/rework fixtures |
+| 3 — AI Task observation and Stage Evidence | Not started | Task observation/mapping and Stage Evidence Feature Specs with revision-aware provenance |
+| 4 — Assessment and attention | Not started | Requirement/Stage/Run/Work/Project assessment rules and deterministic verification |
+| 5 — Daily Portfolio | Not started | Approved phone-quality Portfolio/Work UX and assessment integration |
+| 6 — Document Review | Not started | Approved format/anchor/review Feature Specs |
+| 7 — Action Contract/Handoff | Not started | Approved Action Contract and supervisory Handoff Feature Spec |
+| 8 — Reassessment/integrations | Deferred until earlier loop validated | Evidence-backed closure; separate Agent runtime, routing, and platform Features |
 
-This plan is a product-level sequence, not authorization to implement all phases together. The next development Feature should be selected only after inspecting the current repository, existing contracts, code, Specs, plans, open PRs, commits, and verification evidence. Prefer the smallest independently useful Feature that satisfies the next unmet dependency.
+This is a product-level dependency sequence, not authorization to implement all phases together. Select the next Feature only after inspecting actual repository code, existing Specs/Plans, open PRs, commits, and verification evidence. Prefer the smallest independently useful vertical slice that satisfies the next unmet dependency.
+
+## 8. Verification Record for This Planning Revision
+
+- Review input: PR #27 review submitted 2027-01-02, requesting Work-level Workflow, Agent-owned Tasks, Stage-mapped Evidence, Mochi SDLC as Reference Workflow, and precise runtime-enforcement boundaries.
+- Repository inspection: existing Topic-scoped linear Workflow Definition/Run/Evaluation contracts and Event variants exist under packages/contracts; the earlier Workflow Feature Spec remains marked In Review. The current packages/domain package has no domain source files. This plan therefore requires an explicit compatibility/evolution decision and does not claim the new Work-level model is implemented.
+- Planning-only change: no application code, Agent integration, Workflow execution engine, or Runtime Enforcement is introduced by this revision.
+- Final documentation verification is recorded in the PR description after re-fetching all three updated artifacts and checking their cross-document consistency.
