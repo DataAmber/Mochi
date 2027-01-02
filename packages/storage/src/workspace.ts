@@ -375,6 +375,7 @@ export async function loadWorkspace(
       }
     }
 
+    await getWorkspaceStorageAccess(context);
     return {
       rootPath: access.rootPath,
       topics,
