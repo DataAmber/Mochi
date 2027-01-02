@@ -12,7 +12,7 @@ import {
   type WorkspaceStorageContext,
 } from './workspace-storage.js';
 
-const writeQueues = new WeakMap<WorkspaceStorageContext, Promise<void>>();
+const writeQueues = new Map<string, Promise<void>>();
 
 function isErrno(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
@@ -164,20 +164,21 @@ async function withRegistryWriteLock<T>(
   context: WorkspaceStorageContext,
   action: () => Promise<T>,
 ): Promise<T> {
-  const previous = writeQueues.get(context) ?? Promise.resolve();
+  const { storagePath } = await getWorkspaceStorageAccess(context);
+  const previous = writeQueues.get(storagePath) ?? Promise.resolve();
   let release: (() => void) | undefined;
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
   const queued = previous.then(() => gate);
-  writeQueues.set(context, queued);
+  writeQueues.set(storagePath, queued);
 
   await previous;
   try {
     return await action();
   } finally {
     release?.();
-    if (writeQueues.get(context) === queued) writeQueues.delete(context);
+    if (writeQueues.get(storagePath) === queued) writeQueues.delete(storagePath);
   }
 }
 
