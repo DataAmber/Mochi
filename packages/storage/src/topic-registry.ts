@@ -23,7 +23,7 @@ import {
   StorageError,
   type WorkspaceStorageContext,
 } from './workspace-storage.js';
-import { readWorkspaceRegistry, writeWorkspaceRegistry } from './workspace-registry.js';
+import { readWorkspaceRegistry, updateWorkspaceRegistry } from './workspace-registry.js';
 
 export type RegisteredTopicMetadata = {
   topic: Topic;
@@ -245,9 +245,17 @@ export async function registerTopic(
     );
 
     try {
-      await writeWorkspaceRegistry(context, {
-        schemaVersion: 1,
-        topics: [...registry.topics, registration],
+      await updateWorkspaceRegistry(context, (current) => {
+        if (current.topics.some((item) => item.topicId === registration.topicId)) {
+          throw new StorageError('Topic ID is already registered', join(access.rootPath, directoryName), undefined, 'ERR_DUPLICATE_TOPIC');
+        }
+        if (current.topics.some((item) => item.directoryName.toLowerCase() === registration.directoryName.toLowerCase())) {
+          throw new StorageError('Topic directory name is already registered', join(access.rootPath, directoryName), undefined, 'ERR_DUPLICATE_DIRECTORY');
+        }
+        return {
+          schemaVersion: 1,
+          topics: [...current.topics, registration],
+        };
       });
       registryCommitted = true;
     } catch (error) {
