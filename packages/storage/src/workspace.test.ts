@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  lstat,
   mkdir,
   mkdtemp,
   rename,
@@ -175,7 +176,7 @@ describe.skipIf(process.platform !== 'linux')('loadWorkspace', () => {
     await expect(loadWorkspace(root)).rejects.toMatchObject({
       code: 'ERR_WORKSPACE_NOT_INITIALIZED',
     });
-    await expect(import('node:fs/promises').then(({ lstat }) => lstat(join(root, '.mochi'))))
+    await expect(lstat(join(root, '.mochi')))
       .rejects.toMatchObject({ code: 'ENOENT' });
   });
 
