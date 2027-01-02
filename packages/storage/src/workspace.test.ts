@@ -8,6 +8,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import type { Topic } from '@mochi/contracts';
 import { dirname, join } from 'node:path';
 import {
   initializeWorkspaceStorage,
@@ -15,14 +16,14 @@ import {
   registerTopic,
 } from './index.js';
 
-const topicA = {
+const topicA: Topic = {
   schemaVersion: 1,
   id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
   name: 'Alpha',
   createdAt: '2027-01-01T10:00:00.000Z',
   updatedAt: '2027-01-01T10:00:00.000Z',
 };
-const topicB = {
+const topicB: Topic = {
   schemaVersion: 1,
   id: '01ARZ3NDEKTSV4RRFFQ69G5FAW',
   name: 'Beta',
