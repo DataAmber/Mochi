@@ -64,11 +64,21 @@ function isErrno(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
 }
 
+export function isSecureWorkspaceStoragePlatform(
+  platform: string,
+  hasDirectoryFlag: boolean,
+  hasNoFollowFlag: boolean,
+): boolean {
+  return platform === 'linux' && hasDirectoryFlag && hasNoFollowFlag;
+}
+
 function assertSecureFilesystemSupport(path: string): void {
   if (
-    process.platform !== 'linux' ||
-    fsConstants.O_DIRECTORY === undefined ||
-    fsConstants.O_NOFOLLOW === undefined
+!isSecureWorkspaceStoragePlatform(
+      process.platform,
+      fsConstants.O_DIRECTORY !== undefined,
+      fsConstants.O_NOFOLLOW !== undefined,
+    )
   ) {
     throw new StorageError(
       'Secure Workspace storage requires Linux descriptor-relative filesystem operations',
