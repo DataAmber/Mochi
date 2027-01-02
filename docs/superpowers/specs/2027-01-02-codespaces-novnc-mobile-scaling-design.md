@@ -1,6 +1,6 @@
 # Codespaces noVNC Mobile Scaling — Design
 
-- **Status:** In Progress
+- **Status:** In Review
 - **Related issue:** [#25 — Improve Codespaces noVNC usability on mobile screens](https://github.com/DataAmber/Mochi/issues/25)
 - **Branch:** `feat/codespaces-novnc-mobile-scaling`
 - **Base:** `main` at `2a7c7d02e07c2239c87b0260c6fdacdb4b87bde2`
