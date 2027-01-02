@@ -1,269 +1,300 @@
-Mochi — Project Plan
+# Mochi — Project Plan
 
-«Product plan for Mochi's second phase. This document defines the product direction, scope, roadmap, architecture boundaries, and delivery principles. Feature specifications will be designed separately.»
+> **Plan Version:** 3.0.0  
+> **Updated:** 2027-01-02  
+> **Baseline:** Contract-driven Personal Work Command Center  
+>
+> This document records the current proposed product direction, scope, domain foundation, roadmap, and delivery principles for Mochi. The revised strategy and planning baseline remain pending review and explicit user acceptance. Feature-level behavior, schemas, architecture decisions, and implementation details belong in separate approved Specs and Plans.
+>
+> **Versioning:** This version tracks this Project Plan and roadmap, not the application release. Version 2.0.0 established a mobile-first, Android-P0 Topic/document-review direction; 3.0.0 replaced that product definition with the Contract-driven Work Command Center. This revision refines the 3.0.0 roadmap in response to PR #27 review; it does not introduce another product-direction major version.
 
-1. Product Vision
+## 1. Product Vision
 
-Mochi is a local-first workspace for human-in-the-loop collaboration, organized around Topics and centered on reviewing document and file changes.
+Mochi is **Your Personal Work Command Center**: the single daily entry point from which a person understands all managed Projects, sees each Work's progress, identifies where human attention is needed, reviews source material, makes decisions, and directs the people or AI Agents responsible for execution.
 
-Mochi has two equally important core product pillars:
+Mochi is an AI-era, human-in-the-loop work management workspace. It is not another Jira, source-code host, AI coding Agent, or execution environment. Its responsibility is to observe work across projects and tools, understand it through explicit Contracts, Workflows, and Evidence, assess progress, surface decisions and interventions, and prepare clear instructions for the appropriate executor.
 
-1. **Topic Management:** Organize independent work Topics and manage their review progress through a centralized review board.
-2. **Document and File Change Review:** Help users understand changes, discuss specific content in context, and provide actionable feedback.
+The daily loop is:
 
-Human-in-the-loop collaboration connects these pillars through an iterative review and feedback process in which humans and external tools can participate. People and external tools are equal participants in the same review record; authorship records provenance, not an authentication boundary. Mochi does not manage external agents, CLIs, or their sessions.
+**Open Mochi → Understand Portfolio → Inspect Project/Work → Review Workflow and Evidence → Comment / Decide → Prepare Action Contract → Handoff → Reassess**
 
-Longer-term product direction may also include **user-defined, AI-driven Workflows**: users define reusable processes and ordered Steps, while AI evaluates Topic documents against the user's completion criteria and derives progress. This is a separate capability from the initial Markdown review workflow; it does not make Mochi an external-agent or session manager.
+The user should not need to reconstruct project status by visiting multiple tools or maintain duplicate progress fields in Mochi.
 
-2. Product Scope
+The current proposed product definition is recorded in [Mochi Product Strategy](superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md) (Pending Review). The phased delivery tasks are in [Mochi Product Development Plan](superpowers/plans/2027-01-02-mobile-first-platform-transition.md) (Planning baseline pending review).
 
-Initial Product Scope
+## 2. Product Hierarchy and Domain Model
 
-- Topic-based organization and Topic review progress through a centralized review board.
-- Document and file change review as the central workflow.
-- Markdown rendering and structured Markdown diff.
-- Review views: rendered document, changes, and side-by-side comparison.
-- Selection-based comments anchored to Markdown source.
-- Snapshot-based review baselines by default.
-- Optional Git commit as a review baseline when the workspace is a Git repository.
-- A small CLI interface for listing comments and adding replies.
-- Copyable handoff context for external tools.
+The human-facing management hierarchy and execution model are:
 
-Markdown is the first supported content format, and the initial implementation focuses on Markdown review. Support for Python, JavaScript, or other text-based formats may be considered as a future extension if real usage demonstrates a need; this is not a commitment to scope or delivery timing.
+| Concept | Meaning | Responsibility / priority |
+|---|---|---|
+| Project | A substantial goal or initiative | Human-managed; P0 |
+| Work | An independently meaningful outcome within a Project | Human-managed; primary unit of priority, supervision, and acceptance; P0 |
+| Workflow Definition | A reusable, immutable, versioned process Contract | Discovered as a candidate or authored directly; human-confirmed before binding; P0 |
+| Workflow Run | One Work's execution under an exact Definition version | Preserves execution and assessment history; P0 |
+| Workflow Stage / Stage Run | A required outcome/verification boundary and its Run instance | Tracks execution lifecycle separately from assessment outcome; supports dependencies, conditions, parallelism, attempts, and rework; P0 |
+| Workflow Discovery / Candidate | An inferred process model derived from existing work artifacts, awaiting human confirmation | Discovery-first default; provenance/confidence retained; P0 |
+| AI Executor Task | A concrete execution item created and managed by an Agent/executor | Executor owns the execution hierarchy; Mochi observes and maps it; P0 observation |
+| Evidence | Provenance-bearing input tied to a Stage requirement | Supports requirement and Stage assessment; P0 |
 
-Explicitly Out of Scope for the Initial Release
+The conceptual relationship is:
 
-- User-defined AI-driven Workflow authoring and execution. This is a future, separately specified capability, not part of M0–M5 or the first usable release.
+**Project → Work → Workflow Definition → Workflow Run → Workflow Stage Runs → Stage Evidence**
 
-- Agent or session management.
-- Automatically launching external CLIs or providing an embedded terminal.
-- Login, cloud sync, credential management, or remote services.
-- A general-purpose code editor.
-- Native installers; development and use start from the Git repository with npm.
-- Code-file diff, Git worktree management, persistent multi-pane review, and MCP integration.
+AI Executor Tasks and source activities are mapped explicitly to Stage Runs. Stage assessments inform Workflow Run and Work assessment; Works inform Project assessment.
 
-Code-file diff is outside the initial release, but is not permanently outside the product direction. Any additional text-based formats or code-file review may be considered later only when real usage demonstrates a need.
+Humans own Project/Work management: goals, desired outcomes, priority, scope, constraints, acceptance expectations, and material decisions. The AI Executor owns creation, decomposition, sequencing, maintenance, status, and lifecycle management of all execution-level Tasks it performs. Humans do not manually maintain this execution hierarchy as a normal Mochi responsibility. Mochi observes executor-owned Tasks and maps them to Workflow Stages without silently mutating their records. Any future Task write-back requires an explicit supported integration, permission, and authority model. A Stage may be supported by multiple Tasks; a Task may support multiple Stages only through explicit, traceable mappings. Task completion alone never completes a Stage.
 
-3. Product Principles
+**Terminology boundary:** checklist items in the Product Development Plan are Mochi engineering/planning tasks, not AI Executor Task records in a user's Work.
 
-- Local-first: project data stays in the user's working directory.
-- Git optional: core review workflows must work in directories that are not Git repositories.
-- Review-centered: optimize first for understanding changes and discussing them, not for editing documents.
-- Participant-neutral: a human or an external tool can add a comment or reply; the author is source metadata, not an authentication boundary.
-- Small surface area: prefer a few clear concepts and mature libraries over framework-heavy infrastructure or custom abstractions.
-- Data safety: never silently discard malformed or conflicting user data; make failures visible and actionable.
-- Conservative anchoring: when a comment cannot be mapped confidently after edits, mark it unresolved rather than attaching it to the wrong text.
+## 3. Core Product Capabilities
 
-4. Core Concepts
+### 3.1 Daily Portfolio and Attention Inbox
 
-The initial domain consists of four core concepts:
+The home experience is the user's single daily entry point. It provides:
+- All managed Projects and their overall progress/health.
+- Each Project's Works, Workflow health, important dependencies, and attention items.
+- An attention inbox for decisions, reviews, blockers, stale work, missing Evidence, failed verification, and conflicting claims.
+- Drill-down from Portfolio to Project, Work, Workflow Run, Stage, Evidence, Task activity, and next human action.
+- Clear distinction between Observed facts, Derived assessments, and human-Confirmed decisions.
 
-- Topic: a unit of work and review progress.
-- Document: content belonging to a topic; Markdown is the first supported format.
-- Comment thread: an anchored comment and its replies.
-- Event: an append-only record describing a domain change.
+### 3.2 Contract-Driven Work Understanding
 
-A snapshot is a checkpoint of document content used as a review baseline. It is storage/review infrastructure rather than an additional user-facing domain concept.
+Versioned Project and Work Contracts declare identity, intent, goals, expected outcomes, constraints, deliverables, acceptance expectations, relationships, and source references.
 
-Avoid adding fields such as assignee, priority, or due date until actual workflows require them.
+A versioned Workflow Definition is a separate reusable Contract describing how a Work should progress and how its outcomes are assessed. Mochi supports two acquisition paths: it first infers candidate Workflows from existing Contracts, Specs, Plans, Task descriptions, repository artifacts/history, source metadata, and activity; users may also create or edit Definitions directly. Inferred candidates retain source references/revisions, observation times, rationale, confidence, and ambiguity, and require human review/confirmation before becoming authoritative. Missing or conflicting sources remain Unknown/Conflicted. Workflow Categories are advisory, not a closed catalogue. A Work binds only to an exact confirmed Definition ID/version. Published Definition versions are immutable; a new version does not silently alter an existing Run.
 
-5. Review Model
+The Contract Owner or authoritative source maintains true Project/Work intent and state. Mochi reads, validates, maps, and assesses it. Mochi-owned observations, projections, Comments, Evidence links, and human confirmations remain distinct from authoritative source data.
 
-- Markdown is the first supported format for the review workflow.
-- For non-Git workspaces, the default baseline is the snapshot captured when the user marks a review as complete. The next review compares the current document with that snapshot.
-- In Git workspaces, users may optionally choose a commit as the baseline.
-- Markdown diff should align structural blocks such as paragraphs and code blocks, then show word-level changes within changed blocks.
-- Review modes are rendered document, changes-only, and side-by-side.
-- Comments anchor to Markdown source positions and retain quote plus surrounding context (prefix/suffix).
-- Comments on deleted or no-longer-identifiable text remain in the discussion history and are marked unresolved. Ambiguous matches must not be silently auto-attached.
+### 3.3 Workflow Supervision
 
-6. Architecture and Technology Direction
+Mochi should understand the user's existing working method before asking the user to design a Workflow. Discovery-first inference from existing work artifacts is the default path; direct user-defined Workflow authoring and editing is also supported. Inferred candidates are never authoritative until human confirmation and retain provenance, confidence, and source revision context. Categories may guide discovery but cannot restrict custom Workflows.
 
-High-level Dependency Flow
+Each assessed Work uses a confirmed Workflow Definition and corresponding Workflow Run. Definitions describe Stages, required outcomes, required Evidence, acceptance/completion criteria, dependencies, permitted transitions, conditional branches, and rework/retry behavior.
 
-Renderer (React) -> typed IPC -> Electron Main -> storage
-CLI (later) ---------------------> domain -> storage
-Electron Main ------------------> domain
-storage -------------------------> working directory
+Runs instantiate Stage Runs and preserve attempts, mappings, Evidence, and assessment history. Each Stage Run has two independent state dimensions:
 
-The desktop application and CLI must share the same contracts, domain rules, and storage implementation. Do not duplicate validation or persistence logic in the CLI.
+- **Execution lifecycle:** Pending, Ready, In progress, Blocked, Awaiting evidence, or Completed. This describes execution progress; Completed means the attempt ended, not that acceptance passed.
+- **Assessment outcome:** Unknown, Not met, Satisfied, Conflicted, or Not applicable. This is derived from requirement assessments and Evidence, independently of execution lifecycle.
 
-Initial Package Boundaries
+For example, In progress + Unknown, Blocked + Not met, and Completed + Not met are all valid combinations. Completed never implies Satisfied; absence of Evidence remains Unknown. These dimensions must remain separate in the domain model, UI, and roll-up rules. Progress is not assumed to be a fixed linear checklist: dependencies, parallel Stages, conditional Stages, and rework paths must be representable.
 
-- contracts: Zod schemas and persisted file-format contracts.
-- domain: pure business rules and state derivation.
-- storage: filesystem access, snapshots, event persistence, and safe writes.
-- apps/desktop: Electron Main, preload, and React Renderer.
+The first validation instance is Mochi's own Spec-driven Development process. This is a concrete Reference Workflow, not a requirement that every Mochi user adopt SDLC and not a commitment to build a general-purpose automation engine.
 
-Use npm workspaces. The initial repository does not need a heavyweight monorepo orchestrator.
+### 3.4 AI Task Observation and Evidence-Based Assessment
 
-Technology Stack
+AI Agents/executors create and manage concrete execution Tasks. Mochi observes Task identity, status, dependencies, activity, actor, and source provenance where available, then maps Tasks to relevant Workflow Stage Runs. Inferred mappings remain explicitly Derived, confidence-bearing, and reviewable.
 
-- TypeScript with strict mode.
-- Electron and electron-vite.
-- React with Vite.
-- Tailwind CSS and shadcn/ui.
-- remark/rehype for Markdown parsing and rendering, with sanitization (for example, rehype-sanitize).
-- jsdiff for established text/line/word diff algorithms; Mochi owns Markdown structural alignment and mapping, not a bespoke Myers implementation.
-- Zod for runtime validation.
-- ULID for event identifiers, with explicit timestamps and deterministic tie-breaking rules where needed.
-- Node.js fs/promises and crypto for filesystem operations and content hashes.
-- Vitest and Playwright for unit/integration and end-to-end testing.
+Evidence is not merely a Work attachment. It is linked to a specific Workflow Stage requirement and retains source identity, exact revision/version, observation time, kind/role, provenance, and related Task/activity. A test result must identify the code revision it tested.
 
-Add remark-gfm if GitHub-flavored Markdown features such as tables and task lists are required. Avoid adding databases, Agent SDKs, ACP, MCP, or other infrastructure before a demonstrated requirement.
+Requirement assessment distinguishes:
+- **Unknown:** evidence is absent, inaccessible, stale, or insufficient; this is not failure.
+- **Not met:** valid evidence demonstrates the requirement is unsatisfied or required verification explicitly failed.
+- **Satisfied:** evidence meets the criterion under its acceptance rule.
+- **Conflicted:** relevant evidence disagrees or cannot be reconciled.
+- **Not applicable:** an explicit condition or authorized decision excludes the requirement.
 
-7. Data and Persistence Direction
+An Agent completion statement is a claim, Task completion is an execution observation, and PR merge is an integration observation. None independently proves that a Stage or Work is complete. Assessments are explainable and traceable to evidence, source revisions, observation times, Workflow/rule versions, and uncertainty.
 
-A topic's data lives alongside its working content, for example:
+### 3.5 Document Review and Comment Threads
 
-work/<topic>/
-├── spec.md
-└── .mochi/
-    ├── topic.json
-    ├── documents/<document-id>.json
-    ├── events/<ULID>.json
-    └── snapshots/<content-hash>
+Mochi provides a consistent in-app reader and Review Layer for source artifacts. Initial text-oriented formats are Markdown, JSON, YAML, and source code; other formats may be added when justified by usage.
 
-- `topic.json` stores the versioned Topic metadata record.
-- `documents/<document-id>.json` stores each versioned Document metadata record; its `path` references the Markdown file, which remains the sole source of truth for document content.
-- A Workspace is a user-selected directory containing Topic directories; no Workspace-level database or index is required.
-- Events are append-only; current state is derived by replaying or reducing events.
-- Snapshots are content-addressed where practical, enabling deduplication.
-- Persisted formats are versioned and documented as public project formats.
-- Writes must be safe against partial writes and concurrent updates.
-- Corrupt or invalid records must be reported; do not silently skip data in a way that changes the apparent state.
-- ULID ordering is not a guarantee of causal ordering across processes. Store timestamps and define tie-breaking/conflict behavior explicitly.
+The Review Layer is independent of the source and can contain Comment threads, replies, annotations, decisions, review status, resolution history, anchors, source identity, and revision identity. Initial review should not require write access to the original source.
 
-Detailed schemas and migration behavior belong in feature specifications.
+Anchors are format-aware. Ambiguous re-anchoring requires human reconfirmation; comments must never silently move to unrelated content.
 
-8. External Tool Interface
+### 3.6 Comment → Action Contract → Handoff
 
-The initial external interface is intentionally small:
+Comments can express Review findings, Decisions, or Instructions. A Comment or group of Comments can be compiled into an Action Contract containing the intended outcome, Work and Workflow/Stage context, source references/revisions, constraints, expected output, and acceptance criteria. Original Comments and history remain intact.
 
-mochi comments list <topic> --json
-mochi reply <comment-id> --author codex --body-file reply.md
+A Handoff packages the Action Contract and sufficient context for a human or Agent. Initially Mochi generates a complete instruction for manual copy/paste into ChatGPT, Codex, Claude Code, another Agent, or a human channel. Copying does not prove delivery, acknowledgement, execution, or completion.
 
-The UI can provide a "Copy handoff" action that includes pending comments and the relevant CLI usage. It generates text; it does not launch or manage an external tool.
+### 3.7 Reassessment and Closure
 
-The CLI must call the same domain and storage packages as the desktop app. Its working directory must be explicit or predictably configurable (for example, "--workdir" with an environment-variable default).
+After an executor updates Tasks or source artifacts, Mochi observes new revisions, refreshes Evidence, updates Task-to-Stage mappings, reassesses affected Stages and Workflow Runs, then reassesses Work and Project state. Human review and confirmation remain explicit.
 
-The "author" field records provenance; it is not authentication. Any process with write access to the data can potentially claim any author, so human-only actions are conventions rather than a security guarantee.
+## 4. Product Principles
 
-9. Security and Reliability Baseline
+1. **One daily entry point:** Portfolio, Work progress, and human attention are available in Mochi.
+2. **Project/Work-first:** humans manage outcomes and decisions, not every implementation Task.
+3. **Workflow is first-class:** assessed Works use explicit, versioned Definitions and Runs.
+4. **Agent-owned execution detail:** Agents create/manage Tasks; Mochi observes and maps them to Stages.
+5. **Evidence before conclusions:** each Stage assessment is tied to specific requirements and traceable Evidence.
+6. **Unknown is not Failed:** absence or insufficiency of Evidence must not be interpreted as failure.
+7. **Explainable state:** Observed, Derived, and Confirmed remain distinct.
+8. **Human-in-the-loop:** humans make material decisions, review outcomes, and authorize consequential Handoffs.
+9. **Supervision before enforcement:** copy/paste Handoff provides contractual supervision, not technical runtime enforcement.
+10. **Source-agnostic domain:** GitHub and any one file layout, Agent, or Task tracker do not define the core model.
+11. **Incremental integration:** copy/paste Handoff is enough initially; automated routing is not a prerequisite.
+12. **Mobile-quality experience:** core daily workflows must be effective on a phone. Specific platform/runtime priorities are determined by separate architecture and delivery Specs, not assumed by this product strategy.
+13. **Small, verifiable Features:** each independent capability has its own Spec, Plan, acceptance criteria, and verification evidence.
+14. **Data safety:** malformed, stale, inaccessible, or conflicting information is surfaced, never silently discarded or guessed.
 
-- Electron Renderer runs sandboxed, with context isolation and no direct Node.js access.
-- Preload exposes only narrow, typed IPC operations.
-- Validate IPC arguments and sender/origin; do not expose generic filesystem or shell execution.
-- Enforce canonical realpath boundaries for all workspace paths; account for symlinks.
-- Use atomic persistence patterns and explicit concurrency control.
-- Treat Markdown and comments as untrusted input; sanitize rendered HTML, apply a restrictive CSP, and do not load remote resources by default.
-- Block unexpected navigation and external-window creation.
-- Report malformed events, failed writes, and conflicts clearly.
-- Pin and audit dependencies; check licenses and security advisories.
+## 5. Domain and Architecture Direction
 
-Security details and threat-model tests should be specified alongside the features that introduce each boundary.
+The conceptual data pipeline is:
 
-10. Roadmap
+**Sources → Discovery → Contract / Workflow Parsing → Unified Domain Model → Task Observation and Mapping → Stage Evidence → Workflow Assessment → Work / Project Assessment → Human Actions**
 
-M0 — Project Foundation
+Core domain concepts:
+- Project and Work Contracts.
+- Reusable versioned Workflow Definitions.
+- Work-bound Workflow Runs and Stage Run instances.
+- Observed AI Executor Tasks and explicit Task-to-Stage mappings.
+- Source/Artifact revisions and Stage requirement Evidence.
+- Requirement, Stage, Run, Work, and Project Assessments.
+- Mochi-owned Review Layer: Comment threads, replies, anchors, decisions, and resolution history.
+- Action Contracts and Handoffs.
 
-- Establish npm workspaces and the desktop application skeleton.
-- Configure Electron, React, Vite, and TypeScript strict mode.
-- Create contracts, domain, and storage package boundaries.
-- Set up CI and baseline tests.
-- Establish Electron security defaults and typed IPC conventions.
+Responsibility boundaries:
 
-Exit Criteria: a clean install starts the desktop application; CI passes; Renderer has no Node access; IPC surface is narrow and validated.
+| Actor / component | Responsibility |
+|---|---|
+| Project / Work Owner (human) | Creates and prioritizes Projects/Works; defines goals, constraints, acceptance expectations; makes decisions and confirms outcomes |
+| Workflow Definition Owner | Defines and versions reusable process, Stage requirements, dependencies, transitions, and completion rules |
+| AI Agent / executor | Owns creation, decomposition, sequencing, maintenance, status, and lifecycle of its execution Tasks; performs work; updates owned artifacts; reports claims and results |
+| Source adapter | Retrieves Contracts, Workflow Definitions, Tasks, activities, artifacts, revisions, Evidence, errors, and access constraints |
+| Mochi | Observes/maps execution, validates Contracts, records Runs, links Stage Evidence, assesses progress, presents attention, supports Review, and prepares Handoffs |
+| Human Reviewer | Reviews Evidence and assessments, resolves conflicts, makes decisions, and confirms acceptance |
 
-M1 — Local Data Foundation
+Keep source adapters, domain semantics, Workflow model, Task observation, Evidence, assessment, Review Layer, presentation, and Handoff responsibilities separate. The initial copy/paste workflow is a **Contractual / Supervisory Boundary**: Mochi declares requirements, supervises execution, and checks results. It is not **Runtime Enforcement** and cannot technically prevent an external Agent from deviating. Runtime Enforcement requires a supported Agent integration and a separate security/permission/bypass design.
 
-- Define versioned contracts for topics, documents, events, and snapshots.
-- Discover and load topics/documents from a working directory.
-- Integrate one persistently configured Workspace in the desktop app and restore it automatically on startup.
-- Show available Topics and Documents in the desktop Workspace overview.
-- Implement append-only event persistence and snapshot storage.
-- Implement path boundary checks, atomic writes, and concurrency handling.
-- Make corruption and persistence errors visible.
+## 6. Existing Repository and Reuse Direction
 
-Exit Criteria: state can be reconstructed from persisted data; concurrent/interrupted writes do not silently lose updates; corruption is actionable.
+Existing implementation is a source of reusable code and historical evidence, not a mandate to preserve the former product model unchanged.
 
-M2 — Markdown Review
+| Existing area | Direction |
+|---|---|
+| packages/contracts — Topic, Document, Event, Snapshot, Workspace schemas | Inspect and reuse valid versioning/validation patterns; evolve through focused Project/Work Contract Specs |
+| packages/contracts — Workflow Definition, Workflow Run, Workflow Evaluation and Event variants | Existing implementation is Topic-scoped and assumes ordered Steps/prefix evaluation. Reuse suitable strict-schema, identity, versioning, timestamp, Snapshot, and append-only history patterns; explicitly design Work-level graph/Stage evolution and compatibility. Do not silently reinterpret old Topic records as Work Runs. |
+| packages/domain | Current package has no domain source files; establish source-independent Project/Work/Workflow/Task/Evidence/Assessment semantics through focused Specs |
+| packages/storage | Preserve data-safety requirements; inspect actual guarantees before adapting to any runtime |
+| apps/desktop Electron Main / Preload / IPC | Retain existing application and security boundaries; do not assume it is the final product UI or delete it as part of this strategy refinement |
+| React Renderer and UI components | Reuse selectively after checking phone-quality interaction, accessibility, and coupling |
+| Markdown rendering/diff/anchor code | Reuse only after validating behavior against expanded review requirements and supported formats |
+| Existing M0/M1 work and completed Specs | Preserve history and evidence; reassess each capability for fit rather than rewriting completed history |
+| CLI / External Handoff work | Reassess against the Action Contract/Handoff model; copy/paste is the initial user workflow |
+| PR #26 / Issue #25 Codespaces/noVNC work | Development-environment tooling, not the Mochi product's mobile experience |
+| PR #22 Landlock investigation | Separate security research; not automatically a prerequisite for product architecture |
 
-The first implementation of the broader document and file change review workflow, focused on Markdown.
+The current Storage implementation uses Node.js filesystem APIs and Linux-specific handle-bound operations, including O_DIRECTORY, O_NOFOLLOW, and /proc/self/fd; its resolved support is Linux-only and fails closed on macOS and Windows. Do not assume portability to browser/mobile runtimes or weaken security guarantees without an explicit threat-model decision.
 
-- Render Markdown safely.
-- Implement snapshot-based baselines without requiring Git.
-- Add optional Git commit baselines.
-- Implement structural Markdown diff with block-level and inline word-level changes.
-- Provide rendered, changes-only, and side-by-side review modes.
+## 7. Roadmap and Delivery Sequence
 
-Exit Criteria: users can review changes in a non-Git directory; diff output is correct for supported Markdown structures and safe to render.
+The roadmap below is a dependency sequence, not authorization to implement all phases together. Each independently deliverable capability requires its own approved Feature Spec and detailed Plan.
 
-M3 — Anchored Comments and Discussion
+### Historical foundation
 
-- Select text and create anchored comments.
-- Support replies and discussion history.
-- Store quote and surrounding context for anchors.
-- Reconcile anchors after document edits.
-- Represent unresolved and ambiguous anchors explicitly.
+- **M0 — Project Foundation:** npm workspaces, desktop skeleton, TypeScript, contracts/domain/storage boundaries, CI, baseline tests, and Electron security defaults.
+- **M1 — Local Data Foundation:** versioned Topic/Document/Event/Snapshot contracts, Workspace discovery and storage, registry, snapshots/events, and Linux-specific persistence/security behavior.
 
-Exit Criteria: comments remain attached when matching is reliable and never silently jump to unrelated text.
+M0/M1 remain historical implementation. Their existence does not imply the new Project/Work Contracts, Work-level Workflow model, Task observation, Stage Evidence, or assessment capabilities are complete.
 
-M4 — Topic Review Board
+### P0 — Work, Workflow, and Domain Foundation
 
-- Deliver the core Topic Management capability by listing topics and their review state.
-- Derive status from domain events and review baselines.
-- Navigate from the board directly to pending changes.
+- Define versioned Project and Work Contracts and source-of-truth boundaries.
+- Define discovery-first Workflow inference from existing Contracts, Specs, Plans, Task descriptions, repository artifacts/history, source metadata, and activity.
+- Preserve provenance, source revisions, observation times, rationale, confidence, and ambiguity for candidate Workflow/Stage/requirement mappings; surface missing/conflicting inputs as Unknown/Conflicted.
+- Provide direct user-defined Workflow authoring/editing and require human confirmation before any candidate becomes an authoritative Work-bound Definition.
+- Treat Workflow Categories as optional discovery aids, never as a closed catalogue.
+- Define reusable immutable Workflow Definitions and Work binding to exact confirmed versions.
+- Define Work-scoped Workflow Runs and Stage Run identity, attempts, dependencies, transitions, conditions, and rework.
+- Inspect and explicitly evolve/bridge existing Topic-scoped linear Workflow contracts without silently changing their meaning.
+- Define source-independent Project/Work/Workflow/Task/Evidence/Assessment domain types.
+- Define the ownership contract: humans own Project/Work intent and decisions; AI Executors own the complete execution-level Task lifecycle; Mochi observes/maps by default and does not silently mutate executor records.
 
-Exit Criteria: users can identify what needs review and open the relevant document without manually searching folders.
+**Exit criteria:** approved Contracts and deterministic mapping rules represent a Work under a human-confirmed, versioned Workflow; both discovery and user-authoring paths are represented; provenance and uncertainty are preserved; executor Task ownership is unambiguous; historical Run semantics and existing data compatibility are preserved.
 
-M5 — CLI and External Handoff
+### P0 — Mochi SDLC Reference Workflow
 
-- Implement comment listing and reply commands.
-- Define explicit working-directory behavior and JSON output.
-- Add copyable handoff context in the desktop UI.
-- Reuse the same contracts, domain, and storage packages.
+- Model Specification → Plan → AI Task Decomposition → Implementation → Testing → Verification against Acceptance Criteria → Code Review → Integration/Merge → conditional Release/Deployment Validation.
+- Define outcomes, required Evidence, dependencies, parallel paths, conditional Stages, and rework loops from actual Mochi engineering conventions.
+- Validate representative normal, parallel, conditional, failed-verification, rejected-review, and incomplete-evidence cases.
 
-Exit Criteria: an external tool can read pending comments and add replies through the documented interface; inputs are validated and author metadata is treated as provenance, not authentication.
+**Exit criteria:** Mochi's own SDD process can be represented end-to-end by the smallest useful Workflow model. This is validation of domain fit, not a general-purpose execution engine.
 
-Future Capability — User-defined AI-driven Workflows (separate feature; sequencing TBD)
+### P0 — AI Task Observation and Stage Evidence
 
-- Allow users to create and version reusable Workflow Definitions with their own ordered Steps, goals, and completion criteria; Mochi must not prescribe business workflows such as SDLC, Research, or Diagnosis.
-- Associate a Topic with a Workflow Run pinned to a specific Definition version.
-- Have AI evaluate the Topic's documents against the user-defined criteria, infer the current Step, and advance automatically when criteria are met.
-- Preserve each evaluation, its rationale, and the document Snapshot evidence used. A later evaluation may revise earlier conclusions when documents change; evaluation history remains append-only.
-- Keep the first Workflow capability linear and user-defined. Branches, loops, parallel Steps, and a general-purpose workflow engine are not implied.
-- Treat the Workflow contracts introduced by PR #17 as data-contract groundwork only. They do not deliver AI invocation, evaluation orchestration, runtime state derivation, persistence/replay, or UI.
-- Define the implementation sequence in separate feature specifications after the initial product roadmap is assessed; this capability does not replace or silently reorder M2–M5.
+- Observe AI Executor-owned execution Tasks and source activities; the Agent owns Task creation/decomposition/maintenance/status/lifecycle, while Mochi observes and maps without default write-back.
+- Map Tasks explicitly to Stage Runs with declared/inferred provenance and confidence.
+- Define Stage requirement Evidence with source, exact revision, observation time, kind/role, provenance, and Task/activity linkage.
+- Distinguish executor claims from independently observed artifacts, test results, reviews, approvals, and operational observations.
 
-Later, Only When Justified
+**Exit criteria:** Task mappings and Evidence are traceable and reviewable; Task completion or Agent claims do not satisfy verification requirements by themselves.
 
-- Code-file diff.
-- Git worktree integration.
-- Temporary multi-pane comparison.
-- MCP adapter or other external-tool integrations.
+### P0 — Evidence-based Assessment and Attention
 
-11. Delivery and Engineering Workflow
+- Define Unknown, Not met, Satisfied, Conflicted, and Not applicable requirement/Stage assessment outcomes.
+- Define the independent Stage execution lifecycle (Pending, Ready, In progress, Blocked, Awaiting evidence, Completed) and permitted transitions.
+- Assess Stage outcomes from requirements/Evidence independently of execution lifecycle; assess Workflow Runs from Stage dependencies, conditions, and rework.
+- Verify valid cross-dimension combinations, including In progress + Unknown, Blocked + Not met, and Completed + Not met/Unknown/Conflicted; Completed must never imply Satisfied.
+- Derive Work and Project assessments with explicit rules, freshness, confidence, and uncertainty.
+- Surface blockers, stale work, missing/failed verification, review needs, and decisions.
 
-- Build in small increments that can be reviewed completely.
-- Every feature has a separate specification with scope, behavior, edge cases, and acceptance criteria.
-- Use tests to define expected behavior, including failure paths and security boundaries.
-- Record significant architectural decisions in short ADRs.
-- Prefer mature dependencies for commodity algorithms; keep custom code focused on Mochi's differentiating domain logic: Markdown structural diff, reliable comment anchoring, and event/snapshot review state.
-- AI may implement changes, but each change must remain small enough for a human to inspect and verify.
+**Exit criteria:** deterministic, evidence-backed assessments; missing Evidence remains Unknown; Stage lifecycle and assessment outcomes remain independent; PR merge or Stage execution completion alone cannot mark a Work complete.
 
-12. First Usable Release
+### P0 — Daily Portfolio and Work Workspace
 
-The initial release is focused on Topic-based review management and a working Markdown review workflow.
+- Build the single daily Portfolio and attention inbox.
+- Provide Project/Work drill-down into selected Workflow Definition/version, current Run, Stage graph, mapped Tasks, Evidence, assessment explanation, and next human action.
+- Validate phone-quality daily workflows; keep platform/runtime selection in its own architecture decision.
 
-The first usable release is reached when a user can:
+**Exit criteria:** a user can understand all managed Projects/Works and identify the next human intervention from Mochi.
 
-1. Open a local working directory in the desktop application.
-2. See topics and their review status.
-3. Open a Markdown document and understand changes against its previous review snapshot.
-4. Switch between rendered, changes-only, and side-by-side views.
-5. Add comments to selected text and discuss them through replies.
-6. Revisit comments after document edits without incorrect automatic re-anchoring.
-7. Mark a review complete and establish the next snapshot baseline.
+### P1 — Document Review and Comment Threads
 
-The CLI and external handoff complete the initial integration milestone, but the core review workflow should be useful before that milestone.
+- Read Markdown, JSON, YAML, and source code.
+- Provide format-aware anchors and a Mochi-owned Review Layer.
+- Support Comment threads, replies, decisions, resolution history, and conservative re-anchoring.
+- Link review context to Work, Workflow Stage, requirement, and Evidence where applicable.
+
+**Exit criteria:** users can review source artifacts and discuss them in Mochi without requiring source write access or losing reliable context.
+
+### P1 — Action Contracts and Copyable Handoffs
+
+- Compile contextual Comments into Action Contracts with Work/Workflow/Stage context.
+- Generate complete, copyable instructions with relevant source context, constraints, and acceptance criteria.
+- Track Handoff state without claiming delivery from copy action alone.
+- State clearly that the initial mechanism supervises contractual requirements but does not enforce external Agent runtime behavior.
+
+**Exit criteria:** a user can direct a human or Agent through copy/paste without reconstructing project context or overstating enforcement.
+
+### P1 — Reassessment and Work Closure
+
+- Associate returned replies, Task updates, and artifact revisions with the originating Handoff and Workflow Run.
+- Refresh Evidence and mappings; reassess Stage, Run, Work, and Project.
+- Distinguish executor-reported, evidence-backed, and human-confirmed completion.
+
+**Exit criteria:** the work loop closes with traceable Evidence and human confirmation where required.
+
+### P2 — Runtime Enforcement, Routing, Integrations, and Platform Expansion
+
+- Evaluate direct Agent integrations and Runtime Enforcement only as separate Features with explicit security, permission, failure, and bypass semantics.
+- Evaluate recipient identity, automated routing, source write-back, iOS/iPadOS, Web, and desktop delivery against validated usage and shared domain boundaries.
+- Add more formats and source integrations based on demonstrated need.
+
+**Exit criteria:** each target has a clear user benefit, security/ownership model, independent Spec, and verifiable acceptance criteria.
+
+## 8. Delivery and Engineering Workflow
+
+- Root AGENTS.md is the authoritative entry point for repository development conventions.
+- Specs are authoritative for Feature requirements, design decisions, and acceptance criteria.
+- Use Superpowers and applicable workflow skills for discovery, design, planning, implementation, review, and verification.
+- Every independent Feature has its own Spec and Plan and is developed on a branch created from the latest main.
+- Keep changes incremental and independently reviewable.
+- Follow docs/engineering/feature-lifecycle.md for exact Feature Status values and transitions.
+- Follow docs/engineering/testing.md for repository-wide testing conventions.
+- Record actual commands, test outcomes, CI runs, review outcomes, acceptance evidence, PR links, and unresolved risks.
+- Do not claim Done from a successful GitHub write, merge, CI run alone, or an unverified assumption.
+- GitHub is the source of truth for branches, commits, PRs, CI, and review state.
+
+## 9. Current Baseline (2027-01-02)
+
+- Project Plan 2.0.0 established an Android-P0, mobile-first Topic/document-review direction.
+- Project Plan 3.0.0 replaced that product definition with the Contract-driven Personal Work Command Center.
+- This PR review refinement keeps version **3.0.0** and makes dual-path Workflow discovery/authoring with human confirmation, explicit AI Executor Task ownership, separate Stage execution lifecycle and assessment outcomes, Stage Evidence, and the Mochi SDLC Reference Workflow explicit in the P0 dependency sequence. The Strategy Spec is **Pending Review** and the associated Product Development Plan remains **pending review** until the user accepts the baseline.
+- Existing M0/M1 work and Topic-scoped Workflow contracts remain historical implementation and potential reuse; they do not prove the new Work-level model is implemented.
+- PR #27 carries the strategy, development plan, and Project Plan refinements. It remains open and unmerged pending user review.
+- No new application implementation, Work-level Workflow runtime, Agent integration, Stage Evidence assessment engine, or Runtime Enforcement is claimed by this documentation update.
+- The next development Feature must be selected only after inspecting current repository code, Contracts, Specs, Plans, open PRs, commits, and verification evidence. The first dependency is the Work-level Contract/Workflow Domain Foundation, including an explicit compatibility decision for the existing Topic-scoped Workflow implementation.
