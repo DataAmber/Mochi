@@ -1,11 +1,11 @@
 # Mochi Product Development Plan
 
-> **For agentic workers:** Follow the current Product Strategy Spec (pending review) and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
+> **For agentic workers:** Follow the accepted Product Strategy Spec and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
 
-**Status:** Planning baseline pending review; implementation phases not started.  
+**Status:** Planning baseline accepted on 2027-01-02; implementation phases not started.  
 **Date:** 2027-01-02  
 **Strategy Spec:** [Mochi Product Strategy](../specs/2027-01-02-mobile-first-multi-platform-product-strategy.md)  
-**Authoritative roadmap:** [Project Plan](../../PROJECT_PLAN.md)
+**Authoritative roadmap:** [Project Plan](../../PROJECT_PLAN.md) and [Feature Backlog](../../FEATURE_BACKLOG.md)
 
 ## 1. Goal
 
@@ -58,7 +58,7 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 
 ### Phase 0 — Product Strategy Baseline
 
-**Outcome:** one coherent proposed product definition and a consistent roadmap, pending explicit user acceptance.
+**Outcome:** one coherent accepted product definition and a consistent roadmap. Implementation remains gated by dedicated Feature Specs, Plans, and verification.
 
 - [x] Define Mochi as the Personal Work Command Center and establish Project/Work as the human management surface.
 - [x] Define Workflow Definition, Workflow Run, and Workflow Stage as first-class Work-level concepts.
@@ -69,7 +69,7 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 - [x] Select Mochi's own Spec-driven Development as the first Reference Workflow.
 - [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; explicitly accept the planning baseline. Only after that confirmation may this Plan's status change to approved and this item be checked.
 
-**Verification:** all three planning artifacts agree; links resolve; PR remains open and unmerged pending user review. Documentation changes do not claim application capability.
+**Verification:** the three planning artifacts agree; links resolve; PR #27 merged into main and main CI run #53317519962 passed. Documentation changes do not claim application capability.
 
 ### Phase 1 — Work, Workflow, and Domain Foundation (P0)
 
