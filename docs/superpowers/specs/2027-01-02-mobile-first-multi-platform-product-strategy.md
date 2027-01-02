@@ -1,6 +1,6 @@
 # Mochi Product Strategy — Personal Work Command Center
 
-- Status: Approved
+- Status: Pending Review (this revised strategy has not yet been accepted)
 - Date: 2027-01-02
 - Scope: Product direction, domain concepts, core workflows, product boundaries, and roadmap foundation. Detailed feature behavior, schemas, and implementation belong in separate Feature Specs.
 
@@ -118,7 +118,26 @@ A Workflow Definition is a reusable, versioned process contract. At minimum, it 
 
 A Workflow Run binds one Work to one exact Workflow Definition version and records the lifecycle of that execution. A Run contains Stage Run instances, their dependencies, attempts, mapped Tasks, Evidence, and assessment history. Historical Runs remain inspectable when a Work is restarted or its Workflow binding changes.
 
-Workflow progression is not assumed to be a fixed linear checklist. Definitions must be able to describe dependencies, parallel Stages, conditional Stages, and rework paths. A Stage can be ready, in progress, awaiting evidence, satisfied, not met, blocked, conflicted, unknown, or not applicable according to its defined lifecycle and assessment semantics. These labels must not collapse missing evidence into failure.
+Each Stage Run carries two independent state dimensions. They must be stored, derived, displayed, and evaluated separately; neither dimension may be inferred solely from the other.
+
+**Stage execution lifecycle** describes where the Stage's work is in its execution process:
+- **Pending** — prerequisites or branch conditions are not yet satisfied, so execution is not ready to begin.
+- **Ready** — prerequisites are satisfied and the Stage may begin.
+- **In progress** — execution work is underway.
+- **Blocked** — execution cannot currently proceed because of an identified blocker.
+- **Awaiting evidence** — execution work is reported as finished or paused pending required evidence collection/availability.
+- **Completed** — the current execution attempt has ended. This says nothing by itself about whether acceptance requirements passed.
+
+**Stage assessment outcome** describes what the available Evidence establishes about the Stage's required outcomes:
+- **Unknown** — Evidence is absent, inaccessible, stale, or insufficient to decide.
+- **Not met** — valid Evidence demonstrates that one or more required outcomes are unsatisfied or required verification failed.
+- **Satisfied** — all applicable required outcomes meet their defined acceptance rules.
+- **Conflicted** — relevant Evidence disagrees or cannot be reconciled.
+- **Not applicable** — an explicit Workflow condition or authorized decision excludes the Stage's requirements from this Run.
+
+The assessment outcome is derived from requirement-level assessments and their Evidence; it is not an execution lifecycle status. These dimensions can coexist independently: a Stage may be In progress with an Unknown assessment, Blocked with a Not met assessment, or Completed with a Not met/Unknown/Conflicted assessment. In particular, Completed never means Satisfied, and missing Evidence remains Unknown rather than failure.
+
+Workflow progression is not assumed to be a fixed linear checklist. Definitions must be able to describe dependencies, parallel Stages, conditional Stages, and rework paths. Each Stage Run records both its execution lifecycle and its assessment outcome for the exact attempt and Workflow Definition version.
 
 A Workflow Definition is not itself an execution engine. The initial product needs enough domain semantics to represent and supervise the reference Workflow, not a general-purpose automation runtime.
 
@@ -285,6 +304,7 @@ Mochi is not intended to:
 - [x] Discovered Workflows remain candidates until human review/confirmation; provenance, source revisions, observation times, rationale, confidence, and ambiguity are retained.
 - [x] Workflow Categories are advisory only and do not constrain custom Workflow definitions.
 - [x] Workflow Stages support dependencies, conditional/parallel progression, permitted transitions, and rework without assuming a fixed linear checklist.
+- [x] Each Stage Run separates execution lifecycle (Pending, Ready, In progress, Blocked, Awaiting evidence, Completed) from assessment outcome (Unknown, Not met, Satisfied, Conflicted, Not applicable); completion does not imply satisfaction.
 - [x] Humans own Project/Work goals, scope, constraints, acceptance expectations, and decisions; AI Executors own creation, decomposition, sequencing, maintenance, and lifecycle of execution Tasks.
 - [x] Mochi observes AI Tasks and maps them explicitly to Workflow Stages without requiring comprehensive manual Task maintenance.
 - [x] Evidence is mapped to Stage requirements and retains source, revision, observation time, role/kind, and provenance.
@@ -298,7 +318,7 @@ Mochi is not intended to:
 - [x] Mobile-quality UX is required without prematurely fixing platform/runtime architecture.
 - [ ] Detailed Project/Work/Workflow Contract schemas and validation rules are approved in dedicated Feature Specs.
 - [ ] The Mochi SDLC Reference Workflow is modeled and validated end-to-end.
-- [ ] Stage-mapped Evidence and Unknown/Not met/Satisfied/Conflicted/Not applicable assessment behavior are implemented and verified.
+- [ ] Stage execution lifecycle and independent assessment outcomes, plus Stage-mapped Evidence and Unknown/Not met/Satisfied/Conflicted/Not applicable behavior, are implemented and verified.
 - [ ] Task observation and Task-to-Stage mapping are implemented and verified.
 - [ ] Portfolio, Review, Action Contract, and Handoff capabilities are implemented and verified.
 
