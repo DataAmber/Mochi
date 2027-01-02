@@ -191,7 +191,8 @@ describe.skipIf(!supportsSecureStorage)('Workspace reconciliation', () => {
     const outside = await createWorkspace();
     const context = await createStorage(root);
     await register(root, context, topicA, 'alpha');
-    await symlink(outside, join(root, 'renamed'), 'dir');
+    await rename(join(root, 'alpha'), join(outside, 'alpha'));
+    await symlink(join(outside, 'alpha'), join(root, 'renamed'), 'dir');
 
     const result = await reconcileWorkspace(context);
     expect(result.updatedTopics).toEqual([]);
@@ -262,7 +263,7 @@ describe.skipIf(!supportsSecureStorage)('Workspace reconciliation', () => {
     await mkdir(join(root, 'nested'), { recursive: true });
     await symlink(outside, join(root, 'linked'), 'dir');
 
-    await expect(relinkTopicDirectory(context, '01ARZ3NDEKTSV4RRFFQ69G5FAZ', 'alpha')).rejects.toThrow();
+    await expect(relinkTopicDirectory(context, '01ARZ3NDEKTSV4RRFFQ69G5FB0', 'alpha')).rejects.toThrow();
     await expect(relinkTopicDirectory(context, topicA.id, 'nested/child')).rejects.toThrow();
     await expect(relinkTopicDirectory(context, topicA.id, 'linked')).rejects.toThrow();
     await expect(relinkTopicDirectory(context, topicA.id, 'beta')).rejects.toThrow();
