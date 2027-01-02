@@ -4,7 +4,7 @@
 
 **Goal:** Make the Codespaces noVNC desktop fit mobile browser viewports by default without changing the remote display resolution or modifying package-managed files.
 
-**Architecture:** Add a small Bash helper that prepares a private runtime webroot overlay containing symlinks to the installed noVNC client assets and an atomically replaced `defaults.json` with `resize: "scale"`. Keep the existing Xvfb, VNC, websockify lifecycle and loopback binding unchanged; point websockify at the overlay.
+**Architecture:** Add a small Bash helper that prepares a private runtime webroot overlay. It copies `vnc.html` and injects a bootstrap that seeds `localStorage.resize = "scale"` only when no user preference exists; it symlinks the installed `app/`, `core/`, and `vendor/` assets. Keep the existing Xvfb, VNC, websockify lifecycle and loopback binding unchanged; point websockify at the overlay.
 
 **Tech Stack:** Bash, Ubuntu 24.04 system noVNC package, GitHub Actions.
 
@@ -22,8 +22,9 @@
 ## Review Focus
 
 - Missing or incomplete noVNC assets: startup must fail with an actionable message before starting services.
-- Existing runtime overlay contents: repeated startup must refresh the default config without following or overwriting unexpected filesystem objects.
-- Package-managed `defaults.json`: it must remain untouched, and the runtime config must override it.
+- Existing runtime overlay contents: repeated startup must regenerate the runtime entry page without following or overwriting unexpected filesystem objects.
+- Package-managed `vnc.html`: it must remain untouched; only the private runtime copy receives the bootstrap.
+- User preference: a saved `resize` value must never be overwritten by the bootstrap.
 - Custom `MOCHI_GUI_NOVNC_WEB_ROOT`: it must continue to work when it contains the documented noVNC layout.
 - Service lifecycle: only the webroot argument changes; VNC/web ports and process identity behavior remain unchanged.
 
@@ -40,12 +41,13 @@
 - Modify: `docs/superpowers/specs/2027-01-02-codespaces-novnc-mobile-scaling-design.md`
 
 **Interfaces:**
-- Helper: `prepare-novnc-webroot.sh SOURCE_WEB_ROOT RUNTIME_WEB_ROOT`; exits non-zero with a clear error if required assets or destination constraints are invalid.
-- Startup invokes the helper with `MOCHI_GUI_NOVNC_WEB_ROOT` and `$STATE_DIR/novnc-webroot`, then starts websockify with the runtime webroot.
+- Helper: `prepare-novnc-webroot.sh SOURCE_WEB_ROOT RUNTIME_WEB_ROOT`; exits non-zero with a clear error if required assets, the noVNC 1.3.0 entry-point marker, or destination constraints are invalid.
+- Startup invokes the helper through Bash with `MOCHI_GUI_NOVNC_WEB_ROOT` and `$STATE_DIR/novnc-webroot`, then starts websockify with the runtime webroot.
 
 - [x] **Step 1: Write the failing integration test first.**
   - Test a fixture containing `vnc.html`, `app/`, `core/`, and `vendor/`.
-  - Assert the overlay links those four assets to the source, generates exactly the Local scaling default, does not alter a source `defaults.json`, and is idempotent.
+  - Assert the overlay contains a patched runtime `vnc.html`, links `app/`, `core/`, and `vendor/` to the source, leaves the package-managed `vnc.html` unchanged, and is idempotent.
+  - Execute the injected bootstrap with a mocked `localStorage`; verify it seeds `resize=scale` only when no user preference exists and preserves a saved value such as `off`.
   - Assert a missing required asset fails and does not create a usable overlay.
   - Add the test to the Linux CI job.
 
@@ -55,13 +57,14 @@
 
 - [x] **Step 3: Implement the overlay helper and wire startup.**
   - Validate the source root and required `vnc.html`, `app/`, `core/`, and `vendor/`.
-  - Reject a symlink destination and non-symlink collisions for the managed asset names.
-  - Create/update the runtime overlay under the already-validated private state directory; atomically replace `defaults.json`.
+  - Reject a symlink destination and unexpected collisions for the managed runtime entry/assets.
+  - Generate a runtime copy of `vnc.html` with a guarded localStorage bootstrap inserted before the stock `app/ui.js` module script; atomically replace the runtime entry page.
+  - Symlink the installed `app/`, `core/`, and `vendor/` assets; do not generate `defaults.json` because Ubuntu 24.04's noVNC 1.3.0 does not support it.
   - Invoke the helper before starting GUI processes and pass the overlay to websockify. Keep all existing process arguments and readiness checks unchanged.
 
 - [x] **Step 4: Update the Codespaces guide.**
-  - Explain that noVNC defaults to Local scaling and fits the remote desktop to the browser viewport.
-  - Explain how to use the stock noVNC Settings controls to change scaling/viewport behavior.
+  - Explain that noVNC defaults to Local scaling only when no browser preference exists.
+  - Explain that the stock noVNC Settings controls save user-selected scaling/viewport behavior.
   - Remove the instruction that phone users must rely on browser zoom/rotation.
 
 - [ ] **Step 5: Run focused and full verification (GREEN).**
@@ -83,5 +86,7 @@
 - Feature branch: `feat/codespaces-novnc-mobile-scaling`.
 - Local command execution is unavailable in this environment if the repository cannot be cloned; use branch-triggered GitHub Actions as the executable verification source and record any command that could not be run locally.
 - RED: GitHub Actions run [#53301805125](https://github.com/DataAmber/Mochi/actions/runs/53301805125) failed at the newly added Linux GUI script test with exit 127 because the helper did not yet exist; this is the expected pre-implementation failure. The macOS and Windows jobs passed.
-- GREEN: Local isolated fixture test passed after implementing the helper; shell syntax and complete repository CI are still pending final branch verification.
+- noVNC compatibility correction: Ubuntu 24.04 provides noVNC 1.3.0; upstream release notes identify `defaults.json` support as a 1.6.0 feature. The 1.3.0 UI reads URL and saved browser settings, so the design now seeds `localStorage.resize` only when absent.
+- RED (corrected behavior): the updated local fixture test failed against the earlier helper because it symlinked `vnc.html` instead of generating the patched runtime copy. The new implementation passes the fixture test locally with the helper at mode 100644, invoked through Bash.
+- GREEN: final branch CI is pending; record the exact run after all checks complete.
 - Mobile/desktop browser interaction requires a live Codespaces session and remains unverified unless manually exercised.
