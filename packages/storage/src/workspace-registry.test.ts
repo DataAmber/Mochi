@@ -19,6 +19,7 @@ import {
   StorageError,
   writeWorkspaceRegistry,
 } from './index.js';
+import { isSecureWorkspaceStoragePlatform } from './workspace-storage.js';
 
 const roots: string[] = [];
 const createRoot = async (): Promise<string> => {
@@ -153,5 +154,15 @@ describe.skipIf(!supportsSecureStorage)('Workspace registry persistence', () => 
     } finally {
       await context.close();
     }
+  });
+});
+
+describe('secure Workspace storage platform guard', () => {
+  it('enables descriptor-relative storage only on Linux with required flags', () => {
+    expect(isSecureWorkspaceStoragePlatform('linux', true, true)).toBe(true);
+    expect(isSecureWorkspaceStoragePlatform('linux', false, true)).toBe(false);
+    expect(isSecureWorkspaceStoragePlatform('linux', true, false)).toBe(false);
+    expect(isSecureWorkspaceStoragePlatform('darwin', true, true)).toBe(false);
+    expect(isSecureWorkspaceStoragePlatform('win32', true, true)).toBe(false);
   });
 });
