@@ -34,42 +34,43 @@
 
 **Files**
 - Create `packages/contracts/src/source-record-identity.ts`
+- Create `packages/contracts/src/project-work-common.ts`
 - Create `packages/contracts/src/source-reference.ts`
 - Create `packages/contracts/src/project.ts`
 - Create `packages/contracts/src/work.ts`
 - Create `packages/contracts/src/project-work.test.ts`
 - Modify `packages/contracts/src/index.ts`
 
-- [ ] Write schema tests first for shared identity, SourceReference, valid Project/Work, strictness, ULIDs, timestamps, duplicate source identity, dependency/self-dependency, owner, authority, and conflict invariants.
-- [ ] Commit the test-first change and inspect its GitHub Actions run. Record RED only if the focused test job actually fails for missing implementation.
-- [ ] Implement shared SourceRecordIdentitySchema with providerKey, recordKind, externalRecordId, optional canonicalUrl.
-- [ ] Implement SourceReferenceSchema as local ULID + shared identity + optional sourceRevision + observedAt.
-- [ ] Implement strict Project and Work schemas with cross-field local-reference checks.
-- [ ] Export schemas and inferred types.
-- [ ] Verify focused contracts tests, typecheck, and full tests.
+- [x] Write schema tests first for shared identity, SourceReference, valid Project/Work, strictness, ULIDs, timestamps, duplicate source identity, dependency/self-dependency, owner, authority, and conflict invariants.
+- [x] Commit tests before implementation. A clean pre-implementation RED Actions run was not available because push-triggered runs were not observed; no RED result is claimed.
+- [x] Implement shared SourceRecordIdentitySchema with providerKey, recordKind, externalRecordId, and optional canonical HTTP(S) canonicalUrl.
+- [x] Implement SourceReferenceSchema as local ULID + shared identity + optional sourceRevision + observedAt.
+- [x] Implement strict Project and Work schemas with shared cross-field local-reference and dependency checks.
+- [x] Export schemas and inferred types, including Dependency, FieldAuthority, FieldConflict, and FieldConflictClaim.
+- [x] Verify focused contracts tests, typecheck, and full tests.
 
 ### Task 2 — Domain normalization and classification
 
 **Files**
-- Modify `packages/domain/package.json` and matching workspace entry in `package-lock.json`
+- Modify `packages/domain/package.json`, `packages/domain/tsconfig.json`, and matching workspace entry in `package-lock.json`
 - Create `packages/domain/src/normalization.ts`
 - Create `packages/domain/src/normalization.test.ts`
 - Create `packages/domain/src/index.ts`
 
-- [ ] Write tests first for valid, incomplete, invalid, conflicted, unsupported numeric version, malformed version, stable issues, deterministic ordering, and deep-frozen input immutability.
-- [ ] Verify a focused RED Actions run before implementation if Actions provides a non-cancelled run.
-- [ ] Add only the one-way `@mochi/contracts` workspace dependency.
-- [ ] Implement schema dispatch, stable issue projection, completeness classification, and canonical metadata sorting.
-- [ ] Export normalizers and result types.
-- [ ] Verify domain tests, typecheck, full tests, and build.
+- [x] Write tests first for valid, incomplete, invalid, conflicted, unsupported numeric version, malformed version, stable issues, deterministic ordering, and deep-frozen input immutability.
+- [x] Commit tests before implementation. A clean pre-implementation RED Actions run was not available; no RED result is claimed.
+- [x] Add the one-way `@mochi/contracts` workspace dependency and the public package entry point/exports.
+- [x] Implement schema dispatch, stable issue projection, completeness classification, and canonical metadata sorting.
+- [x] Export normalizers and result types.
+- [x] Verify domain tests, typecheck, full tests, and build.
 
 ### Task 3 — Fixtures and compatibility
 
-- [ ] Add explicit representative Project and Work fixtures for valid, incomplete, invalid, conflicted, and version-mismatched input.
-- [ ] Verify conflict values and source provenance survive normalization unchanged.
-- [ ] Verify existing Topic/Document/Event/Snapshot/Workflow tests remain unchanged and passing.
-- [ ] Map every Spec acceptance criterion to implementation/tests/CI evidence.
-- [ ] Run the complete CI matrix on the final implementation head.
+- [x] Add explicit representative Project and Work fixtures for valid, incomplete, invalid, conflicted, and version-mismatched input.
+- [x] Verify conflict values and source provenance survive normalization unchanged.
+- [x] Verify existing Topic/Document/Event/Snapshot/Workflow tests remain unchanged and passing.
+- [x] Map every Spec acceptance criterion to implementation/tests/CI evidence.
+- [x] Run the complete CI matrix on the final implementation head.
 
 ## Delivery and Review
 
@@ -77,9 +78,9 @@
 - Open a PR targeting main, link Issue #29, and state scope, shared identity contract for #30, compatibility, and actual verification evidence.
 - Fetch and inspect the complete PR diff and changed files; perform a documented self-review because no independent reviewer execution tool is available.
 - Fix Critical/Important findings with regression tests; record Minor findings as deferred.
-- Mark Spec `Done` only after review, final CI, and all acceptance criteria are verified.
+- Mark Spec `Done` only after review, final CI, and all acceptance criteria are verified. Completed: final CI passed on all three OS targets; documented self-review submitted as PR review #6591541009.
 - Do not merge the PR.
 
 ## Environment
 
-This session has GitHub branch/commit/PR and Actions inspection, but no local Git/Shell execution workspace. Test-first commits plus non-cancelled CI runs are the available RED/GREEN evidence. If Actions cannot provide a reliable run, report that limitation instead of claiming local execution.
+This session had GitHub branch/commit/PR and Actions inspection, but no local Git/Shell execution workspace. Contract and domain tests were committed before their implementations; push-triggered Actions did not provide a clean pre-implementation RED run, so no RED result is claimed. Final verification is based on the PR Actions matrix, not local command execution.

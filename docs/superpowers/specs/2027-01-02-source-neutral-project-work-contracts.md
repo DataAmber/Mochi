@@ -1,6 +1,6 @@
 # Source-Neutral Project and Work Contracts
 
-- Status: In Progress
+- Status: Done
 - Date: 2027-01-02
 - Issue: [#29](https://github.com/DataAmber/Mochi/issues/29)
 - Related Feature: [#30 — Source Adapter and Observation Boundary](https://github.com/DataAmber/Mochi/issues/30)
@@ -39,9 +39,9 @@ The shared contract is `SourceRecordIdentitySchema` in `@mochi/contracts`:
 - `providerKey`: non-blank provider namespace key (for example `github`).
 - `recordKind`: non-blank kind within that provider (for example `issue`, `pull_request`, or `repository`).
 - `externalRecordId`: non-blank provider-scoped record identifier.
-- `canonicalUrl`: optional validated URL when supplied by the provider.
+- `canonicalUrl`: optional validated HTTP(S) URL when supplied by the provider.
 
-The identity tuple is `providerKey + recordKind + externalRecordId`. URL is descriptive/navigation metadata and is never part of identity or equality. No provider enum is imposed. This is the single identity contract that Issue #30's source-reference and adapter contracts must reuse; Integrations owns provider behavior and observation envelopes, not a second identity definition.
+The identity tuple is `providerKey + recordKind + externalRecordId`. URL is descriptive/navigation metadata and is never part of identity or equality. No provider enum is imposed. This is the single identity contract that Issue #30's source-reference and adapter contracts must reuse; Integrations owns provider behavior and observation envelopes, not a second identity definition. The in-progress #30 branch still contains its initial adapter-local reference shape; that shape is transitional and must be replaced with this shared schema before #30 is completed.
 
 A Project/Work `SourceReference` wraps this shared identity with a Mochi-owned ULID `id`, optional non-blank `sourceRevision`, and required UTC `observedAt`. The ULID identifies the local link/claim target; it is not the external record ID. Field authorities and conflict claims reference this local SourceReference ID.
 
@@ -96,20 +96,24 @@ Expose pure `normalizeProject(input: unknown)` and `normalizeWork(input: unknown
 
 Existing Topic/Document/Event/Snapshot and Topic-scoped Workflow contracts remain unchanged. No migration is required because Project/Work records are not persisted yet.
 
-- [ ] Strict version-1 Project and Work schemas and inferred types are exported.
-- [ ] Project/Work identity is Mochi-owned ULID, independent of external IDs.
-- [ ] Work parent and typed dependencies are explicit and validated.
-- [ ] Provider-neutral owner, goals, outcomes, scope, constraints, and acceptance expectations are represented.
-- [ ] Domain source references reuse the shared Source Record Identity contract and add local reference identity, revision, and observation time.
-- [ ] Issue #30 can reuse the same Source Record Identity without Domain depending on Integrations or duplicating identity semantics.
-- [ ] Field authority and conflicts preserve provenance and validate local references.
-- [ ] Normalization is deterministic, pure, non-mutating, and non-lossy for accepted input.
-- [ ] Valid, incomplete, invalid, conflicted, and unsupported-version cases are tested.
-- [ ] Existing contracts remain compatible and unchanged.
-- [ ] Required CI matrix, review, and all acceptance checks pass.
+- [x] Strict version-1 Project and Work schemas and inferred types are exported.
+- [x] Project/Work identity is Mochi-owned ULID, independent of external IDs.
+- [x] Work parent and typed dependencies are explicit and validated.
+- [x] Provider-neutral owner, goals, outcomes, scope, constraints, and acceptance expectations are represented.
+- [x] Domain source references reuse the shared Source Record Identity contract and add local reference identity, revision, and observation time.
+- [x] Issue #30 can reuse the same Source Record Identity without Domain depending on Integrations or duplicating identity semantics.
+- [x] Field authority and conflicts preserve provenance and validate local references.
+- [x] Normalization is deterministic, pure, non-mutating, and non-lossy for accepted input.
+- [x] Valid, incomplete, invalid, conflicted, and unsupported-version cases are tested.
+- [x] Existing contracts remain compatible and unchanged.
+- [x] Required CI matrix, review, and all acceptance checks pass.
 
 ## 9. Verification Record
 
 - Baseline inspected: `main` at `fba0bda3653da86942a17f7a1ff42f375899b71c`.
 - Root AGENTS.md, Issue #29, Issue #30 and its Approved Spec, Project Strategy, Project Plan, current contracts, package conventions, testing guidance, and CI workflow inspected.
-- Current environment has GitHub repository operations and Actions inspection, but no local Git/Shell execution workspace. Only actual CI results will be reported as executed tests; local test commands are not claimed.
+- PR: [#52](https://github.com/DataAmber/Mochi/pull/52), head implementation commit `3654485d71f17a469fde4a52b55aed964d4de16b`.
+- Final CI: [Run 53337779565](https://github.com/DataAmber/Mochi/actions/runs/53337779565) completed successfully on Ubuntu 24.04, macOS, and Windows. Ubuntu: contracts 181 passed; storage 89 passed / 1 skipped; domain 14 passed; desktop 42 passed; typecheck, full workspace tests, and desktop build passed.
+- Review: documented read-only self-review submitted to PR #52 as review `6591541009`; no Critical, Important, or outstanding Minor findings. The PR was not merged.
+- Test-first commits precede their implementations, but a clean pre-implementation RED Actions run was not available because push-triggered runs were not observed. No local Git/Shell execution or local test result is claimed.
+- The current Issue #30 branch still contains its initial adapter-local identity shape. It must consume this exported `SourceRecordIdentitySchema` before #30 is considered complete.
