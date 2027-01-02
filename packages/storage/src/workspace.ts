@@ -269,7 +269,7 @@ export async function loadWorkspace(
         );
         const documents = await validateDocumentFiles(
           directory.path,
-          join(access.rootDescriptorPath, registration.directoryName),
+          directory.handle,
           metadata.documents,
         );
         const currentStats = await lstat(join(access.rootDescriptorPath, registration.directoryName), { bigint: true });
