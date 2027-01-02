@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
-import { lstat, readFile } from 'node:fs/promises';
+import { cp, lstat, readFile, rm, mkdtemp } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import {
   loadWorkspace,
@@ -56,35 +57,42 @@ describe('Workspace demo fixture', () => {
   });
 
   it.skipIf(process.platform !== 'linux')('loads the central fixture through loadWorkspace after explicit relinking', async () => {
-    const initial = await loadWorkspace(demoWorkspacePath);
-    expect(initial.topics).toHaveLength(0);
-    expect(initial.unavailableTopics).toHaveLength(demoTopics.length);
-
-    const context = await openWorkspaceStorage(demoWorkspacePath);
+    const temporaryRoot = await mkdtemp(join(tmpdir(), 'mochi-demo-fixture-'));
+    const workspacePath = join(temporaryRoot, 'workspace');
     try {
-      for (const topic of demoTopics) {
-        await relinkTopicDirectory(context, topic.topicId, topic.directoryName);
-      }
-    } finally {
-      await context.close();
-    }
+      await cp(demoWorkspacePath, workspacePath, { recursive: true });
+      const initial = await loadWorkspace(workspacePath);
+      expect(initial.topics).toHaveLength(0);
+      expect(initial.unavailableTopics).toHaveLength(demoTopics.length);
 
-    const workspace = await loadWorkspace(demoWorkspacePath);
-    expect(workspace.unavailableTopics).toEqual([]);
-    expect(workspace.topics.map(({ topic }) => topic.id).sort()).toEqual(
-      demoTopics.map(({ topicId }) => topicId).sort(),
-    );
-    const documentIdentities = workspace.topics
-      .flatMap(({ topic, documents }) =>
-        documents.map(({ document }) => ({ topicId: topic.id, documentId: document.id })),
-      )
-      .sort((left, right) => left.documentId.localeCompare(right.documentId));
-    expect(documentIdentities).toEqual([
-      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC0', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC3' },
-      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC0', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC4' },
-      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC1', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC5' },
-      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC1', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC6' },
-      { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC2', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC7' },
-    ]);
+      const context = await openWorkspaceStorage(workspacePath);
+      try {
+        for (const topic of demoTopics) {
+          await relinkTopicDirectory(context, topic.topicId, topic.directoryName);
+        }
+      } finally {
+        await context.close();
+      }
+
+      const workspace = await loadWorkspace(workspacePath);
+      expect(workspace.unavailableTopics).toEqual([]);
+      expect(workspace.topics.map(({ topic }) => topic.id).sort()).toEqual(
+        demoTopics.map(({ topicId }) => topicId).sort(),
+      );
+      const documentIdentities = workspace.topics
+        .flatMap(({ topic, documents }) =>
+          documents.map(({ document }) => ({ topicId: topic.id, documentId: document.id })),
+        )
+        .sort((left, right) => left.documentId.localeCompare(right.documentId));
+      expect(documentIdentities).toEqual([
+        { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC0', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC3' },
+        { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC0', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC4' },
+        { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC1', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC5' },
+        { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC1', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC6' },
+        { topicId: '01ARZ3NDEKTSV4RRFFQ69G5FC2', documentId: '01ARZ3NDEKTSV4RRFFQ69G5FC7' },
+      ]);
+    } finally {
+      await rm(temporaryRoot, { recursive: true, force: true });
+    }
   });
 });
