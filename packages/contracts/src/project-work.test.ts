@@ -122,7 +122,10 @@ describe('ProjectSchema', () => {
     },
     {
       ...validProject,
-      sourceReferences: [sourceA, { ...sourceB, identity: identityA }],
+      sourceReferences: [
+        sourceA,
+        { ...sourceB, identity: { ...identityA, canonicalUrl: 'https://example.com/another-url' } },
+      ],
     },
     {
       ...validProject,
@@ -191,18 +194,27 @@ describe('ProjectSchema', () => {
       fieldPath: 'name',
       claims: [
         { sourceReferenceId: sourceA.id, value: 'Mochi' },
-        { sourceReferenceId: '01ARZ3NDEKTSV4RRFFQ69G5FAZ', value: 'Other' },
-      ],
-    },
-    {
-      fieldPath: 'name',
-      claims: [
-        { sourceReferenceId: sourceA.id, value: 'Mochi' },
         { sourceReferenceId: sourceA.id, value: 'Other' },
       ],
     },
   ])('rejects invalid conflict claims: %o', (conflict) => {
     expect(FieldConflictSchema.safeParse(conflict).success).toBe(false);
+  });
+
+  it('rejects conflict claims that reference an undeclared source record', () => {
+    const value = {
+      ...validProject,
+      fieldConflicts: [
+        {
+          fieldPath: 'name',
+          claims: [
+            { sourceReferenceId: sourceA.id, value: 'Mochi' },
+            { sourceReferenceId: '01ARZ3NDEKTSV4RRFFQ69G5FAZ', value: 'Other' },
+          ],
+        },
+      ],
+    };
+    expect(ProjectSchema.safeParse(value).success).toBe(false);
   });
 
   it('rejects duplicate conflict paths', () => {
