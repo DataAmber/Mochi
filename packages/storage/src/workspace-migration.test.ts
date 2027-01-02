@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   mkdir,
   mkdtemp,
-  dirname,
   readFile,
   readdir,
   rm,
@@ -11,7 +10,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { Topic } from '@mochi/contracts';
 import {
   openWorkspaceStorage,
