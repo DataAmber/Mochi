@@ -255,3 +255,18 @@ describe.skipIf(process.platform !== 'linux')('loadWorkspace', () => {
   });
 
 });
+
+describe('loadWorkspace platform guard', () => {
+  it.skipIf(process.platform === 'linux')('fails closed for an initialized Workspace on unsupported platforms', async () => {
+    const root = await createWorkspace();
+    await mkdir(join(root, '.mochi', 'topics'), { recursive: true });
+    await writeFile(
+      join(root, '.mochi', 'workspace.json'),
+      '{"schemaVersion":1,"topics":[]}\n',
+    );
+
+    await expect(loadWorkspace(root)).rejects.toMatchObject({
+      code: 'ERR_UNSUPPORTED_PLATFORM',
+    });
+  });
+});
