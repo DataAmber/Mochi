@@ -3,7 +3,7 @@ import { open, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { openDocumentFile } from './document-validation.js';
+import { validateDocumentFiles } from './document-validation.js';
 
 const roots: string[] = [];
 
@@ -38,7 +38,15 @@ describe.skipIf(process.platform !== 'linux')('openDocumentFile', () => {
       await symlink(outsideFile, resolvedPath);
 
       await expect(
-        openDocumentFile(topicDirectory, topicHandle, documentPath, resolvedPath),
+        validateDocumentFiles(topicDirectory, topicHandle, [{
+          schemaVersion: 1,
+          id: '01ARZ3NDEKTSV4RRFFQ69G5FAX',
+          topicId: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+          path: documentPath,
+          format: 'markdown',
+          createdAt: '2027-01-01T10:00:00.000Z',
+          updatedAt: '2027-01-01T10:00:00.000Z',
+        }]),
       ).rejects.toThrow();
     } finally {
       await topicHandle.close();
@@ -67,7 +75,15 @@ describe.skipIf(process.platform !== 'linux')('openDocumentFile', () => {
       await symlink(outsideDirectory, nestedDirectory, 'dir');
 
       await expect(
-        openDocumentFile(topicDirectory, topicHandle, documentPath, resolvedPath),
+        validateDocumentFiles(topicDirectory, topicHandle, [{
+          schemaVersion: 1,
+          id: '01ARZ3NDEKTSV4RRFFQ69G5FAX',
+          topicId: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
+          path: documentPath,
+          format: 'markdown',
+          createdAt: '2027-01-01T10:00:00.000Z',
+          updatedAt: '2027-01-01T10:00:00.000Z',
+        }]),
       ).rejects.toThrow();
     } finally {
       await topicHandle.close();
