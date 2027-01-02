@@ -1,30 +1,31 @@
-import type { Dirent } from 'node:fs';
-import {
-  DocumentSchema,
-  TopicSchema,
-  type Document,
-  type Topic,
-} from '@mochi/contracts';
+import { constants as fsConstants } from 'node:fs';
 import {
   lstat,
-  readFile,
-  readdir,
+  open,
   realpath,
-  stat,
+  readdir,
 } from 'node:fs/promises';
 import {
   isAbsolute,
   join,
   relative,
-  resolve,
   sep,
-  posix,
 } from 'node:path';
-
-export type WorkspaceDocument = {
-  filePath: string;
-  document: Document;
-};
+import {
+  openWorkspaceStorage,
+  getWorkspaceRootPath,
+  getWorkspaceStorageAccess,
+  StorageError,
+  type WorkspaceStorageContext,
+} from './workspace-storage.js';
+import { readWorkspaceRegistry } from './workspace-registry.js';
+import { readRegisteredTopicMetadata } from './topic-registry.js';
+import { reconcileWorkspace } from './workspace-reconciliation.js';
+import { readDocumentFile, validateDocumentFiles, type WorkspaceDocument } from './document-validation.js';
+export type { WorkspaceDocument } from './document-validation.js';
+import type { Topic } from '@mochi/contracts';
+import { WorkspaceLoadError } from './workspace-errors.js';
+export { WorkspaceLoadError } from './workspace-errors.js';
 
 export type WorkspaceTopic = {
   directoryPath: string;
@@ -32,28 +33,27 @@ export type WorkspaceTopic = {
   documents: WorkspaceDocument[];
 };
 
+export type WorkspaceUnavailableTopic = {
+  topicId: string;
+  directoryName: string;
+  reason: 'missing-directory' | 'needs-relink';
+  candidateDirectoryNames?: string[];
+};
+
 export type Workspace = {
   rootPath: string;
   topics: WorkspaceTopic[];
+  unavailableTopics: WorkspaceUnavailableTopic[];
 };
 
-export class WorkspaceLoadError extends Error {
-  constructor(
-    message: string,
-    readonly path: string,
-    cause?: unknown,
-  ) {
-    super(message, cause === undefined ? undefined : { cause });
-    this.name = 'WorkspaceLoadError';
-  }
-}
 
 function createLoadError(
   message: string,
   path: string,
   cause?: unknown,
+  code?: string,
 ): WorkspaceLoadError {
-  return new WorkspaceLoadError(`${message}: ${path}`, path, cause);
+  return new WorkspaceLoadError(`${message}: ${path}`, path, cause, code);
 }
 
 function isErrno(error: unknown, code: string): boolean {
@@ -89,285 +89,121 @@ function assertWithinDirectory(
   }
 }
 
-async function getOptionalStats(path: string) {
-  try {
-    return await lstat(path);
-  } catch (error) {
-    if (isErrno(error, 'ENOENT')) {
-      return undefined;
-    }
-    throw createLoadError('Unable to inspect filesystem entry', path, error);
-  }
-}
+async function openRegisteredTopicDirectory(
+  context: WorkspaceStorageContext,
+  directoryName: string,
+): Promise<{
+  path: string;
+  identity: { dev: string; ino: string };
+  handle: Awaited<ReturnType<typeof open>>;
+} | undefined> {
+  const access = await getWorkspaceStorageAccess(context);
+  const displayPath = join(access.rootPath, directoryName);
+  const descriptorPath = join(access.rootDescriptorPath, directoryName);
 
-async function readDirectory(
-  path: string,
-): Promise<Dirent[]> {
+  let initialStats;
   try {
-    return await readdir(path, { withFileTypes: true });
+    initialStats = await lstat(descriptorPath, { bigint: true });
   } catch (error) {
-    throw createLoadError('Unable to read directory', path, error);
-  }
-}
-
-async function readJsonMetadata(
-  filePath: string,
-  containingDirectory: string,
-  description: string,
-): Promise<unknown> {
-  let metadataStats;
-  try {
-    metadataStats = await lstat(filePath);
-  } catch (error) {
-    throw createLoadError(`Unable to read ${description}`, filePath, error);
+    if (isErrno(error, 'ENOENT')) return undefined;
+    throw createLoadError('Unable to inspect registered Topic directory', displayPath, error);
   }
 
-  if (metadataStats.isSymbolicLink()) {
-    throw createLoadError(
-      `Symbolic link is not allowed for ${description}`,
-      filePath,
+  if (initialStats.isSymbolicLink()) {
+    throw createLoadError('Symbolic link is not allowed for registered Topic directory', displayPath);
+  }
+  if (!initialStats.isDirectory()) {
+    throw createLoadError('Registered Topic path must be a directory', displayPath);
+  }
+
+  let handle;
+  try {
+    handle = await open(
+      descriptorPath,
+      fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW,
     );
-  }
-  if (!metadataStats.isFile()) {
-    throw createLoadError(`${description} must be a regular file`, filePath);
-  }
-
-  let canonicalPath: string;
-  try {
-    canonicalPath = await realpath(filePath);
+    const openedStats = await handle.stat({ bigint: true });
+    if (
+      openedStats.dev !== initialStats.dev ||
+      openedStats.ino !== initialStats.ino
+    ) {
+      throw createLoadError('Registered Topic directory changed during validation', displayPath);
+    }
+    const canonicalPath = await realpath(descriptorPath);
+    if (canonicalPath !== displayPath) {
+      throw createLoadError('Registered Topic directory is not a direct Workspace child', displayPath);
+    }
+    return {
+      path: canonicalPath,
+      handle,
+      identity: {
+        dev: openedStats.dev.toString(),
+        ino: openedStats.ino.toString(),
+      },
+    };
   } catch (error) {
-    throw createLoadError(`Unable to resolve ${description}`, filePath, error);
-  }
-  assertWithinDirectory(
-    containingDirectory,
-    canonicalPath,
-    description,
-    filePath,
-  );
-
-  let source: string;
-  try {
-    source = await readFile(canonicalPath, 'utf8');
-  } catch (error) {
-    throw createLoadError(`Unable to read ${description}`, filePath, error);
-  }
-
-  try {
-    return JSON.parse(source) as unknown;
-  } catch (error) {
-    throw createLoadError(`Malformed JSON in ${description}`, filePath, error);
+    await handle?.close().catch(() => undefined);
+    if (error instanceof WorkspaceLoadError) throw error;
+    if (error instanceof StorageError) {
+      throw createLoadError(error.message, error.path, error, error.code);
+    }
+    throw createLoadError('Unable to safely open registered Topic directory', displayPath, error);
   }
 }
 
-async function getCanonicalDirectory(
-  path: string,
-  containingDirectory: string,
-  description: string,
+export async function readDocumentContent(
+  context: WorkspaceStorageContext,
+  topicId: string,
+  documentId: string,
 ): Promise<string> {
-  let entryStats;
+  const registry = await readWorkspaceRegistry(context);
+  const registration = registry.topics.find((item) => item.topicId === topicId);
+  if (!registration) {
+    throw new StorageError('Topic is not registered in this Workspace', topicId, undefined, 'ERR_TOPIC_NOT_REGISTERED');
+  }
+  const directory = await openRegisteredTopicDirectory(context, registration.directoryName);
+  if (!directory) {
+    throw createLoadError('Registered Topic directory is missing', join(getWorkspaceRootPath(context), registration.directoryName));
+  }
+
   try {
-    entryStats = await lstat(path);
-  } catch (error) {
-    throw createLoadError(`Unable to inspect ${description}`, path, error);
-  }
-
-  if (entryStats.isSymbolicLink()) {
-    throw createLoadError(
-      `Symbolic link is not allowed for ${description}`,
-      path,
-    );
-  }
-  if (!entryStats.isDirectory()) {
-    throw createLoadError(`${description} must be a directory`, path);
-  }
-
-  let canonicalPath: string;
-  try {
-    canonicalPath = await realpath(path);
-  } catch (error) {
-    throw createLoadError(`Unable to resolve ${description}`, path, error);
-  }
-  assertWithinDirectory(containingDirectory, canonicalPath, description, path);
-  return canonicalPath;
-}
-
-async function loadDocuments(
-  topicDirectory: string,
-  metadataDirectory: string,
-  topic: Topic,
-): Promise<WorkspaceDocument[]> {
-  const documentsDirectoryPath = join(metadataDirectory, 'documents');
-  const documentsDirectoryStats = await getOptionalStats(documentsDirectoryPath);
-  if (!documentsDirectoryStats) {
-    return [];
-  }
-
-  const canonicalDocumentsDirectory = await getCanonicalDirectory(
-    documentsDirectoryPath,
-    metadataDirectory,
-    'Document metadata directory',
-  );
-  const entries = (await readDirectory(canonicalDocumentsDirectory)).sort(
-    (left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0),
-  );
-  const documents: WorkspaceDocument[] = [];
-  const documentPaths = new Set<string>();
-  const resolvedDocumentPaths = new Set<string>();
-
-  for (const entry of entries) {
-    if (!entry.name.endsWith('.json')) {
-      continue;
+    if (
+      registration.filesystemIdentity === null ||
+      registration.filesystemIdentity.dev !== directory.identity.dev ||
+      registration.filesystemIdentity.ino !== directory.identity.ino
+    ) {
+      throw createLoadError('Registered Topic directory identity changed; relinking is required', directory.path);
     }
 
-    const metadataPath = join(canonicalDocumentsDirectory, entry.name);
-    const rawDocument = await readJsonMetadata(
-      metadataPath,
-      canonicalDocumentsDirectory,
-      'Document metadata',
-    );
-    const parsedDocument = DocumentSchema.safeParse(rawDocument);
-    if (!parsedDocument.success) {
-      throw createLoadError(
-        `Invalid Document metadata: ${parsedDocument.error.message}`,
-        metadataPath,
-        parsedDocument.error,
-      );
+    const metadata = await readRegisteredTopicMetadata(context, topicId);
+    const document = metadata.documents.find((item) => item.id === documentId);
+    if (!document) {
+      throw createLoadError('Document is not registered for this Topic', join(directory.path, documentId));
     }
 
-    const document = parsedDocument.data;
-    if (entry.name !== `${document.id}.json`) {
-      throw createLoadError(
-        'Document metadata filename must match Document ID',
-        metadataPath,
-      );
-    }
-    if (document.topicId !== topic.id) {
-      throw createLoadError(
-        'Document does not belong to Topic',
-        metadataPath,
-      );
-    }
-    const normalizedDocumentPath = posix.normalize(document.path);
-    if (documentPaths.has(normalizedDocumentPath)) {
-      throw createLoadError('Duplicate Document path', metadataPath);
-    }
-
-    const unresolvedFilePath = resolve(
-      topicDirectory,
-      ...document.path.split('/'),
-    );
-    assertWithinDirectory(
-      topicDirectory,
-      unresolvedFilePath,
-      'Document path',
-      metadataPath,
+    const content = await readDocumentFile(
+      directory.path,
+      directory.handle,
+      document.path,
+      join(directory.path, ...document.path.split('/')),
     );
 
-    let canonicalFilePath: string;
-    try {
-      canonicalFilePath = await realpath(unresolvedFilePath);
-    } catch (error) {
-      throw createLoadError(
-        'Unable to resolve referenced Markdown file',
-        unresolvedFilePath,
-        error,
-      );
+    const access = await getWorkspaceStorageAccess(context);
+    const currentStats = await lstat(join(access.rootDescriptorPath, registration.directoryName), { bigint: true });
+    const openedStats = await directory.handle.stat({ bigint: true });
+    if (
+      currentStats.isSymbolicLink() ||
+      !currentStats.isDirectory() ||
+      currentStats.dev !== openedStats.dev ||
+      currentStats.ino !== openedStats.ino
+    ) {
+      throw createLoadError('Registered Topic directory changed during Document reading', directory.path);
     }
-    if (!isWithinDirectory(topicDirectory, canonicalFilePath)) {
-      throw createLoadError(
-        'Document resolves outside the Topic directory',
-        unresolvedFilePath,
-      );
-    }
-
-    let documentStats;
-    try {
-      documentStats = await stat(canonicalFilePath);
-    } catch (error) {
-      throw createLoadError(
-        'Unable to inspect referenced Markdown file',
-        canonicalFilePath,
-        error,
-      );
-    }
-    if (!documentStats.isFile()) {
-      throw createLoadError(
-        'Referenced Markdown path must be a regular file',
-        canonicalFilePath,
-      );
-    }
-    if (resolvedDocumentPaths.has(canonicalFilePath)) {
-      throw createLoadError('Duplicate Document path', metadataPath);
-    }
-
-    documentPaths.add(normalizedDocumentPath);
-    resolvedDocumentPaths.add(canonicalFilePath);
-    documents.push({ filePath: canonicalFilePath, document });
+    await getWorkspaceStorageAccess(context);
+    return content;
+  } finally {
+    await directory.handle.close();
   }
-
-  return documents.sort((left, right) =>
-    left.document.path < right.document.path
-      ? -1
-      : left.document.path > right.document.path
-        ? 1
-        : 0,
-  );
-}
-
-async function loadTopic(
-  candidateDirectory: string,
-  workspaceDirectory: string,
-): Promise<WorkspaceTopic | undefined> {
-  let topicDirectory: string;
-  try {
-    topicDirectory = await realpath(candidateDirectory);
-  } catch (error) {
-    throw createLoadError('Unable to resolve Topic directory', candidateDirectory, error);
-  }
-  assertWithinDirectory(
-    workspaceDirectory,
-    topicDirectory,
-    'Topic directory',
-    candidateDirectory,
-  );
-
-  const metadataDirectoryPath = join(topicDirectory, '.mochi');
-  const metadataStats = await getOptionalStats(metadataDirectoryPath);
-  if (!metadataStats) {
-    return undefined;
-  }
-  const metadataDirectory = await getCanonicalDirectory(
-    metadataDirectoryPath,
-    topicDirectory,
-    'Topic metadata directory',
-  );
-
-  const topicMetadataPath = join(metadataDirectory, 'topic.json');
-  const rawTopic = await readJsonMetadata(
-    topicMetadataPath,
-    metadataDirectory,
-    'Topic metadata',
-  );
-  const parsedTopic = TopicSchema.safeParse(rawTopic);
-  if (!parsedTopic.success) {
-    throw createLoadError(
-      `Invalid Topic metadata: ${parsedTopic.error.message}`,
-      topicMetadataPath,
-      parsedTopic.error,
-    );
-  }
-
-  const documents = await loadDocuments(
-    topicDirectory,
-    metadataDirectory,
-    parsedTopic.data,
-  );
-
-  return {
-    directoryPath: topicDirectory,
-    topic: parsedTopic.data,
-    documents,
-  };
 }
 
 export async function loadWorkspace(
@@ -382,39 +218,145 @@ export async function loadWorkspace(
 
   let rootStats;
   try {
-    rootStats = await stat(rootPath);
+    rootStats = await lstat(rootPath);
   } catch (error) {
     throw createLoadError('Unable to inspect Workspace directory', rootPath, error);
   }
-  if (!rootStats.isDirectory()) {
+  if (!rootStats.isDirectory() || rootStats.isSymbolicLink()) {
     throw createLoadError('Workspace path is not a directory', workspacePath);
   }
 
-  const entries = (await readDirectory(rootPath)).sort(
-    (left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0),
-  );
-  const topics: WorkspaceTopic[] = [];
-  const topicIds = new Set<string>();
-
-  for (const entry of entries) {
-    // Dirent.isDirectory() is false for symlink entries; never follow them.
-    if (!entry.isDirectory()) {
-      continue;
+  const storagePath = join(rootPath, '.mochi');
+  let storageStats;
+  try {
+    storageStats = await lstat(storagePath);
+  } catch (error) {
+    if (!isErrno(error, 'ENOENT')) {
+      throw createLoadError('Unable to inspect Workspace storage', storagePath, error);
     }
-
-    const loadedTopic = await loadTopic(join(rootPath, entry.name), rootPath);
-    if (!loadedTopic) {
-      continue;
-    }
-    if (topicIds.has(loadedTopic.topic.id)) {
-      throw createLoadError(
-        'Duplicate Topic ID',
-        loadedTopic.directoryPath,
-      );
-    }
-    topicIds.add(loadedTopic.topic.id);
-    topics.push(loadedTopic);
+    throw createLoadError(
+      'Workspace Storage has not been initialized',
+      storagePath,
+      undefined,
+      'ERR_WORKSPACE_NOT_INITIALIZED',
+    );
+  }
+  if (storageStats.isSymbolicLink()) {
+    throw createLoadError('Symbolic link is not allowed for Workspace storage', storagePath);
+  }
+  if (!storageStats.isDirectory()) {
+    throw createLoadError('Workspace storage must be a directory', storagePath);
   }
 
-  return { rootPath, topics };
+  const registryPath = join(storagePath, 'workspace.json');
+  try {
+    await lstat(registryPath);
+  } catch (error) {
+    if (isErrno(error, 'ENOENT')) {
+    }
+  }
+
+  let context: WorkspaceStorageContext;
+  try {
+    context = await openWorkspaceStorage(rootPath);
+  } catch (error) {
+    if (error instanceof StorageError) {
+      throw createLoadError(error.message, error.path, error, error.code);
+    }
+    throw createLoadError('Unable to open Workspace Storage', storagePath, error);
+  }
+
+  try {
+    const reconciliation = await reconcileWorkspace(context);
+    const registry = await readWorkspaceRegistry(context);
+    const access = await getWorkspaceStorageAccess(context);
+    const topics: WorkspaceTopic[] = [];
+    const unavailableTopics: WorkspaceUnavailableTopic[] = [];
+
+    const registrations = [...registry.topics].sort((left, right) =>
+      left.directoryName < right.directoryName
+        ? -1
+        : left.directoryName > right.directoryName
+          ? 1
+          : 0,
+    );
+
+    for (const registration of registrations) {
+      const recovery = reconciliation.unavailableTopics.find((item) => item.topicId === registration.topicId && item.directoryName === registration.directoryName);
+      if (recovery) {
+        unavailableTopics.push(recovery);
+        continue;
+      }
+      const directory = await openRegisteredTopicDirectory(
+        context,
+        registration.directoryName,
+      );
+      if (!directory) {
+        unavailableTopics.push({
+          topicId: registration.topicId,
+          directoryName: registration.directoryName,
+          reason: 'missing-directory',
+        });
+        continue;
+      }
+
+      if (
+        registration.filesystemIdentity === null ||
+        registration.filesystemIdentity.dev !== directory.identity.dev ||
+        registration.filesystemIdentity.ino !== directory.identity.ino
+      ) {
+        await directory.handle.close();
+        unavailableTopics.push({
+          topicId: registration.topicId,
+          directoryName: registration.directoryName,
+          reason: 'needs-relink',
+        });
+        continue;
+      }
+
+      try {
+        const metadata = await readRegisteredTopicMetadata(
+          context,
+          registration.topicId,
+        );
+        const documents = await validateDocumentFiles(
+          directory.path,
+          directory.handle,
+          metadata.documents,
+        );
+        const currentStats = await lstat(join(access.rootDescriptorPath, registration.directoryName), { bigint: true });
+        const openedStats = await directory.handle.stat({ bigint: true });
+        if (currentStats.isSymbolicLink() || !currentStats.isDirectory() || currentStats.dev !== openedStats.dev || currentStats.ino !== openedStats.ino) {
+          throw createLoadError('Registered Topic directory changed during Workspace loading', join(access.rootPath, registration.directoryName));
+        }
+        topics.push({
+          directoryPath: directory.path,
+          topic: metadata.topic,
+          documents,
+        });
+      } catch (error) {
+        if (error instanceof StorageError) {
+          throw createLoadError(error.message, error.path, error, error.code);
+        }
+        throw error;
+      } finally {
+        await directory.handle.close();
+      }
+    }
+
+    await getWorkspaceStorageAccess(context);
+    return {
+      rootPath: access.rootPath,
+      topics,
+      unavailableTopics,
+    };
+  } catch (error) {
+    if (error instanceof WorkspaceLoadError) throw error;
+    if (error instanceof StorageError) {
+      throw createLoadError(error.message, error.path, error, error.code);
+    }
+    throw createLoadError('Unable to load Workspace', storagePath, error);
+  } finally {
+    await context.close();
+  }
 }

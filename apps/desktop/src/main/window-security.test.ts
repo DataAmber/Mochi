@@ -4,6 +4,8 @@ import {
   rendererServerConfig,
 } from '../../electron.vite.config.js';
 import { createMainWindow } from './index.js';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 type MockBrowserWindow = {
   webContents: {
@@ -143,10 +145,8 @@ describe('desktop window security', () => {
     expect(blockedEvent.preventDefault).toHaveBeenCalledOnce();
 
     const allowedEvent = { preventDefault: vi.fn() };
-    navigationHandler(
-      allowedEvent,
-      'file:///mock/mochi/out/renderer/index.html',
-    );
+    const rendererFilePath = join(electronMocks.appPath, 'out', 'renderer', 'index.html');
+    navigationHandler(allowedEvent, pathToFileURL(rendererFilePath).toString());
     expect(allowedEvent.preventDefault).not.toHaveBeenCalled();
   });
 
@@ -175,7 +175,7 @@ describe('desktop window security', () => {
     delete process.env.ELECTRON_RENDERER_URL;
     createMainWindow();
     expect(electronMocks.loadFile).toHaveBeenCalledWith(
-      '/mock/mochi/out/renderer/index.html',
+      join(electronMocks.appPath, 'out', 'renderer', 'index.html'),
     );
   });
 
