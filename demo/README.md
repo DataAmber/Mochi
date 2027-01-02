@@ -78,6 +78,48 @@ console.log(workspace.topics.map(({ topic, documents }) => ({
 
 Topic and Document IDs are stable across the fixture conversion. The Markdown files remain byte-for-byte unchanged and are the source of truth for document content.
 
+## Events and Snapshots
+
+Persistence APIs use an open Workspace storage context and a stable Topic ID. They do not accept a Topic directory path:
+
+```ts
+import {
+  appendEvent,
+  loadEvents,
+  openWorkspaceStorage,
+  readSnapshot,
+  storeSnapshot,
+} from '@mochi/storage';
+
+const context = await openWorkspaceStorage(workspacePath);
+try {
+  await appendEvent(context, topicId, event);
+  const events = await loadEvents(context, topicId);
+
+  const snapshotHash = await storeSnapshot(context, topicId, markdownContent);
+  const snapshotBytes = await readSnapshot(context, topicId, snapshotHash);
+} finally {
+  await context.close();
+}
+```
+
+## Migrating an existing Workspace
+
+Migration from the former Topic-local `.mochi/` layout is explicit. `loadWorkspace()` never starts a migration automatically.
+
+```ts
+import { migrateWorkspaceStorage } from '@mochi/storage';
+
+const result = await migrateWorkspaceStorage(workspacePath);
+console.log(result.status, result.topicCount, result.fileCount);
+```
+
+Migration validates the legacy inventory, copies and verifies the managed records, then publishes the Workspace registry as its commit point. It preserves the original Topic-local data; it does not delete or rewrite the old files. If interrupted, call the migration API again to resume. Conflicting data fails closed and requires explicit resolution.
+
+## Platform support
+
+Secure descriptor-relative storage is currently supported on Linux. macOS and Windows fail closed with `ERR_UNSUPPORTED_PLATFORM`; the implementation does not fall back to weaker pathname-only writes.
+
 ## Git behavior
 
 Mochi does not modify Git configuration. If you do not want Workspace-managed state committed with your project, add `.mochi/` to the Workspace's `.gitignore` yourself. The demo keeps the central metadata checked in so it can be used as a reproducible fixture.
