@@ -296,10 +296,14 @@ OPENBOX_BIN="$(command -v openbox)"
 X11VNC_BIN="$(command -v x11vnc)"
 WEBSOCKIFY_BIN="$(command -v websockify)"
 
+NOVNC_RUNTIME_WEB_ROOT="$STATE_DIR/novnc-webroot"
+SCRIPT_DIR="$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")"
+"$SCRIPT_DIR/prepare-novnc-webroot.sh" "$NOVNC_WEB_ROOT" "$NOVNC_RUNTIME_WEB_ROOT"
+
 start_service xvfb "$XVFB_BIN" display "$X_SOCKET" "$DISPLAY_VALUE" -screen 0 1280x800x24 -nolisten tcp -noreset -ac
 start_service openbox "$OPENBOX_BIN" process "" --sm-disable
 start_service x11vnc "$X11VNC_BIN" port "127.0.0.1:$VNC_PORT" -display "$DISPLAY_VALUE" -auth /dev/null -localhost -rfbport "$VNC_PORT" -forever -shared -nopw -noxdamage
-start_service websockify "$WEBSOCKIFY_BIN" port "127.0.0.1:$WEB_PORT" --web="$NOVNC_WEB_ROOT" "127.0.0.1:$WEB_PORT" "127.0.0.1:$VNC_PORT"
+start_service websockify "$WEBSOCKIFY_BIN" port "127.0.0.1:$WEB_PORT" --web="$NOVNC_RUNTIME_WEB_ROOT" "127.0.0.1:$WEB_PORT" "127.0.0.1:$VNC_PORT"
 
 STARTUP_SUCCESS=1
 log "GUI services are ready. noVNC listens on http://127.0.0.1:$WEB_PORT (forward this Codespaces port as Private)."
