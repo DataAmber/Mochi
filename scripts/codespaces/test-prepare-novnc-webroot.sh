@@ -13,7 +13,6 @@ printf '<!doctype html>\n<script type="module" crossorigin="anonymous" src="app/
 printf 'app asset\n' > "$SOURCE_ROOT/app/ui.js"
 printf 'core asset\n' > "$SOURCE_ROOT/core/rfb.js"
 printf 'vendor asset\n' > "$SOURCE_ROOT/vendor/library.js"
-printf '{"version":"1.3.0"}\n' > "$SOURCE_ROOT/package.json"
 
 fail() {
   printf 'test-prepare-novnc-webroot: ERROR: %s\n' "$*" >&2
@@ -25,7 +24,7 @@ bash "$HELPER" "$SOURCE_ROOT" "$RUNTIME_ROOT"
 
 [[ -f "$RUNTIME_ROOT/vnc.html" && ! -L "$RUNTIME_ROOT/vnc.html" ]] || fail "runtime vnc.html must be a patched regular file"
 [[ "$(grep -o 'data-mochi-default-scaling' "$RUNTIME_ROOT/vnc.html" | wc -l)" -eq 1 ]] || fail "runtime vnc.html does not contain exactly one scaling bootstrap"
-for asset in app core vendor package.json; do
+for asset in app core vendor; do
   [[ -L "$RUNTIME_ROOT/$asset" ]] || fail "$asset is not a symbolic link"
   [[ "$(readlink "$RUNTIME_ROOT/$asset")" == "$SOURCE_ROOT/$asset" ]] || fail "$asset does not point to the installed asset"
 done
@@ -56,7 +55,6 @@ INCOMPLETE_ROOT="$TEMP_DIR/incomplete"
 INCOMPLETE_OVERLAY="$TEMP_DIR/state/incomplete-overlay"
 mkdir -p "$INCOMPLETE_ROOT"/{app,core}
 printf '<!doctype html>\n<script type="module" crossorigin="anonymous" src="app/ui.js"></script>\n' > "$INCOMPLETE_ROOT/vnc.html"
-printf '{"version":"1.3.0"}\n' > "$INCOMPLETE_ROOT/package.json"
 if bash "$HELPER" "$INCOMPLETE_ROOT" "$INCOMPLETE_OVERLAY" 2>/dev/null; then
   fail "missing vendor assets were accepted"
 fi
