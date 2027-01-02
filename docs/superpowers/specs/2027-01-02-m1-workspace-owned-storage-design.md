@@ -22,11 +22,12 @@ The design also resolves the mismatch between the current Topic-local Storage la
 - Reject unsafe paths, symlink substitutions, malformed records, duplicate identities, and ambiguous recovery; never silently lose or overwrite data.
 - Keep Markdown content in its existing user-owned files. Storage metadata may refer to those files but must not copy, rewrite, normalize, or move their contents.
 - Reuse the existing strict version 1 Topic, Document, Event, and Snapshot contracts wherever their semantics remain valid.
-- Provide an explicit, recoverable migration from the current Topic-local layout.
+- Initialize the Workspace-owned storage layout directly for new Workspaces; do not migrate or maintain compatibility with the development-only Topic-local layout.
 
 ## Non-goals
 
 - Supporting Topic directories nested below the Workspace root.
+- Migrating or maintaining backward compatibility with the former development-only Topic-local `.mochi` layout; old development data may be discarded.
 - Supporting moving a Topic into another directory within the Workspace.
 - Automatically moving a Topic or its persisted data to another Workspace.
 - Treating arbitrary directory names as Topic identity.
@@ -201,25 +202,15 @@ The loader must not create replacement Topic identities or delete central data m
 - Whether Workspace metadata should be committed and shared across clones is not a built-in synchronization guarantee. A clone without its own initialized `.mochi` is a separate Workspace until explicitly initialized or migrated.
 - This avoids silently modifying user repository policy. A later Git integration feature may add an explicit, opt-in setup flow.
 
-## Migration from Topic-local storage
+## Legacy storage compatibility
 
-Migration is required because the current Discovery and Event/Snapshot designs persist data under each Topic's `.mochi` directory.
+This project is still in development and has no external users or production data to preserve. Backward compatibility with the former Topic-local `.mochi` layout is explicitly out of scope.
 
-Migration must be explicit, idempotent, and recoverable:
-
-- Discover legacy Topic-local metadata using the current strict discovery rules.
-- Build a complete migration inventory before writing anything.
-- Validate all Topic and Document records, Event records, Snapshot hashes, and referenced Markdown files.
-- Detect duplicate Topic IDs, conflicting destination files, malformed records, symlinks, and unsupported filesystem operations before committing the migration.
-- Copy each Topic's managed metadata, Events, and Snapshots into the corresponding central `topics/<topic-id>/` directory without changing record bytes or Snapshot bytes.
-- Write the Workspace registry only after the central records are complete and verified.
-- Keep the original Topic-local data until the central copy and registry have been verified and the application can safely reopen the Workspace from the new layout.
-- Do not silently delete legacy data. This feature implements no legacy cleanup operation; any future cleanup must be a separate, explicit operation with its own recovery design.
-- On interruption, the next run must detect the mixed state and resume safely or stop with actionable recovery instructions; it must never overwrite conflicting data.
-- If both legacy and central data exist, compare them byte-for-byte or by the applicable content hash. Any conflict requires explicit resolution.
-- Migration must preserve Topic IDs, Document IDs, Event IDs, timestamps, Event ordering semantics, and Snapshot hashes.
-
-The migration implementation plan must define the exact journal/phase model, rollback behavior, and cleanup policy before code is written.
+- Do not inventory, read, import, copy, move, preserve, or clean up legacy Topic-local metadata, Events, or Snapshots.
+- Do not expose a migration API, migration journal, migration recovery flow, or migration-specific error state.
+- Initialize new Workspaces directly with `initializeWorkspaceStorage(workspacePath)`, which creates the Workspace-owned `.mochi` root, `topics/` directory, and empty registry.
+- Initialization must continue to refuse replacing an existing Workspace `.mochi` directory. Existing data must not be overwritten as a side effect of initialization.
+- Existing Topic-local `.mochi` directories are ignored by Workspace loading and are not imported or modified. Development data in that layout may be discarded by the developer.
 
 ## Public API and architecture impact
 
@@ -243,8 +234,8 @@ The Event and Snapshot record contracts remain defined by `docs/superpowers/spec
 
 ## Acceptance criteria
 
-- [x] A Workspace has exactly one active Mochi-managed storage root at `<workspace>/.mochi`; preserved legacy Topic-local `.mochi` backups are inactive and are never modified or deleted automatically.
-- [x] New Topic operations never write Mochi-owned metadata directories or identity markers into Topic folders; legacy local metadata may remain untouched as a migration backup.
+- [x] A Workspace has exactly one Mochi-managed storage root at `<workspace>/.mochi`; legacy Topic-local storage is not imported or maintained.
+- [x] New Topic operations never write Mochi-owned metadata directories or identity markers into Topic folders.
 - [x] Workspace registry strictly maps stable Topic IDs to direct-child directory names.
 - [x] Workspace loading discovers only registered direct-child Topic directories.
 - [x] Ordinary unregistered directories and nested directories are not discovered as Topics.
@@ -253,14 +244,14 @@ The Event and Snapshot record contracts remain defined by `docs/superpowers/spec
 - [x] Ambiguous or unprovable rename recovery leaves data untouched and requires explicit user action.
 - [x] Moving a Topic outside the Workspace marks it unavailable without deleting central data.
 - [x] Nested Topic moves are unsupported and are not recursively discovered.
-- [x] All active Topic metadata, Document metadata, Events, and Snapshots remain beneath Workspace `.mochi`; preserved legacy backups are explicitly inactive.
+- [x] All Topic metadata, Document metadata, Events, and Snapshots remain beneath Workspace `.mochi`.
 - [x] Document Markdown paths remain relative to and contained within the associated Topic directory.
 - [x] Workspace storage root, registry, managed directories, and files reject unsafe symlinks and malformed entries.
 - [x] Event/Snapshot APIs use Workspace storage context and stable Topic ID rather than deriving persistence paths from Topic directory paths.
 - [x] Registry updates are atomic and do not silently overwrite conflicting data.
-- [x] Migration inventories and validates legacy data before mutation, preserves original data until verification, and supports safe interruption recovery.
+- [x] New Workspace initialization creates the central storage layout directly and refuses to replace an existing `.mochi` directory; legacy Topic-local data is not imported.
 - [x] Git configuration is never modified without explicit user action.
-- [x] Storage tests, typecheck, full test suite, desktop build, migration tests, and supported-platform security tests pass before implementation is considered complete.
+- [x] Storage tests, typecheck, full test suite, desktop build, and supported-platform security tests pass before implementation is considered complete.
 
 ## Resolved implementation decisions
 
