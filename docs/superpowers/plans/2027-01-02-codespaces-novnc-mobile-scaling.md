@@ -13,9 +13,9 @@
 ## Global Constraints
 
 - Keep `MOCHI_GUI_DISPLAY`, `MOCHI_GUI_NOVNC_WEB_ROOT`, and existing port settings compatible.
-- Keep the runtime overlay and generated configuration inside the existing private state directory (mode 700).
-- Expose the noVNC client entry point and required static assets; do not copy or alter the installed package tree.
-- Generate `defaults.json` deterministically with `{"resize":"scale"}`; do not use `mandatory.json`.
+- Keep the runtime overlay and patched entry page inside the existing private state directory (mode 700).
+- Copy only the `vnc.html` entry point into the overlay and symlink `app/`, `core/`, and `vendor/`; do not copy or alter the installed package tree.
+- Seed `localStorage.resize` to `scale` only when unset; do not use `defaults.json` or `mandatory.json` with the supported noVNC 1.3.0 package.
 - Do not add application dependencies or change the Xvfb `1280x800x24` resolution.
 - Preserve startup idempotency, readiness, cleanup, loopback-only binding, and Private Codespaces port guidance.
 
@@ -84,7 +84,7 @@
 - Design Spec approved by the user instruction to proceed without another approval pause.
 - Base commit: `2a7c7d02e07c2239c87b0260c6fdacdb4b87bde2`.
 - Feature branch: `feat/codespaces-novnc-mobile-scaling`.
-- Local command execution is unavailable in this environment if the repository cannot be cloned; use branch-triggered GitHub Actions as the executable verification source and record any command that could not be run locally.
+- The repository could not be cloned into the local execution environment. The helper and fixture test were mirrored into an isolated temporary directory for focused local execution; repository-wide commands are verified through GitHub Actions.
 - RED: GitHub Actions run [#53301805125](https://github.com/DataAmber/Mochi/actions/runs/53301805125) failed at the newly added Linux GUI script test with exit 127 because the helper did not yet exist; this is the expected pre-implementation failure. The macOS and Windows jobs passed.
 - noVNC compatibility correction: Ubuntu 24.04 provides noVNC 1.3.0; upstream release notes identify `defaults.json` support as a 1.6.0 feature. The 1.3.0 UI reads URL and saved browser settings, so the design now seeds `localStorage.resize` only when absent.
 - RED (corrected behavior): the updated local fixture test failed against the earlier helper because it symlinked `vnc.html` instead of generating the patched runtime copy. The new implementation passes the fixture test locally with the helper at mode 100644, invoked through Bash.
