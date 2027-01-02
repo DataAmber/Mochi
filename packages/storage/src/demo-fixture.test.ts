@@ -35,9 +35,9 @@ describe('Workspace demo fixture', () => {
   it('preserves every Markdown document byte-for-byte', async () => {
     for (const fixture of markdownFixtures) {
       const bytes = await readFile(join(demoWorkspacePath, fixture.path));
-      const normalizedBytes = Buffer.from(bytes.toString('utf8').replace(/\\r\\n/g, '\\n'), 'utf8');
+      const normalizedBytes = Buffer.from(bytes.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
       const windowsCheckoutBytes = Buffer.from(
-        normalizedBytes.toString('utf8').replace(/\\n/g, '\\r\\n'),
+        normalizedBytes.toString('utf8').replace(/\n/g, '\r\n'),
         'utf8',
       );
       expect(
