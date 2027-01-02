@@ -465,6 +465,7 @@ async function copyImmutableFile(
 
   const access = await getWorkspaceStorageAccess(storageContext);
   const destinationPath = join(access.storageDescriptorPath, ...file.destinationPath.split('/'));
+  const displayDestinationPath = join(access.topicsPath, ...file.destinationPath.split('/').slice(1));
   const destinationParent = dirname(destinationPath);
   const relativeParent = relative(access.storageDescriptorPath, destinationParent);
   let current = access.storageDescriptorPath;
@@ -483,7 +484,7 @@ async function copyImmutableFile(
     if (destinationStats.isSymbolicLink() || !destinationStats.isFile()) {
       throw new StorageError('Central migration destination is not a regular file', destinationPath);
     }
-    const existing = await readRegularFile(destinationPath, 'central migration destination');
+    const existing = await readRegularFile(displayDestinationPath, 'central migration destination');
     if (!existing.equals(sourceBytes)) {
       throw new StorageError('Migration destination conflict: existing central bytes differ from legacy source', destinationPath, undefined, 'ERR_MIGRATION_CONFLICT');
     }
@@ -506,7 +507,7 @@ async function copyImmutableFile(
       await link(temporaryPath, destinationPath);
     } catch (error) {
       if (!isErrno(error, 'EEXIST')) throw error;
-      const existing = await readRegularFile(destinationPath, 'central migration destination');
+      const existing = await readRegularFile(displayDestinationPath, 'central migration destination');
       if (!existing.equals(sourceBytes)) {
         throw new StorageError('Migration destination conflict: existing central bytes differ from legacy source', destinationPath, undefined, 'ERR_MIGRATION_CONFLICT');
       }
@@ -519,7 +520,7 @@ async function copyImmutableFile(
     } finally {
       await parentHandle.close();
     }
-    const verified = await readRegularFile(destinationPath, 'copied central migration destination');
+    const verified = await readRegularFile(displayDestinationPath, 'copied central migration destination');
     if (!verified.equals(sourceBytes)) {
       throw new StorageError('Copied migration destination failed byte verification', destinationPath);
     }
