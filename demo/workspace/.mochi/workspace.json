@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "topics": [
+    {
+      "topicId": "01ARZ3NDEKTSV4RRFFQ69G5FC0",
+      "directoryName": "website-refresh",
+      "filesystemIdentity": null
+    },
+    {
+      "topicId": "01ARZ3NDEKTSV4RRFFQ69G5FC1",
+      "directoryName": "customer-research",
+      "filesystemIdentity": null
+    },
+    {
+      "topicId": "01ARZ3NDEKTSV4RRFFQ69G5FC2",
+      "directoryName": "release-process",
+      "filesystemIdentity": null
+    }
+  ]
+}
