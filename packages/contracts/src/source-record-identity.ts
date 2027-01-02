@@ -16,7 +16,15 @@ export const SourceRecordIdentitySchema = z
     providerKey: NonBlankStringSchema,
     recordKind: NonBlankStringSchema,
     externalRecordId: NonBlankStringSchema,
-    canonicalUrl: z.string().url().refine((value) => value.toLowerCase().startsWith('http://') || value.toLowerCase().startsWith('https://')).optional(),
+    canonicalUrl: z
+      .string()
+      .url()
+      .refine(
+        (value) =>
+          value.toLowerCase().startsWith('http://') ||
+          value.toLowerCase().startsWith('https://'),
+      )
+      .optional(),
   })
   .strict();
 

@@ -220,6 +220,8 @@ describe('normalizeWork', () => {
       ...validWork,
       goals: ['Second', 'First'],
       constraints: ['B', 'A'],
+      acceptanceExpectations: ['Second expectation', 'First expectation'],
+      scope: { included: ['B', 'A'], excluded: ['Y', 'X'] },
       sourceReferences: [sourceB, sourceA],
       fieldAuthorities: [
         { fieldPath: 'z', sourceReferenceId: sourceA.id },
@@ -231,6 +233,13 @@ describe('normalizeWork', () => {
           claims: [
             { sourceReferenceId: sourceB.id, value: 'B' },
             { sourceReferenceId: sourceA.id, value: 'A' },
+          ],
+        },
+        {
+          fieldPath: 'a',
+          claims: [
+            { sourceReferenceId: sourceB.id, value: 'B2' },
+            { sourceReferenceId: sourceA.id, value: 'A2' },
           ],
         },
       ],
@@ -251,12 +260,24 @@ describe('normalizeWork', () => {
         'a',
         'z',
       ]);
+      expect(result.value.fieldConflicts.map(({ fieldPath }) => fieldPath)).toEqual([
+        'a',
+        'z',
+      ]);
       expect(result.value.fieldConflicts[0].claims.map(({ sourceReferenceId }) => sourceReferenceId)).toEqual([
         sourceA.id,
         sourceB.id,
       ]);
       expect(result.value.goals).toEqual(['Second', 'First']);
       expect(result.value.constraints).toEqual(['B', 'A']);
+      expect(result.value.acceptanceExpectations).toEqual([
+        'Second expectation',
+        'First expectation',
+      ]);
+      expect(result.value.scope).toEqual({
+        included: ['B', 'A'],
+        excluded: ['Y', 'X'],
+      });
     }
   });
 
