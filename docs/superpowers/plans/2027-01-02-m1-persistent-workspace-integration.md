@@ -63,7 +63,7 @@
 - On replacement, prepare/validate the new Workspace and settings before swapping the active context. Close the old watcher/context only after the new state is ready.
 - Expose methods for startup, current state, explicit selection, and cleanup. Keep Electron dialog/window concerns injectable for tests where practical.
 
-- [x] Write tests for missing settings, valid restore, malformed settings, unavailable saved paths, no auto-initialization on startup, explicit initialization of a new directory, failed validation/persistence preserving the active Workspace, and manager shutdown.
+- [x] Write tests for missing settings, valid restore, malformed settings, missing/unavailable saved paths, picker cancellation, no auto-initialization on startup, explicit initialization of a new directory, failed validation/persistence preserving the active Workspace, and manager shutdown.
 - [x] Confirm the missing manager implementation caused the expected TypeScript failure in the Linux CI run before implementation.
 - [x] Implement strict settings validation and atomic temporary-file replacement; directory-sync failures after a successful atomic rename are logged as durability warnings rather than leaving persisted settings and in-memory state inconsistent.
 - [x] Implement startup restore and explicit new Workspace initialization.
@@ -93,7 +93,7 @@
 - Keep the existing ping API unless removal is necessary; do not broaden the bridge.
 
 - [x] Add handler tests for authorization, state retrieval, selected Workspace result validation, and unauthorized senders/frames.
-- [x] Add Preload tests for exact exposed API, exact channel/zero-argument invocation, event payload validation, listener cleanup, and absence of raw IPC.
+- [x] Add Preload tests for exact exposed API, exact channel/zero-argument invocation, invoke-result/event payload validation, listener cleanup, and absence of raw IPC.
 - [x] Implement handlers and narrow Preload methods.
 - [x] Extend the Renderer Window declaration from inferred contract types.
 - [x] Run focused tests and desktop typecheck through GitHub Actions.

@@ -124,17 +124,19 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
+    let receivedStateUpdate = false;
     const unsubscribe = window.mochi.workspace.onStateChanged((nextState) => {
+      receivedStateUpdate = true;
       if (mounted) setState(nextState);
     });
 
     void window.mochi.workspace
       .getState()
       .then((nextState) => {
-        if (mounted) setState(nextState);
+        if (mounted && !receivedStateUpdate) setState(nextState);
       })
       .catch((error: unknown) => {
-        if (mounted) {
+        if (mounted && !receivedStateUpdate) {
           setState({
             status: 'error',
             message: error instanceof Error ? error.message : String(error),

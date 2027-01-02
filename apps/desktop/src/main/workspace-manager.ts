@@ -122,7 +122,7 @@ async function writeSettings(
     await rename(temporaryPath, settingsPath);
     temporaryCreated = false;
 
-    if (process.platform === 'linux') {
+    if (process.platform !== 'win32') {
       let directoryHandle: Awaited<ReturnType<typeof open>> | undefined;
       try {
         directoryHandle = await open(userDataPath, fsConstants.O_RDONLY);

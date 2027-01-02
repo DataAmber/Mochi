@@ -67,6 +67,26 @@ linuxDescribe('createWorkspaceManager', () => {
     expect(chooseDirectory).not.toHaveBeenCalled();
   });
 
+  it('keeps first-run state unchanged when the native picker is cancelled', async () => {
+    await expect(manager.selectWorkspace()).resolves.toEqual({ status: 'unconfigured' });
+    await expect(access(userDataPath)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('reports a missing saved Workspace without opening the picker', async () => {
+    const workspacePath = join(root, 'workspace-that-was-moved');
+    await mkdir(userDataPath, { recursive: true });
+    await writeFile(
+      join(userDataPath, 'settings.json'),
+      JSON.stringify({ schemaVersion: 1, workspacePath }),
+    );
+
+    const state = await manager.initialize();
+
+    expect(state).toMatchObject({ status: 'unavailable', workspacePath });
+    await expect(access(workspacePath)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(chooseDirectory).not.toHaveBeenCalled();
+  });
+
   it('does not initialize Storage automatically when a saved Workspace loses its .mochi directory', async () => {
     const workspacePath = join(root, 'missing-storage');
     await mkdir(workspacePath);
