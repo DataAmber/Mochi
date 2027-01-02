@@ -59,10 +59,18 @@ export { SourceReferenceSchema } from './source-reference.js';
 export type { SourceReference } from './source-reference.js';
 
 export {
+  DependencySchema,
   FieldAuthoritySchema,
   FieldConflictSchema,
-  ProjectSchema,
-} from './project.js';
+} from './project-work-common.js';
+export type {
+  Dependency,
+  FieldAuthority,
+  FieldConflict,
+  FieldConflictClaim,
+} from './project-work-common.js';
+
+export { ProjectSchema } from './project.js';
 export type { Project } from './project.js';
 
 export { WorkSchema } from './work.js';

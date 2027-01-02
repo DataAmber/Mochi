@@ -37,6 +37,8 @@ export const FieldAuthoritySchema = z
   })
   .strict();
 
+export type FieldAuthority = z.infer<typeof FieldAuthoritySchema>;
+
 type JsonValue =
   | null
   | boolean
@@ -63,6 +65,8 @@ const FieldConflictClaimSchema = z
   })
   .strict();
 
+export type FieldConflictClaim = z.infer<typeof FieldConflictClaimSchema>;
+
 export const FieldConflictSchema = z
   .object({
     fieldPath: NonBlankStringSchema,
@@ -78,6 +82,9 @@ export const FieldConflictSchema = z
       message: 'conflict claims must use distinct source references',
     },
   );
+
+export type FieldConflict = z.infer<typeof FieldConflictSchema>;
+export type Dependency = z.infer<typeof DependencySchema>;
 
 export const ProjectWorkFieldsSchema = z
   .object({
