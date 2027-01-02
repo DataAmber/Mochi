@@ -91,8 +91,9 @@ const createLegacyTopic = async (
       await writeFile(join(metadata, 'documents', fileName), item.bytes ?? Buffer.from(JSON.stringify(item.record)));
       if (item.record && typeof item.record === 'object' && 'path' in item.record) {
         const path = String((item.record as { path: unknown }).path);
-        await mkdir(join(root, directoryName, ...path.split('/')).replace(/\\/[^/]+$/, ''), { recursive: true });
-        await writeFile(join(root, directoryName, ...path.split('/')), '# legacy Markdown');
+        const markdownPath = join(root, directoryName, ...path.split('/'));
+        await mkdir(dirname(markdownPath), { recursive: true });
+        await writeFile(markdownPath, '# legacy Markdown');
       }
     }
   }
