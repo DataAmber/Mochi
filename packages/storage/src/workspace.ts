@@ -270,7 +270,7 @@ export async function loadWorkspace(
     );
 
     for (const registration of registrations) {
-      const recovery = reconciliation.unavailableTopics.find((item) => item.topicId === registration.topicId);
+      const recovery = reconciliation.unavailableTopics.find((item) => item.topicId === registration.topicId && item.directoryName === registration.directoryName);
       if (recovery) {
         unavailableTopics.push(recovery);
         continue;
