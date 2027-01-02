@@ -58,7 +58,7 @@ Rejected because the stock noVNC application already supports scaling, touch int
 ## Implementation constraints
 
 - Keep `MOCHI_GUI_DISPLAY`, `MOCHI_GUI_NOVNC_WEB_ROOT`, and existing port settings compatible.
-- Keep the runtime overlay and generated configuration inside the existing private state directory.
+- Keep the runtime overlay and patched entry page inside the existing private state directory.
 - Copy and patch only the runtime `vnc.html`; symlink the installed `app/`, `core/`, and `vendor/` assets. Do not copy or alter the installed package tree.
 - Insert the preference bootstrap only when the stock noVNC `app/ui.js` module marker is present exactly once; fail with an actionable error for an unsupported entry page.
 - Seed `localStorage.resize` to `scale` only when it is unset. Never overwrite an existing user preference.
