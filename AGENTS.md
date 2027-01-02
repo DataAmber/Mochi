@@ -15,6 +15,10 @@ https://github.com/DataAmber/Mochi.git
 
 ## Execution Requirements
 
+- **GitHub Issues are the single source of truth for the canonical Feature backlog and Feature-level scope, dependencies, status, blockers, and progress.** When identifying or selecting the next Feature, inspect the current GitHub Issues directly, including their dependencies and acceptance context, and reconcile them with the actual repository state, Specs, Plans, commits, PRs, and CI/verification results. Do not select work from the Project Plan or `docs/FEATURE_BACKLOG.md` alone.
+- `docs/PROJECT_PLAN.md` defines accepted product direction and broad phases. `docs/FEATURE_BACKLOG.md` is foundational planning context only: its Epic taxonomy, Feature links, and dependency/sequence examples are reference snapshots, not an authoritative or maintained Feature list. If either document conflicts with current GitHub Issues, Issues take precedence.
+- Do not create or maintain a parallel Feature backlog in planning documents. Update those documents only when foundational product direction, planning assumptions, or Epic-level rationale changes—not to mirror routine Feature changes or progress.
+
 - Feature Status definitions and transitions are maintained in [docs/engineering/feature-lifecycle.md](docs/engineering/feature-lifecycle.md). Keep the detailed lifecycle rules there; do not duplicate them in this file.
 - Repository-wide testing conventions and test-runner-specific behavior are maintained in [docs/engineering/testing.md](docs/engineering/testing.md). Keep the detailed rules there; do not duplicate them in this file.
 
