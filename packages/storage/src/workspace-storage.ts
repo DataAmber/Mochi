@@ -425,3 +425,11 @@ export async function initializeWorkspaceStorage(
     throw new StorageError('Unable to initialize Workspace storage', storagePath, error);
   }
 }
+
+export function getWorkspaceRootPath(context: WorkspaceStorageContext): string {
+  const internal = contexts.get(context);
+  if (!internal || internal.closed) {
+    throw new StorageError('Workspace storage context is invalid or closed', '');
+  }
+  return internal.rootPath;
+}
