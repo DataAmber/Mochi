@@ -67,7 +67,7 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 - [x] Separate Stage execution lifecycle from assessment outcome; explicitly prohibit treating Completed as Satisfied.
 - [x] Distinguish contractual supervision from Agent runtime enforcement.
 - [x] Select Mochi's own Spec-driven Development as the first Reference Workflow.
-- [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; explicitly accept the planning baseline. Only after that confirmation may this Plan's status change to approved and this item be checked.
+- [x] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; explicitly accept the planning baseline (user confirmation recorded 2027-01-02).
 
 **Verification:** the three planning artifacts agree; links resolve; PR #27 merged into main and main CI run #53317519962 passed. Documentation changes do not claim application capability.
 
