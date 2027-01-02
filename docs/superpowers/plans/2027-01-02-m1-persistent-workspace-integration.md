@@ -138,27 +138,40 @@
 - Modify: this Plan's Verification Record.
 - Modify: the Spec Status only when the lifecycle transition is justified.
 
-- [ ] Run Linux focused Storage/desktop tests.
-- [ ] Run repository typecheck and full test suite.
-- [ ] Run desktop production build.
-- [ ] Review the complete branch diff against the Spec and Plan; fix all Critical/Important findings.
+- [x] Run Linux focused Storage/desktop tests.
+- [x] Run repository typecheck and full test suite on Linux, Windows, and macOS.
+- [x] Run desktop production build on Linux, Windows, and macOS.
+- [x] Review the complete branch diff against the Spec and Plan; no Critical or Important findings remain.
 - [ ] Open a PR against `main`.
 - [ ] Verify the required CI run for this exact PR head.
-- [ ] Verify every Acceptance Criterion and record evidence.
-- [ ] Keep Status `In Review` until independent review, CI, and all acceptance checks pass; only then set `Done`.
+- [ ] Verify every Acceptance Criterion and record evidence, including manual desktop launch/interaction.
+- [ ] Keep Status `In Review` until PR review, CI, and all acceptance checks pass; only then set `Done`.
+
+## Independent Review Record
+
+- **Base:** `b6632f34964d7b91da972043180e30823b0b62d3` (`main` at feature start)
+- **Head:** `ad5b3bee71c7f685f19daf318f34037108cd5ad6`
+- **Review:** Read-only review of all changed implementation, tests, contracts, and documentation against this Spec and Plan.
+- **Strengths:** Workspace data remains Workspace-owned; application settings store only the canonical path; Main owns filesystem and Storage access; IPC is narrow and runtime-validated; failed replacement preserves the active Workspace; shutdown closes the active watcher/context; Storage watcher refresh is integration-tested.
+- **Critical findings:** None.
+- **Important findings:** None.
+- **Minor observation:** Sender/main-frame authorization is repeated in the ping and Workspace handlers. The duplication is small and each handler remains explicit; no generic IPC router was introduced.
+- **Deferred / outside scope:** Multi-instance coordination, multiple Workspaces, Workspace editing, Markdown rendering/review, migration of the former Topic-local layout, and secure Windows/macOS Storage support.
+- **Assessment:** Implementation is ready for PR review. Manual desktop launch and native directory-picker interaction have not been performed in this environment.
 
 ## Verification Record
 
 | Check | Evidence | Result |
 |---|---|---|
-| Focused contracts tests | GitHub Actions push run for commit `58b2514` | Passed on Linux; cross-platform jobs passed |
-| Workspace manager tests | GitHub Actions push run for commit `58b2514` | Passed on Linux |
-| IPC and Preload tests | GitHub Actions push run for commit `58b2514` | Passed on Linux |
-| Desktop tests | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
-| Storage tests | GitHub Actions push run for commit `58b2514` | Passed on Linux |
-| Repository typecheck | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
-| Full test suite | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
-| Desktop production build | GitHub Actions push run for commit `58b2514` | Passed on Linux and Windows |
-| Independent code review | Pending | Not run |
-| PR CI | Pending | Not run |
-| Acceptance Criteria | Pending | Not verified |
+| Focused contracts tests | [GitHub Actions run 53288967217](https://github.com/DataAmber/Mochi/actions/runs/53288967217), commit `ad5b3bee` | Passed on Linux; 140 tests |
+| Workspace manager tests | Same run, `apps/desktop/src/main/workspace-manager.test.ts` | Passed on Linux; 12 tests including watcher refresh |
+| IPC, Preload, and lifecycle tests | Same run | Passed on Linux; 12 tests across handlers, Preload, and lifecycle |
+| Renderer tests | Same run, `apps/desktop/src/renderer/src/App.test.tsx` | Passed on Linux; 5 tests |
+| Storage tests | Same run | Passed on Linux; 89 passed, 1 skipped |
+| Repository typecheck | Same run | Passed on Linux, Windows, and macOS |
+| Full test suite | Same run | Passed on Linux, Windows, and macOS |
+| Desktop production build | Same run | Passed on Linux, Windows, and macOS |
+| Independent code review | Review record above, base `b6632f3` to head `ad5b3bee` | No Critical/Important findings |
+| PR CI | No PR opened yet | Pending |
+| Manual desktop launch / picker flow | Not available in current execution environment | Not verified |
+| Acceptance Criteria | Spec checklist and automated evidence | Automated portions verified; manual launch/interaction pending |
