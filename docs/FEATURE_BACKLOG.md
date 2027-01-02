@@ -136,6 +136,12 @@ This is the recommended order for selecting the next Feature, subject to a fresh
 7. **E6 — Complete the human supervision loop:** [#41](https://github.com/DataAmber/Mochi/issues/41) → [#42](https://github.com/DataAmber/Mochi/issues/42) → [#43](https://github.com/DataAmber/Mochi/issues/43).
 8. **E7 — Add local sources only after validation:** defer [#44](https://github.com/DataAmber/Mochi/issues/44) until the GitHub-backed vertical slice demonstrates that the source-neutral adapter and Evidence boundaries work.
 
+### Next Feature recommendation
+
+**Start with [#29 — source-neutral Project and Work contracts](https://github.com/DataAmber/Mochi/issues/29).**
+
+The current repository has no source files in `packages/domain/`, while the existing contracts are Topic/Document/Workflow-oriented and the current Workflow model is Topic-scoped. #29 establishes the canonical Project/Work identity and authority boundary without depending on a provider. #30 explicitly depends on #29, and #31/#32 build the first GitHub adapter on top of that boundary. Implementing the GitHub mapping first would risk making GitHub repository IDs and Issue numbers part of Mochi's core identity. #29 is therefore the smallest foundational Feature that unblocks the source and Workflow tracks without prematurely coupling them.
+
 ## 6. Important sequencing and compatibility notes
 
 - **#35 does not depend on #34.** Discovery needs Project/Work contracts, source observations, and the Work-level Definition contract. It does not need instantiated Workflow Runs.
