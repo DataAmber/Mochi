@@ -576,13 +576,22 @@ async function listJournals(migrationsPath: string): Promise<string[]> {
   const entries = await readDirectoryEntries(migrationsPath, 'Workspace migration journal directory');
   const journals: string[] = [];
   for (const entry of entries) {
+    const entryPath = join(migrationsPath, entry.name);
+    if (entry.name.startsWith('.tmp-')) {
+      if (!entry.isFile()) {
+        throw new StorageError('Interrupted migration temporary entries must be regular files', entryPath);
+      }
+      // A process may stop after writing the temporary journal but before its atomic rename.
+      // Ignore that uncommitted file; the last published journal remains authoritative.
+      continue;
+    }
     if (!entry.name.endsWith('.json')) {
-      throw new StorageError(`Unsupported migration journal entry: ${entry.name}`, join(migrationsPath, entry.name));
+      throw new StorageError(`Unsupported migration journal entry: ${entry.name}`, entryPath);
     }
     if (!entry.isFile()) {
-      throw new StorageError('Migration journal entries must be regular files', join(migrationsPath, entry.name));
+      throw new StorageError('Migration journal entries must be regular files', entryPath);
     }
-    journals.push(join(migrationsPath, entry.name));
+    journals.push(entryPath);
   }
   return journals.sort();
 }
