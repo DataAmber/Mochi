@@ -142,10 +142,18 @@
 - [x] Run repository typecheck and full test suite on Linux, Windows, and macOS.
 - [x] Run desktop production build on Linux, Windows, and macOS.
 - [x] Review the complete branch diff against the Spec and Plan; no Critical or Important findings remain.
-- [ ] Open a PR against `main`.
-- [ ] Verify the required CI run for this exact PR head.
-- [ ] Verify every Acceptance Criterion and record evidence, including manual desktop launch/interaction.
+- [x] Open PR #24 against `main`: https://github.com/DataAmber/Mochi/pull/24
+- [x] Verify the required CI run for PR head `87b806da54faf43f4369df62a0ff9bd441ec2612`: CI completed successfully.
+- [ ] Verify every Acceptance Criterion and record evidence, including manual desktop launch/interaction. Manual GUI evidence now confirms Electron launch, native directory selection of the existing Demo Workspace, and automatic restoration of the same canonical path after restarting the app. Replacement cancellation, invalid/unsafe selection, and unavailable saved-path recovery remain to be manually confirmed.
 - [ ] Keep Status `In Review` until PR review, CI, and all acceptance checks pass; only then set `Done`.
+
+## Manual Verification Record
+
+- **Environment:** Codespaces GUI, Electron launched with `DISPLAY=:1 npm run dev --workspace @mochi/desktop`.
+- **Launch:** Mochi Electron window rendered successfully.
+- **Selection:** User used the in-app Workspace selection action and selected the existing Demo Workspace at `/workspaces/Mochi/demo/workspace`; the ready view displayed that path.
+- **Restart restoration:** User quit and relaunched the application; the same Workspace path remained active without requiring another selection.
+- **Not yet manually verified:** Cancelled/failed Workspace replacement, invalid/unsafe `.mochi` selection, and unavailable configured Workspace recovery.
 
 ## Independent Review Record
 
@@ -172,6 +180,6 @@
 | Full test suite | Same run | Passed on Linux, Windows, and macOS |
 | Desktop production build | Same run | Passed on Linux, Windows, and macOS |
 | Independent code review | Review record above, base `b6632f3` to head `ad5b3bee` | No Critical/Important findings |
-| PR CI | No PR opened yet | Pending |
-| Manual desktop launch / picker flow | Not available in current execution environment | Not verified |
-| Acceptance Criteria | Spec checklist and automated evidence | Automated portions verified; manual launch/interaction pending |
+| PR CI | PR #24, head `87b806da54faf43f4369df62a0ff9bd441ec2612` | CI passed |
+| Manual desktop launch / picker flow | User launched Electron through Codespaces GUI, selected existing `/workspaces/Mochi/demo/workspace`, quit and relaunched; same Workspace path was restored | Passed for launch, native picker selection, and startup restoration; replacement cancellation/recovery paths pending |
+| Acceptance Criteria | Automated evidence plus user-confirmed GUI launch, existing Workspace selection, and restart restoration | Partial: remaining replacement and unavailable-path recovery scenarios pending |
