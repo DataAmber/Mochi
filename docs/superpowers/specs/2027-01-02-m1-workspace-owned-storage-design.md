@@ -1,6 +1,8 @@
 # M1 Architecture — Workspace-Owned Storage
 
-**Status:** In Progress
+**Status:** In Review
+
+**Implementation PR:** [#23](https://github.com/DataAmber/Mochi/pull/23)
 
 ## Intent
 
