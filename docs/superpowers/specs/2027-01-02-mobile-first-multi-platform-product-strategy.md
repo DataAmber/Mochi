@@ -1,155 +1,239 @@
-# Mobile-First, Multi-Platform Product Strategy
+# Mochi Product Strategy — Personal Work Command Center
 
 - Status: Approved
 - Date: 2027-01-02
-- Scope: Product direction and roadmap baseline; platform implementation details remain subject to separate Feature Specs.
+- Scope: Product direction, domain concepts, core workflows, product boundaries, and roadmap foundation. Detailed feature behavior and implementation belong in separate Feature Specs.
 
-## 1. Purpose
+## 1. Product Vision
 
-This Spec replaces the desktop-first product assumption in the current Project Plan with an explicitly mobile-first, multi-platform direction. It establishes platform priorities, product experience principles, architectural constraints, reuse guidance, and roadmap sequencing.
+Mochi is **Your Personal Work Command Center**: the single daily entry point from which a person understands the state of all managed projects, decides where human attention is needed, reviews source material, and directs the people or AI agents responsible for execution.
 
-It does not select or implement a specific Android delivery technology. Those decisions require a separate architecture/design Feature Spec informed by the existing local-first Workspace and Storage constraints.
+Mochi is an **AI-era, human-in-the-loop work management workspace**. It is not another task tracker, source-code host, AI coding agent, or execution environment. Its primary responsibility is to observe work across projects and tools, understand it through explicit Contracts and evidence, identify decisions and interventions needed from a human, and prepare clear instructions for the appropriate executor.
 
-## 2. Strategic Decision
+The intended daily experience is:
 
-Mochi is a **mobile-first, multi-platform local-first workspace** for human-in-the-loop collaboration, organized around Topics and document/file change review.
+1. Open Mochi and see all managed Projects, their overall progress, and the Works within them.
+2. Identify blocked, stale, completed-but-unreviewed, or decision-required Works.
+3. Open a Work and inspect its Specs, Plans, source files, implementation evidence, and discussions.
+4. Add a Comment, reply, make a decision, or express an instruction in the context of the relevant document or Work.
+5. Turn that interaction into an Action Contract and prepare a contextual Handoff for an intended recipient.
+6. Initially copy the prepared instruction and paste it into the target Agent or communication channel. Automated routing can follow later.
+7. Reassess the Work from updated Contracts and evidence after execution.
 
-Mobile-first means that the primary workflows must be designed, implemented, and validated for a real smartphone experience first. It does not mean mobile-only: the product should retain a viable path to tablet, desktop, and browser access without compromising the mobile experience.
+Mochi should reduce the number of tools a person must visit and the amount of context they must reconstruct. It should not create a second manual progress-reporting system.
 
-### 2.1 Platform priorities
+## 2. Product Model and Work Hierarchy
 
-| Platform | Priority | Product role |
-|---|---:|---|
-| Android smartphone | P0 | Primary target and first-class product experience. Initial implementation and acceptance must use a real Android phone. |
-| iOS / iPadOS | P2 | Future mobile/tablet target. Architecture should avoid unnecessary Android-only coupling, but implementation is not on the critical path before Android is usable. |
-| Web browser | P2 | Potential delivery target and/or shared application surface. Feasibility and relationship to the Android delivery model must be evaluated rather than assumed. |
-| Windows desktop | P2 | Retain the existing Electron application and shared capabilities; resume product expansion after the mobile foundation is established. |
+The primary user-facing hierarchy is:
 
-Priority indicates sequencing, not a promise that every platform ships in the same release. Android smartphone usability is the first acceptance bar. Tablet layouts and other platforms must not dictate or degrade the phone-first interaction model.
+- **Project** — a substantial goal or initiative, conceptually similar to a SAFe Epic.
+- **Work** — an independently meaningful outcome or deliverable within a Project, conceptually similar to a SAFe Feature.
+- **Task** — an execution-level item within a Work, conceptually similar to a SAFe User Story. Task management is secondary; Mochi should not require users to maintain every implementation task manually.
 
-## 3. Product Experience Principles
+The initial product should concentrate on Project and Work. Task detail may be discovered from source systems or included in a Work Contract, but a full task-management system is not a first-order requirement.
 
-1. **Phone-first workflows:** Core tasks must be complete, understandable, and comfortable on a smartphone. A desktop layout merely scaled down is not acceptable.
-2. **Real-device acceptance:** Android functionality must be exercised on a physical Android device, including navigation, touch interaction, viewport/keyboard behavior, file access, lifecycle transitions, and persistence.
-3. **Responsive, not desktop-dependent:** Essential actions must not require hover, a mouse, a keyboard, wide screens, or desktop-only affordances.
-4. **Preserve product purpose:** Topic management and document/file change review remain the core product pillars. Mobile-first changes delivery and interaction priorities, not the product's fundamental domain.
-5. **Local-first remains fundamental:** User-owned Workspace content and Mochi-managed state remain local-first. No cloud account, remote sync, or mandatory service is implied by this strategy.
-6. **Data safety over convenience:** Platform adaptation must not weaken integrity, recovery, path containment, or error visibility.
-7. **Progressive platform expansion:** Build and validate Android first; expand to other platforms when shared architecture and demonstrated user needs justify it.
+A Project's progress is derived from its Works, their goals, dependencies, importance, status, and supporting evidence. It must not be calculated as a naive average of manually entered percentages. Progress assessments must expose their method, confidence, evidence, and uncertainty.
 
-## 4. Architecture Principles
+## 3. Contract-Driven Product Foundation
 
-### 4.1 Shared core, explicit platform adapters
+A **Contract** is the authoritative, versioned declaration of an entity's meaning, intent, expected state, constraints, deliverables, and acceptance conditions. Contracts may be expressed through Markdown, JSON, YAML, or other explicitly supported formats and discovered from different data sources.
 
-The target architecture should separate platform-independent capabilities from platform-specific integration:
+The Contract is the semantic foundation that allows Mochi to understand projects without requiring every user to adopt one rigid folder structure or duplicate their project state into a Mochi-only document.
 
-- **Shared contracts:** Versioned persisted data contracts and validation semantics should remain platform-independent wherever possible.
-- **Shared domain:** Pure business rules, state derivation, review logic, and other deterministic application behavior should be reusable across platforms.
-- **Platform adapters:** UI/runtime integration, file and directory access, persistence primitives, lifecycle handling, permissions, and native capabilities must be implemented behind explicit platform boundaries.
-- **Platform UI:** Each platform may use appropriate interaction patterns. Shared domain logic does not require identical UI or a single UI implementation.
+### 3.1 Contract responsibilities
 
-Do not create abstractions without a concrete cross-platform requirement. Keep the simplest architecture that supports the next validated platform.
+Project and Work Contracts are the initial priority. They should describe, as applicable:
 
-### 4.2 Workspace and Storage constraints
+- Stable identity and entity type.
+- Name, purpose, scope, owner, and relationships.
+- Goals, expected outcomes, deliverables, and acceptance criteria.
+- Current declared status and relevant lifecycle semantics.
+- Dependencies, blockers, risks, and important decisions.
+- Links to Specs, Plans, source documents, code, PRs, verification records, and other evidence.
+- Contract schema/version and source identity.
 
-The current Storage implementation is not a portable mobile/browser storage layer.
+Task Contracts are optional and lower priority. A Contract parser maps supported external representations into a unified internal Domain Model. It must validate required fields and version compatibility, report malformed or ambiguous data, and preserve traceability to the original source.
 
-The Workspace-owned Storage design relies on Node.js filesystem APIs and Linux-specific handle-bound operations, including `O_DIRECTORY`, `O_NOFOLLOW`, and `/proc/self/fd`. Its resolved implementation support is Linux-only and fails closed on macOS and Windows. It must not be assumed to run in Android WebView, browser JavaScript, iOS, or a native mobile sandbox.
+Mochi should allow document bodies and repository structures to remain user-owned and reasonably flexible. It should define a clear Contract interface and mapping rules rather than force all content into a single rigid document template.
 
-A mobile architecture Feature Spec must explicitly address:
+### 3.2 Source of truth and authority
 
-- Workspace selection and access on Android, including Android Storage Access Framework (SAF) semantics where applicable.
-- Persistent access grants, permission revocation, moved/deleted files, and reauthorization.
-- Safe reads and writes under the capabilities actually provided by the target platform.
-- Atomicity, concurrency, crash recovery, and data-corruption reporting.
-- Whether user documents remain in their selected Workspace, and how app-managed metadata is stored and backed up.
-- The security guarantees that can and cannot be maintained on each platform.
-- Lifecycle behavior when the app is backgrounded, suspended, killed, or resumed.
+The Contract Owner or responsible source system maintains authoritative project state. Mochi reads and interprets that state; it does not silently become a competing authority.
 
-Do not silently replace handle-bound guarantees with weaker pathname checks. If an equivalent guarantee is unavailable, document the changed threat model and obtain an explicit design decision before implementation.
+Mochi may store its own review metadata, comments, annotations, handoff records, and user decisions. These are Mochi-owned collaboration records and must be distinguishable from authoritative Project/Work state.
 
-### 4.3 Android delivery technology is intentionally open
+### 3.3 Evidence and state semantics
 
-No decision is made here between a responsive web application/PWA, Capacitor or another native shell, a fully native Android application, or another approach.
+Mochi must distinguish:
 
-A dedicated architecture/design Spec must compare viable approaches against the actual requirements: local-first Workspace access, SAF integration, reliable persistence, Android lifecycle, touch-first UX, testing/UAT from a physical phone, and a credible path to the other target platforms.
+- **Observed** — directly read from a source, such as a file revision, PR state, CI result, or declared Contract field.
+- **Derived** — inferred by applying explicit rules to Contracts and observed evidence, such as a progress assessment or suspected blocker.
+- **Confirmed** — explicitly confirmed by a human with identity/provenance and time.
 
-PWA, responsive web, WebView, and native application are distinct delivery/runtime choices; do not treat them as interchangeable terms.
+A derived conclusion must never be presented as an observed fact. State assessments should retain source references, revision/version identity, observation time, derivation rule/version, confidence, and relevant evidence. When evidence conflicts or is stale, show uncertainty instead of silently choosing a value.
 
-## 5. Existing Implementation Reuse Assessment
+## 4. Core Product Capabilities
 
-This is a strategic assessment of current repository boundaries, not a guarantee that every implementation is portable. Each item must be revalidated when the relevant platform Feature Spec is written.
+### 4.1 Daily Portfolio and Work Overview
 
-| Existing area | Assessment | Direction |
-|---|---|---|
-| `packages/contracts` — Topic, Document, Event, Snapshot, Workspace and related Zod contracts | Reuse candidate | Preserve versioned data semantics and validation wherever platform-independent. Add or change contracts only through focused Specs. |
-| `packages/domain` | Reuse as architectural boundary; currently limited implementation | Grow as pure, platform-independent business logic when real behavior is extracted. Do not assume a complete domain layer already exists. |
-| `packages/storage` | Do not directly port current implementation | Retain its data semantics and safety requirements as reference. Design platform-specific storage adapters and explicitly re-establish security/integrity guarantees. |
-| `apps/desktop` Electron Main / Preload / IPC | Retain; desktop-specific | Freeze new desktop-only product features. Keep maintenance and necessary security/correctness fixes in scope. Reuse concepts/contracts, not Electron runtime assumptions. |
-| React Renderer and UI components | Selective reuse only | Inspect each component for responsive behavior, accessibility, touch targets, viewport/keyboard behavior, and desktop coupling before reuse. No assumption of automatic mobile readiness. |
-| Markdown parsing/rendering and diff dependencies | Reuse candidates | Validate browser/runtime compatibility and security configuration; keep review semantics in shared logic where practical. |
-| Existing M0/M1 work and completed Specs | Preserve as historical baseline | Do not rewrite completed history. Reassess remaining capabilities against the new platform sequence and create focused replacement/additional Specs where required. |
-| CLI / External Handoff roadmap | Reassess later | Do not continue merely because it was in the former desktop-first sequence. Prioritize after the Android core workflow unless a concrete dependency justifies earlier work. |
-| Codespaces/noVNC mobile usability work (PR #26 / Issue #25) | Development-environment tooling only | It may improve phone-based development/UAT access to a remote desktop, but it is not Mochi's mobile product UI and does not satisfy Android acceptance. |
-| Landlock investigation (PR #22) | Separate security research | Evaluate on its own merits; do not treat it as the mobile storage architecture or a prerequisite without evidence. |
+The home experience is the user's single daily entry point. It should provide:
 
-### 5.1 Reuse rules
+- A portfolio of managed Projects and their overall progress.
+- Each Project's active Works and their progress/status.
+- A prioritized attention inbox for decisions, reviews, blockers, stale work, and verification.
+- Clear distinction between observed facts, derived assessments, and human-confirmed decisions.
+- Drill-down from Portfolio to Project, Work, evidence, and the required human action.
 
-- Reuse stable data contracts before duplicating platform-specific data models.
-- Keep business rules out of Electron Main, Android-specific UI, and browser-only components where they can be expressed as pure domain behavior.
-- Treat platform filesystem access as an adapter boundary, not a portable implementation.
-- Do not weaken existing security guarantees merely to achieve superficial cross-platform compatibility.
-- Do not delete the Electron application or completed work as part of this strategic transition.
+The interface should optimize for fast daily understanding and intervention, not for manually editing many task fields.
 
-## 6. Desktop Development Policy
+### 4.2 Progress Intelligence
 
-Effective from adoption of this Spec:
+Mochi discovers relevant information from configured sources, parses Contracts, builds a unified Domain Model, and assesses Project/Work progress.
 
-- Pause new desktop-only product features and desktop-first roadmap execution.
-- Retain the existing Electron application, contracts, tests, and completed implementation.
-- Allow maintenance work required for security, data integrity, regressions, build health, and keeping existing functionality usable.
-- Avoid desktop-only refactors or enhancements unless they directly support shared architecture or are required to prevent material regressions.
-- Do not interpret Codespaces/noVNC remote desktop access from a phone as delivery of a mobile Mochi application.
+The assessment should identify, where evidence permits:
 
-This is a prioritization freeze, not abandonment or deletion of the desktop target.
+- Work that is progressing, blocked, stale, or awaiting review.
+- Missing or inconsistent Specs, Plans, Contracts, and acceptance criteria.
+- Verification that has not run, failed, or lacks evidence.
+- PRs or artifacts awaiting human review.
+- Decisions that require the user's judgment.
+- Work that appears complete but has not been confirmed.
 
-## 7. Roadmap Direction
+Progress must be explainable and traceable. A merged PR alone does not prove that a Work is complete.
 
-The detailed milestones and current progress are maintained in `docs/PROJECT_PLAN.md`. The intended sequence is:
+### 4.3 Document and Artifact Review
 
-1. **Platform architecture decision:** specify and compare Android delivery/runtime options, shared-core boundaries, Workspace access, storage, lifecycle, and security guarantees.
-2. **Android foundation:** establish the chosen application shell, build/test pipeline, navigation and responsive interaction foundations, and real-device validation.
-3. **Android Workspace foundation:** implement Workspace selection/access, app-managed persistence, permission/recovery behavior, and data-safety guarantees.
-4. **Android core product workflow:** deliver Topic management and the document review capabilities in an incremental, phone-first sequence.
-5. **Platform expansion:** evaluate iOS/iPadOS, browser, and Windows desktop based on the validated shared architecture and actual product needs.
-6. **Later capabilities:** revisit CLI, external handoff, AI-driven Workflows, and other extensions against observed usage and the updated roadmap.
+Mochi should open and review source material from different systems within one consistent workspace. Initial text-oriented formats include Markdown, JSON, YAML, and source code. Additional formats such as PDF may be considered later based on actual demand.
 
-Existing M0/M1 work remains part of project history and may provide reusable contracts or domain semantics. Its completion does not mean Android foundations or mobile acceptance criteria are satisfied.
+Review is read-first. Mochi should not require write access to the original source. It may keep an independent Review Layer containing:
+
+- Comment threads and replies.
+- Annotations and review status.
+- Decisions and instruction intent.
+- Resolution history.
+- Source identity and revision identity.
+- Stable anchors and re-anchoring status.
+
+Anchoring must be format-aware:
+- Markdown: heading/paragraph context, selected quote, prefix/suffix, offsets, and content fingerprints.
+- JSON: JSON Pointer.
+- YAML: a stable path representation with ambiguity handling.
+- Source code: repository-relative path, symbol/context where available, line range, selected text, diff hunk, and revision identity.
+
+Line numbers alone are not stable anchors. When content changes, Mochi should attempt conservative re-anchoring. If the match is ambiguous or cannot be trusted, mark the comment as requiring confirmation; never silently move it to unrelated content.
+
+### 4.4 Comment, Discussion, and Action Contract
+
+A Comment is more than free-form feedback. In context, it can express a review finding, a decision, or an instruction that should lead to work.
+
+Comment threads support replies and continued discussion by humans or external executors. Each comment retains its author/provenance, timestamp, target context, and source revision where applicable.
+
+Mochi should support at least these intents:
+
+- **Review** — identify a problem, inconsistency, missing evidence, or requested change.
+- **Decision** — record a human choice or resolution.
+- **Instruction** — state what an executor should do next.
+
+A Comment can be promoted or compiled into an **Action Contract**. The Action Contract structures the intended outcome, relevant context, constraints, source references, requested work, and acceptance/verification expectations. It should avoid forcing users to re-enter information already available from the Project, Work, document, or thread.
+
+A Comment is not automatically a Task. One or more Comments may contribute to an Action Contract; an Action Contract may be revised, discussed, or split when necessary. The original Comments and their history remain intact.
+
+### 4.5 Handoff and Agent Direction
+
+A **Handoff** packages an Action Contract and the minimum sufficient context for a recipient or executor. It may include:
+
+- Target Project and Work.
+- Action Contract and relevant Comment thread.
+- Source document links, anchors, and revision identifiers.
+- Related Contract, Spec, Plan, and evidence.
+- Constraints, expected output, and acceptance criteria.
+- Recipient/executor intent and handoff history.
+
+**Initial delivery:** Mochi generates a complete, copyable instruction. The user manually pastes it into ChatGPT, Codex, Claude Code, another Agent, or a human communication channel. Recipient selection may initially be a lightweight label or manual field; automated identity resolution, routing, dispatch, and Agent integrations are later capabilities.
+
+Mochi must distinguish generated, copied, manually reported as sent, acknowledged, in-progress, returned-for-review, and resolved states where those states are supported by evidence. Copying text does not prove that a recipient received or accepted it. Do not claim delivery or execution without confirmation/evidence.
+
+### 4.6 Reassessment and Feedback Loop
+
+After an executor updates source artifacts or Contracts, Mochi observes the new revisions and evidence, reassesses the Work, and surfaces results for human review. Human confirmation and review outcomes feed Mochi-owned collaboration state without silently overwriting authoritative source data.
+
+The core loop is:
+
+**Observe → Understand → Assess → Identify Attention → Human Review / Decision → Action Contract → Handoff → Reassess**
+
+## 5. Data Sources and Synchronization
+
+GitHub is an important source, not the product's center or exclusive data store. Other sources may include local files, repositories, documents, and future work systems.
+
+Mochi should discover and collect only the information needed for current Project/Work understanding. It does not need to mirror every repository file or retain every historical event from every source.
+
+The conceptual pipeline is:
+
+**Sources → Document Discovery → Contract Parsing → Unified Domain Model → Evidence Collection → Progress Assessment → State Projection → Human Actions**
+
+Source adapters should preserve source identity, revision/version, retrieval time, and permissions/errors. Periodic refresh and on-demand refresh may both be useful. The initial cadence and sync architecture are implementation decisions for later Specs.
+
+## 6. Domain Boundaries and Responsibility
+
+| Actor / component | Responsibility |
+|---|---|
+| Contract Owner / authoritative source | Maintains the true Project/Work intent, declared state, and authoritative artifacts. |
+| Mochi | Discovers, reads, parses, validates, assesses, presents, reviews, and prepares actionable handoffs. |
+| Human Reviewer / user | Prioritizes attention, reviews evidence, adds comments, makes decisions, confirms outcomes, and authorizes handoffs. |
+| AI Agent / executor | Performs most implementation or operational work and updates the authoritative artifacts it owns. |
+| Source adapter | Retrieves source data and exposes provenance, revision, errors, and access constraints. |
+
+Mochi is the observation, understanding, assessment, review, and direction layer—not the primary execution agent and not a second manual Jira.
+
+## 7. Product Principles and Constraints
+
+1. **One daily entry point:** Portfolio, Work progress, and human attention must be accessible from Mochi.
+2. **Contract-first:** understand work through versioned Contracts and evidence, not manually maintained duplicate status fields.
+3. **Read before manage:** default to reading source artifacts and maintaining an independent Review Layer.
+4. **Explainable state:** every meaningful assessment must be traceable to evidence and must expose uncertainty.
+5. **Human-in-the-loop:** humans make material decisions and authorize consequential handoffs.
+6. **Low-friction interaction:** a contextual Comment should be reusable as an Action Contract without re-entering its context.
+7. **Source-agnostic domain:** GitHub and any single file layout must not define the core domain model.
+8. **Incremental integrations:** copy/paste handoff is sufficient initially; automated routing is not a prerequisite.
+9. **No duplicate task bureaucracy:** Project and Work are primary; do not require comprehensive manual Task maintenance.
+10. **Data safety:** malformed, stale, inaccessible, or conflicting information must be visible, not silently discarded or guessed.
+11. **Mobile-quality experience:** the daily overview and review/handoff workflows must be effective on a phone. Specific platform/runtime priority remains a separate architecture and delivery decision grounded in repository constraints and validated usage.
+12. **Simple, verifiable increments:** each independently deliverable capability receives its own Feature Spec, plan, acceptance criteria, and verification record.
 
 ## 8. Non-Goals
 
-This strategy does not:
+Mochi is not intended to:
 
-- Select PWA, Capacitor, React Native, native Android, or any other delivery technology.
-- Require an immediate rewrite of the application or deletion of Electron.
-- Promise simultaneous feature parity across Android, iOS, Web, and Windows.
-- Define cloud sync, accounts, remote collaboration services, or server-side persistence.
-- Weaken or silently reinterpret current Storage security guarantees.
-- Start implementation of a specific product feature.
-- Make Codespaces/noVNC a substitute for a real Android application.
+- Replace GitHub, source control, CI systems, document stores, or execution Agents.
+- Become a Jira clone that requires manual creation and maintenance of every task and status.
+- Execute all implementation work itself.
+- Require write access to every source system.
+- Automatically route or launch Agents in the initial release.
+- Mirror every file or historical event from connected sources.
+- Force all projects into one rigid folder structure or a single authoring format.
+- Claim completion from a single proxy signal such as PR merge.
+- Select a specific mobile framework, sync backend, or Agent integration before the relevant architecture/Feature Specs.
 
-## 9. Acceptance Criteria
+## 9. Initial Acceptance Criteria for This Strategy
 
-- [x] Product direction is explicitly mobile-first and multi-platform, not desktop-first or mobile-only.
-- [x] Android smartphone is identified as the P0 primary platform.
-- [x] iOS/iPadOS, Web, and Windows are retained as future platform targets with explicit sequencing.
-- [x] Phone-first UX and real-device Android acceptance are explicit product requirements.
-- [x] Shared contracts/domain and platform-specific adapters are established as architecture principles.
-- [x] Existing Linux-only Storage guarantees and their incompatibility with browser/mobile runtimes are explicitly documented.
-- [x] Existing implementation areas are classified for reuse, adaptation, retention, or deferral.
-- [x] Desktop-only feature development is paused without deleting the existing desktop implementation.
-- [x] The Project Plan is updated to reflect this strategy and the next architecture-design step.
-- [ ] Android delivery/runtime and storage architecture are selected in a separate Feature Spec.
-- [ ] Android application and core workflows are implemented and verified on a physical device.
+- [x] Mochi is defined as the user's single daily work entry point and Personal Work Command Center.
+- [x] Project / Work / Task hierarchy and the Project/Work-first scope are defined.
+- [x] Contracts are established as the semantic source for understanding Projects and Works.
+- [x] Observed, Derived, and Confirmed state semantics are distinguished.
+- [x] Source-agnostic discovery, parsing, evidence, assessment, and projection responsibilities are defined.
+- [x] Document review, anchored Comment threads, replies, and independent Review Layer are defined.
+- [x] Comment intent and its relationship to Action Contracts are defined.
+- [x] Handoff is defined with copy/paste as the initial delivery mechanism and automated routing deferred.
+- [x] Human, Mochi, Contract Owner, and Agent responsibilities are explicit.
+- [x] Mobile-quality UX is required without prematurely fixing the platform/runtime architecture.
+- [x] The Project Plan and roadmap are updated to align with this strategy.
+- [ ] Detailed Project/Work Contract schemas and validation rules are approved in dedicated Feature Specs.
+- [ ] Progress assessment rules and confidence/evidence model are specified and verified.
+- [ ] Document review and anchoring behavior is implemented and verified.
+- [ ] Action Contract and copyable Handoff are implemented and verified.
 
-The final two criteria are intentionally future work; this strategic Spec does not claim that a mobile implementation exists.
+## 10. Relationship to the Roadmap
+
+The authoritative milestone order, current status, and delivery sequencing are maintained in `docs/PROJECT_PLAN.md`. The detailed product discovery and implementation task breakdown is maintained in the linked Product Development Plan.
+
+This strategy replaces the previous Topic-centric, Android-P0 product assumption. Existing implementation and completed work remain repository history and may be reused when the new Feature Specs validate their fit. No existing code or completed milestone is implicitly deleted or declared obsolete by this strategy alone.
