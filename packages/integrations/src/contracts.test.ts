@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import {
+  SourceConnectionSchema,
+  SourceObservationSchema,
+  SourcePageSchema,
+  SourceProviderSchema,
+  SourceReadResultSchema,
+  SourceRecordReferenceSchema,
+} from './contracts.js';
+
+const reference = {
+  providerId: 'github',
+  recordKind: 'issue',
+  externalId: '123',
+  url: 'https://github.com/acme/project/issues/123',
+};
+
+const provenance = {
+  providerId: 'github',
+  endpoint: '/repos/acme/project/issues/123',
+};
+
+describe('source integration contracts', () => {
+  it('validates provider identity and declared read capabilities', () => {
+    expect(
+      SourceProviderSchema.parse({
+        id: 'github',
+        displayName: 'GitHub',
+        capabilities: ['read-records', 'list-changes'],
+      }),
+    ).toMatchObject({ id: 'github', capabilities: ['read-records', 'list-changes'] });
+  });
+
+  it('validates connection metadata without requiring or accepting credentials', () => {
+    expect(
+      SourceConnectionSchema.parse({
+        id: 'connection-1',
+        providerId: 'github',
+        accessState: 'available',
+        grantedCapabilities: ['read-records'],
+      }),
+    ).toMatchObject({ providerId: 'github', accessState: 'available' });
+
+    expect(() =>
+      SourceConnectionSchema.parse({
+        id: 'connection-1',
+        providerId: 'github',
+        accessState: 'available',
+        grantedCapabilities: ['read-records'],
+        accessToken: 'must-not-be-persisted',
+      }),
+    ).toThrow();
+  });
+
+  it('requires provider-scoped source record identity', () => {
+    expect(SourceRecordReferenceSchema.parse(reference)).toEqual(reference);
+    expect(() =>
+      SourceRecordReferenceSchema.parse({ recordKind: 'issue', externalId: '123' }),
+    ).toThrow();
+  });
+
+  it('requires retrieval time and provenance while allowing an unknown revision', () => {
+    const observation = SourceObservationSchema.parse({
+      reference,
+      retrievedAt: '2027-01-02T10:00:00.000Z',
+      provenance,
+      availability: 'available',
+      payload: { title: 'Example' },
+    });
+
+    expect(observation).not.toHaveProperty('sourceRevision');
+    expect(observation.retrievedAt).toBe('2027-01-02T10:00:00.000Z');
+  });
+
+  it('represents deleted and inaccessible records as unavailable results', () => {
+    expect(
+      SourceReadResultSchema.parse({
+        status: 'unavailable',
+        reference,
+        availability: 'deleted',
+        retrievedAt: '2027-01-02T10:00:00.000Z',
+        provenance,
+        retryable: false,
+      }),
+    ).toMatchObject({ status: 'unavailable', availability: 'deleted' });
+
+    expect(
+      SourceReadResultSchema.parse({
+        status: 'unavailable',
+        reference,
+        availability: 'inaccessible',
+        retrievedAt: '2027-01-02T10:00:00.000Z',
+        provenance,
+        retryable: true,
+        retryAfterMs: 1000,
+      }),
+    ).toMatchObject({ status: 'unavailable', availability: 'inaccessible' });
+  });
+
+  it('preserves partial page failures and opaque cursors', () => {
+    expect(
+      SourcePageSchema.parse({
+        observations: [],
+        failures: [{ category: 'rate-limited', message: 'Retry later', retryable: true }],
+        nextCursor: 'opaque:provider-cursor',
+        complete: false,
+      }),
+    ).toMatchObject({ nextCursor: 'opaque:provider-cursor', complete: false });
+  });
+
+  it('does not allow unavailable records to masquerade as observations', () => {
+    expect(() =>
+      SourceObservationSchema.parse({
+        reference,
+        retrievedAt: '2027-01-02T10:00:00.000Z',
+        provenance,
+        availability: 'deleted',
+        payload: {},
+      }),
+    ).toThrow();
+  });
+});
