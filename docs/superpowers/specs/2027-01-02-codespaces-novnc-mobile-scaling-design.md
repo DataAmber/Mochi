@@ -40,7 +40,7 @@ This is a Codespaces development-environment improvement only. It does not chang
 
 Use noVNC's supported `defaults.json` setting `{"resize":"scale"}`. noVNC documents `resize` values `off`, `scale`, and `remote`; `scale` is client-side local scaling. The remote Xvfb display remains `1280x800`.
 
-The startup script will serve a private runtime overlay under its existing mode-700 state directory. The overlay will expose the installed noVNC client entry point and its required static asset directories, while providing a generated `defaults.json`. This avoids writing into the package-managed `/usr/share/novnc` tree. websockify will serve this overlay instead of the package directory.
+The startup script will serve a private runtime overlay under its existing mode-700 state directory. The overlay will expose the installed noVNC client entry point (`vnc.html`) and its required `app/`, `core/`, and `vendor/` asset directories through symbolic links, while providing a generated `defaults.json`. This avoids writing into the package-managed `/usr/share/novnc` tree. websockify will serve this overlay instead of the package directory.
 
 The stock noVNC toolbar remains responsible for user-controlled settings. Users can change scaling/viewport settings when they need to inspect a smaller region; mobile touch controls remain those provided by noVNC.
 
@@ -58,7 +58,7 @@ Rejected because the stock noVNC application already supports scaling, touch int
 
 - Keep `MOCHI_GUI_DISPLAY`, `MOCHI_GUI_NOVNC_WEB_ROOT`, and existing port settings compatible.
 - Keep the runtime overlay and generated configuration inside the existing private state directory.
-- Expose only the noVNC files needed by the served client; do not copy or alter the installed package tree.
+- Expose only `vnc.html`, `app/`, `core/`, and `vendor/` from the installed noVNC client; do not copy or alter the installed package tree.
 - Generate configuration deterministically and fail with an actionable error if required noVNC assets are missing or the overlay cannot be prepared.
 - Do not use `mandatory.json`: users must remain able to change settings.
 - Do not add application dependencies.
