@@ -152,6 +152,7 @@ describe('GitHub source adapter', () => {
       repo: 'mochi',
       client: missingClient,
       now,
+      connection,
     }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
 
     const denied = await createGitHubSourceAdapter({
@@ -159,6 +160,7 @@ describe('GitHub source adapter', () => {
       repo: 'mochi',
       client: deniedClient,
       now,
+      connection,
     }).getRecord({ providerId: 'github', recordKind: 'issue', externalId: '17' });
 
     expect(missing).toMatchObject({ status: 'unavailable', availability: 'unknown' });
@@ -298,10 +300,10 @@ describe('GitHub source adapter', () => {
       get: vi.fn(),
       getPage: vi.fn(),
     } as unknown as GitHubClient;
-    const restrictedConnection = {
+    const restrictedConnection = SourceConnectionSchema.parse({
       ...connection,
       grantedCapabilities: ['read-records', 'list-changes'],
-    };
+    });
     const adapter = createGitHubSourceAdapter({
       owner: 'acme',
       repo: 'mochi',
