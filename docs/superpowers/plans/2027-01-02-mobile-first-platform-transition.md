@@ -57,10 +57,10 @@ This is a cross-phase transition plan, not a single implementation PR. It define
 
 - [x] Add the Mobile-first, Multi-platform Product Strategy Spec.
 - [x] Reorder `docs/PROJECT_PLAN.md` around Android P0.
-- [ ] Add this transition plan and link it from the Project Plan.
-- [ ] Record the Project Plan version and update the PR summary.
-- [ ] Review the complete documentation diff for consistency and scope.
-- [ ] Keep the PR open for user review; do not merge without explicit user approval.
+- [x] Add this transition plan and link it from the Project Plan.
+- [x] Record the Project Plan version and update the PR summary.
+- [x] Review the complete documentation diff for consistency and scope.
+- [x] Keep the PR open for user review; do not merge without explicit user approval.
 
 **Verification:**
 - Re-fetch every changed file from the PR branch.
@@ -166,7 +166,7 @@ This document is a roadmap-level implementation plan. It does not claim that Pha
 
 | Phase | Current state | Evidence required to advance |
 |---|---|---|
-| Phase 0 — Planning baseline | In progress | Spec, versioned Project Plan, this plan, consistent PR diff, open/unmerged PR |
+| Phase 0 — Planning baseline | Complete (documentation and PR prepared; awaiting user review) | Spec, versioned Project Plan, this plan, consistent PR diff, open/unmerged PR |
 | Phase 1 — Android architecture | Not started | Approved architecture Spec and decision record |
 | Phase 2 — Android foundation | Not started | Physical-device build and acceptance evidence |
 | Phase 3 — Workspace/data | Not started | Persistence, permission, recovery, and security verification |
