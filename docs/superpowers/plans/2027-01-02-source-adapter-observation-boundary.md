@@ -93,9 +93,9 @@
   - Verify transient and permanent failures are distinguishable.
   - Verify no adapter write operation exists in the public interface.
 
-- [ ] **Step 2: Run focused tests and verify failure**
-  - Run: `npm run test --workspace @mochi/integrations`
-  - Expected: FAIL because adapter interface and error types do not exist.
+- [x] **Step 2: Run focused tests and verify failure**
+  - Run: `npm run typecheck` (CI run 53336313246, Ubuntu 24.04)
+  - Expected/observed: FAIL with TS2307 for the missing `adapter.js` and `errors.js` modules. This confirmed the test-first boundary.
 
 - [ ] **Step 3: Implement adapter and error contracts**
   - Keep provider-independent semantics in this module; do not import GitHub types.

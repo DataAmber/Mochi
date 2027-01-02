@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SourceProviderSchema } from './contracts.js';
 import type { SourceAdapter } from './adapter.js';
 import { SourceAdapterError } from './errors.js';
 
-const provider = {
+const provider = SourceProviderSchema.parse({
   id: 'github',
   displayName: 'GitHub',
   capabilities: ['read-records', 'list-changes'],
-} as const;
+});
 
 describe('source adapter boundary', () => {
   it('exposes only read operations', () => {

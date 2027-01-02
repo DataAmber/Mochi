@@ -144,7 +144,9 @@ export type SourceObservation<TPayload = unknown> = Omit<
   'payload'
 > & { payload: TPayload };
 export type SourceUnavailableResult = z.infer<typeof SourceUnavailableResultSchema>;
-export type SourceReadResult = z.infer<typeof SourceReadResultSchema>;
+export type SourceReadResult<TPayload = unknown> =
+  | { status: 'observed'; observation: SourceObservation<TPayload> }
+  | SourceUnavailableResult;
 export type SourceFailure = z.infer<typeof SourceFailureSchema>;
 export type SourcePage<TPayload = unknown> = Omit<
   z.infer<typeof SourcePageSchema>,
