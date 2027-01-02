@@ -75,9 +75,9 @@
 ## Delivery and Review
 
 - [x] Update Spec Status to `Done` after implementation, review, and final CI.
-- Open a PR targeting main, link Issue #29, and state scope, shared identity contract for #30, compatibility, and actual verification evidence.
-- Fetch and inspect the complete PR diff and changed files; perform a documented self-review because no independent reviewer execution tool is available.
-- Fix Critical/Important findings with regression tests; record Minor findings as deferred.
+- [x] Open PR #52 targeting main, link Issue #29, and state scope, shared identity contract for #30, compatibility, and actual verification evidence.
+- [x] Fetch and inspect the complete PR diff and changed files; perform a documented self-review because no independent reviewer execution tool is available.
+- [x] Fix Critical/Important findings with regression tests; no remaining findings; record the Issue #30 identity reconciliation as a follow-up owned by #30.
 - Mark Spec `Done` only after review, final CI, and all acceptance criteria are verified. Completed: final CI passed on all three OS targets; documented self-review submitted as PR review #6591541009.
 - Do not merge the PR.
 
