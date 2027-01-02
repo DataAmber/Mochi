@@ -108,7 +108,8 @@ Rules:
 - Document metadata remains one strict JSON record per Document ID under `documents/`; each Document's Markdown path remains relative to its associated Topic directory.
 - Events remain append-only JSON records under `events/`.
 - Snapshot blobs remain immutable, content-addressed UTF-8 bytes under `snapshots/`.
-- No Topic directory contains a Mochi metadata directory or marker file.
+- The new implementation never writes a Mochi metadata directory or identity marker into a Topic directory.
+- Migration preserves legacy Topic-local `.mochi` data in place as an untouched backup; it is no longer active storage and the Workspace loader ignores it once the central registry is committed. It is intentionally not deleted or moved automatically. Users may remove the legacy backup manually after verifying the migrated Workspace.
 - A Workspace may contain ordinary direct-child directories that are not Topics. The registry, not directory scanning alone, defines which direct-child directories are Topics.
 
 ## Workspace registry
@@ -240,24 +241,24 @@ The Event and Snapshot record contracts remain defined by `docs/superpowers/spec
 
 ## Acceptance criteria
 
-- [ ] A Workspace has exactly one Mochi-managed storage root at `<workspace>/.mochi`.
-- [ ] Topic folders contain no Mochi-owned metadata directory or identity marker.
-- [ ] Workspace registry strictly maps stable Topic IDs to direct-child directory names.
-- [ ] Workspace loading discovers only registered direct-child Topic directories.
-- [ ] Ordinary unregistered directories and nested directories are not discovered as Topics.
-- [ ] Topic directory rename while the app is running preserves Topic identity and central data when a unique identity match is available.
-- [ ] Topic directory rename while the app is closed is reconciled on next open when a unique identity match is available.
-- [ ] Ambiguous or unprovable rename recovery leaves data untouched and requires explicit user action.
-- [ ] Moving a Topic outside the Workspace marks it unavailable without deleting central data.
-- [ ] Nested Topic moves are unsupported and are not recursively discovered.
-- [ ] All Topic metadata, Document metadata, Events, and Snapshots remain beneath Workspace `.mochi`.
-- [ ] Document Markdown paths remain relative to and contained within the associated Topic directory.
-- [ ] Workspace storage root, registry, managed directories, and files reject unsafe symlinks and malformed entries.
-- [ ] Event/Snapshot APIs use Workspace storage context and stable Topic ID rather than deriving persistence paths from Topic directory paths.
-- [ ] Registry updates are atomic and do not silently overwrite conflicting data.
-- [ ] Migration inventories and validates legacy data before mutation, preserves original data until verification, and supports safe interruption recovery.
-- [ ] Git configuration is never modified without explicit user action.
-- [ ] Storage tests, typecheck, full test suite, desktop build, migration tests, and supported-platform security tests pass before implementation is considered complete.
+- [x] A Workspace has exactly one active Mochi-managed storage root at `<workspace>/.mochi`; preserved legacy Topic-local `.mochi` backups are inactive and are never modified or deleted automatically.
+- [x] New Topic operations never write Mochi-owned metadata directories or identity markers into Topic folders; legacy local metadata may remain untouched as a migration backup.
+- [x] Workspace registry strictly maps stable Topic IDs to direct-child directory names.
+- [x] Workspace loading discovers only registered direct-child Topic directories.
+- [x] Ordinary unregistered directories and nested directories are not discovered as Topics.
+- [x] Topic directory rename while the app is running preserves Topic identity and central data when a unique identity match is available.
+- [x] Topic directory rename while the app is closed is reconciled on next open when a unique identity match is available.
+- [x] Ambiguous or unprovable rename recovery leaves data untouched and requires explicit user action.
+- [x] Moving a Topic outside the Workspace marks it unavailable without deleting central data.
+- [x] Nested Topic moves are unsupported and are not recursively discovered.
+- [x] All Topic metadata, Document metadata, Events, and Snapshots remain beneath Workspace `.mochi`.
+- [x] Document Markdown paths remain relative to and contained within the associated Topic directory.
+- [x] Workspace storage root, registry, managed directories, and files reject unsafe symlinks and malformed entries.
+- [x] Event/Snapshot APIs use Workspace storage context and stable Topic ID rather than deriving persistence paths from Topic directory paths.
+- [x] Registry updates are atomic and do not silently overwrite conflicting data.
+- [x] Migration inventories and validates legacy data before mutation, preserves original data until verification, and supports safe interruption recovery.
+- [x] Git configuration is never modified without explicit user action.
+- [x] Storage tests, typecheck, full test suite, desktop build, migration tests, and supported-platform security tests pass before implementation is considered complete.
 
 ## Resolved implementation decisions
 
