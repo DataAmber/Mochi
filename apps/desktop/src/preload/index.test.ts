@@ -84,6 +84,14 @@ describe('Mochi Preload API', () => {
     );
   });
 
+  it('rejects malformed state returned by Workspace invoke operations', async () => {
+    electronMocks.invoke.mockResolvedValue({ status: 'ready' });
+    const api = getExposedApi();
+
+    await expect(api.workspace.getState()).rejects.toThrow();
+    await expect(api.workspace.select()).rejects.toThrow();
+  });
+
   it('validates pushed state updates and returns an unsubscribe callback', () => {
     const listener = vi.fn();
     const api = getExposedApi();
