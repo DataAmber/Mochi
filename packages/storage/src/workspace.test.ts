@@ -167,14 +167,16 @@ describe.skipIf(process.platform !== 'linux')('loadWorkspace', () => {
     await context.close();
   });
 
-  it('rejects legacy Topic-local metadata when no Workspace registry exists', async () => {
+  it('does not import legacy Topic-local metadata into a new Workspace', async () => {
     const root = await createWorkspace();
     await mkdir(join(root, 'alpha', '.mochi'), { recursive: true });
     await writeFile(join(root, 'alpha', '.mochi', 'topic.json'), JSON.stringify(topicA));
 
     await expect(loadWorkspace(root)).rejects.toMatchObject({
-      code: 'ERR_MIGRATION_REQUIRED',
+      code: 'ERR_WORKSPACE_NOT_INITIALIZED',
     });
+    await expect(import('node:fs/promises').then(({ lstat }) => lstat(join(root, '.mochi'))))
+      .rejects.toMatchObject({ code: 'ENOENT' });
   });
 
   it('rejects a registered Topic with malformed central Topic JSON', async () => {
