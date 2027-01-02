@@ -187,7 +187,7 @@ The loader must not create replacement Topic identities or delete central data m
 - Every managed path is derived from the validated Workspace root and constrained beneath its `.mochi` directory.
 - The storage root is validated at Workspace open and before operations that reacquire it. If it is absent, symlinked, replaced, or resolves outside the Workspace, Storage operations fail closed; Mochi must not silently create a replacement elsewhere.
 - Topic directory paths must be single direct-child names from the validated registry. Symlinked Topic entries are rejected.
-- Document paths continue to use the existing Topic-relative path contract and must resolve to regular files contained within the registered Topic directory.
+- Document paths continue to use the existing Topic-relative path contract. Validate them by opening each intermediate directory and the final regular file relative to the already validated Topic directory handle, with `O_NOFOLLOW` on every component; verify the final opened object with `fstat`. Do not use a `realpath`-then-pathname-`stat` sequence as the containment guarantee.
 - Storage files and directories reject symlinks and non-regular entries.
 - Event and Snapshot reads/writes must remain under Workspace `.mochi`, regardless of Topic directory rename or removal.
 - The previous requirement that Event/Snapshot storage remain physically inside the Topic directory is superseded by this design. The new containment requirement is Workspace-owned storage containment.
