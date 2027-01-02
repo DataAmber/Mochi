@@ -1,6 +1,6 @@
 # M1 Architecture — Workspace-Owned Storage
 
-**Status:** Approved
+**Status:** In Progress
 
 ## Intent
 
