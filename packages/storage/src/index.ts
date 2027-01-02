@@ -18,3 +18,5 @@ export {
   readWorkspaceRegistry,
   writeWorkspaceRegistry,
 } from './workspace-registry.js';
+
+export { registerTopic } from './topic-registry.js';
