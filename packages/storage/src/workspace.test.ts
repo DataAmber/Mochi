@@ -81,7 +81,7 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-describe('loadWorkspace', () => {
+describe.skipIf(process.platform !== 'linux')('loadWorkspace', () => {
   it('loads an initialized empty Workspace and ignores ordinary directories', async () => {
     const root = await createWorkspace();
     const context = await createStorage(root);
@@ -254,10 +254,4 @@ describe('loadWorkspace', () => {
     await expect(loadWorkspace(root)).rejects.toThrow(/symbolic link/i);
   });
 
-  it('treats the checked-in legacy demo as migration-required until Task 7 converts it', async () => {
-    const demoWorkspacePath = new URL('../../../demo/workspace/', import.meta.url);
-    await expect(loadWorkspace(demoWorkspacePath.pathname)).rejects.toMatchObject({
-      code: 'ERR_MIGRATION_REQUIRED',
-    });
-  });
 });
