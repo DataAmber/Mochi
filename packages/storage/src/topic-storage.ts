@@ -7,7 +7,6 @@ import {
   mkdir,
   open,
   realpath,
-  stat,
   unlink,
 } from 'node:fs/promises';
 import { basename, join, relative, sep, isAbsolute } from 'node:path';
@@ -218,7 +217,7 @@ export async function ensureStorageDirectory(
   name: StorageDirectoryName,
   create: boolean,
 ): Promise<StorageDirectory | undefined> {
-  const access = await validateTopicStorageContext(context);
+  await validateTopicStorageContext(context);
   const directoryPath = join(context.topicStoragePath, name);
   const childDescriptorPath = join(descriptorPath(context.topicHandle), name);
 
@@ -281,7 +280,6 @@ export async function ensureStorageDirectory(
       },
     };
     handle = undefined;
-    await access.topicsHandle.stat();
     return result;
   } catch (error) {
     if (error instanceof StorageError) throw error;
@@ -333,7 +331,6 @@ export async function atomicCreateFile(
   const temporaryPath = join(directory.descriptorPath, `.tmp-${randomUUID()}`);
   let handle: FileHandle | undefined;
   let temporaryCreated = false;
-  let destinationCreated = false;
 
   try {
     await validateStorageDirectory(directory);
@@ -346,7 +343,6 @@ export async function atomicCreateFile(
 
     await validateStorageDirectory(directory);
     await link(temporaryPath, descriptorDestinationPath);
-    destinationCreated = true;
     await unlink(temporaryPath);
     temporaryCreated = false;
     await directory.handle.sync();
@@ -354,8 +350,11 @@ export async function atomicCreateFile(
     try {
       await validateStorageDirectory(directory);
     } catch (error) {
-      await unlink(descriptorDestinationPath).catch(() => undefined);
-      destinationCreated = false;
+      try {
+        await unlink(descriptorDestinationPath);
+      } catch (cleanupError) {
+        throw new StorageError('Workspace storage directory changed after publication and the new file could not be removed', destinationPath, cleanupError);
+      }
       throw error;
     }
   } catch (error) {
@@ -382,9 +381,6 @@ export async function atomicCreateFile(
     }
     if (cleanupError !== undefined) {
       throw new StorageError('Unable to clean up temporary Workspace storage file', temporaryPath, cleanupError);
-    }
-    if (destinationCreated) {
-      // The create-only destination is intentionally retained after successful validation.
     }
   }
 }
