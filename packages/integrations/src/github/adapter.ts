@@ -351,9 +351,19 @@ export function createGitHubSourceAdapter(
           kind = 'pull_request';
         }
       } else if (kind === 'commit') {
+        if (!/^[0-9a-f]{40,64}$/i.test(reference.externalRecordId)) {
+          throw new SourceAdapterError('invalid-response', 'GitHub commit reference must be a SHA.', {
+            retryable: false,
+          });
+        }
         endpoint = `${repositoryPath}/commits/${encodeURIComponent(reference.externalRecordId)}`;
         payload = await options.client.get<unknown>(endpoint);
       } else if (kind === 'workflow_run') {
+        if (!/^\d+$/.test(reference.externalRecordId)) {
+          throw new SourceAdapterError('invalid-response', 'GitHub workflow-run ID must be numeric.', {
+            retryable: false,
+          });
+        }
         endpoint = `${repositoryPath}/actions/runs/${encodeURIComponent(reference.externalRecordId)}`;
         payload = await options.client.get<unknown>(endpoint);
       } else if (kind === 'check_run') {
@@ -426,9 +436,15 @@ export function createGitHubSourceAdapter(
           }
           return pageResult([], [{
             reference,
-            category: 'not-found',
+            category:
+              result.availability === 'inaccessible'
+                ? 'permission-denied'
+                : result.availability === 'deleted'
+                  ? 'not-found'
+                  : 'unknown',
             message: 'GitHub repository is not currently available.',
-            retryable: false,
+            retryable: result.retryable,
+            ...(result.retryAfterMs === undefined ? {} : { retryAfterMs: result.retryAfterMs }),
           }]);
         } catch (error) {
           return pageResult([], [failureFrom(error, reference)]);

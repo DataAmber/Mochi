@@ -25,6 +25,9 @@ interface GitHubResponse<T> {
 
 export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const apiBase = new URL(options.apiBaseUrl ?? 'https://api.github.com/');
+  if (apiBase.username || apiBase.password) {
+    throw new TypeError('GitHub API base URL must not include credentials.');
+  }
   if (apiBase.protocol !== 'https:' || apiBase.search || apiBase.hash) {
     throw new TypeError('GitHub API base URL must use HTTPS and cannot include a query or fragment.');
   }
