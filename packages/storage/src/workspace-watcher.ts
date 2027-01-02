@@ -75,23 +75,26 @@ export function watchWorkspace(
     }, rearmMilliseconds);
   };
 
-  const handleWatcherError = (error: Error): void => {
-    const failedWatcher = watcher;
-    watcher = undefined;
-    failedWatcher?.close();
-    notify(toErrorResult(error));
-    scheduleRearm();
-  };
 
   const attach = (): void => {
     if (closed) return;
     try {
-      watcher = watchNative(
+      const nextWatcher = watchNative(
         rootPath,
         { persistent: false },
         () => scheduleReconciliation(),
       );
-      watcher.on('error', handleWatcherError);
+      watcher = nextWatcher;
+      nextWatcher.on('error', (error) => {
+        if (watcher !== nextWatcher) {
+          nextWatcher.close();
+          return;
+        }
+        watcher = undefined;
+        nextWatcher.close();
+        notify(toErrorResult(error));
+        scheduleRearm();
+      });
     } catch (error) {
       notify(toErrorResult(error));
       scheduleRearm();
