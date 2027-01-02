@@ -164,6 +164,7 @@ export function createWorkspaceManager(
   let activeContext: WorkspaceStorageContext | undefined;
   let watcher: WorkspaceWatcher | undefined;
   let closed = false;
+  let selectionInProgress = false;
 
   function publish(nextState: WorkspaceState): void {
     state = WorkspaceStateSchema.parse(nextState);
@@ -275,7 +276,7 @@ export function createWorkspaceManager(
     }
   }
 
-  async function selectWorkspace(): Promise<WorkspaceState> {
+  async function performWorkspaceSelection(): Promise<WorkspaceState> {
     if (closed) throw new Error('Workspace manager is closed');
     const selectedPath = await options.chooseDirectory();
     if (closed) throw new Error('Workspace manager is closed');
@@ -309,6 +310,20 @@ export function createWorkspaceManager(
     }
 
     return activate(workspace, context);
+  }
+
+  async function selectWorkspace(): Promise<WorkspaceState> {
+    if (closed) throw new Error('Workspace manager is closed');
+    if (selectionInProgress) {
+      throw new Error('A Workspace selection is already in progress');
+    }
+
+    selectionInProgress = true;
+    try {
+      return await performWorkspaceSelection();
+    } finally {
+      selectionInProgress = false;
+    }
   }
 
   return {
