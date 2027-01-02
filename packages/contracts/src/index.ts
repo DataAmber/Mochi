@@ -51,3 +51,19 @@ export {
   WorkspaceStateSchema,
 } from './ipc.js';
 export type { WorkspaceState } from './ipc.js';
+
+export { SourceRecordIdentitySchema } from './source-record-identity.js';
+export type { SourceRecordIdentity } from './source-record-identity.js';
+
+export { SourceReferenceSchema } from './source-reference.js';
+export type { SourceReference } from './source-reference.js';
+
+export {
+  FieldAuthoritySchema,
+  FieldConflictSchema,
+  ProjectSchema,
+} from './project.js';
+export type { Project } from './project.js';
+
+export { WorkSchema } from './work.js';
+export type { Work } from './work.js';
