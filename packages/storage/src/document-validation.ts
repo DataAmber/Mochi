@@ -6,7 +6,6 @@ import type { Document } from '@mochi/contracts';
 import { WorkspaceLoadError } from './workspace-errors.js';
 
 export type WorkspaceDocument = {
-  filePath: string;
   document: Document;
 };
 
@@ -51,10 +50,11 @@ async function openDocumentFile(
   topicDirectoryHandle: FileHandle,
   documentPath: string,
   displayPath: string,
-): Promise<string> {
+): Promise<{ handle: FileHandle; canonicalPath: string }> {
   const segments = documentPath.split('/');
   const openedDirectories: FileHandle[] = [];
   let parentHandle = topicDirectoryHandle;
+  let fileHandle: FileHandle | undefined;
 
   try {
     for (const segment of segments.slice(0, -1)) {
@@ -88,7 +88,6 @@ async function openDocumentFile(
     }
 
     const descriptorFilePath = descriptorPath(parentHandle, finalSegment);
-    let fileHandle: FileHandle | undefined;
     try {
       fileHandle = await open(
         descriptorFilePath,
@@ -118,9 +117,10 @@ async function openDocumentFile(
         );
       }
 
-      return canonicalPath;
-    } finally {
-      await fileHandle?.close();
+      return { handle: fileHandle, canonicalPath };
+    } catch (error) {
+      await fileHandle?.close().catch(() => undefined);
+      throw error;
     }
   } catch (error) {
     if (error instanceof WorkspaceLoadError) throw error;
@@ -134,6 +134,25 @@ async function openDocumentFile(
   }
 }
 
+export async function readDocumentFile(
+  topicDirectory: string,
+  topicDirectoryHandle: FileHandle,
+  documentPath: string,
+  displayPath: string,
+): Promise<string> {
+  const opened = await openDocumentFile(
+    topicDirectory,
+    topicDirectoryHandle,
+    documentPath,
+    displayPath,
+  );
+  try {
+    return await opened.handle.readFile({ encoding: 'utf8' });
+  } finally {
+    await opened.handle.close();
+  }
+}
+
 export async function validateDocumentFiles(
   topicDirectory: string,
   topicDirectoryHandle: FileHandle,
@@ -144,18 +163,21 @@ export async function validateDocumentFiles(
 
   for (const document of documents) {
     const displayPath = join(topicDirectory, ...document.path.split('/'));
-    const canonicalPath = await openDocumentFile(
+    const opened = await openDocumentFile(
       topicDirectory,
       topicDirectoryHandle,
       document.path,
       displayPath,
     );
-
-    if (resolvedPaths.has(canonicalPath)) {
-      throw new WorkspaceLoadError(`Duplicate resolved Document path: ${displayPath}`, displayPath);
+    try {
+      if (resolvedPaths.has(opened.canonicalPath)) {
+        throw new WorkspaceLoadError(`Duplicate resolved Document path: ${displayPath}`, displayPath);
+      }
+      resolvedPaths.add(opened.canonicalPath);
+      loaded.push({ document });
+    } finally {
+      await opened.handle.close();
     }
-    resolvedPaths.add(canonicalPath);
-    loaded.push({ filePath: canonicalPath, document });
   }
 
   return loaded.sort((left, right) =>

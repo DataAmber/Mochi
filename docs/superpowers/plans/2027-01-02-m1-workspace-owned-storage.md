@@ -197,6 +197,13 @@
 - [x] **Step 8: Record acceptance evidence** and keep the Spec in `In Review` until independent PR review is complete.
 - [x] **Step 9: Commit** the final fixture, documentation, and verification record.
 
+### Review remediation: Storage-owned Markdown reads
+
+- [x] Remove the validated pathname from the public WorkspaceDocument shape; Workspace loading returns Document metadata only.
+- [x] Add readDocumentContent(context, topicId, documentId) so Storage safely reopens the registered Topic-relative file and reads through the opened file handle.
+- [x] Add a regression that replaces a Markdown path with an outside symlink after loadWorkspace() and verifies the Storage read rejects it.
+- [ ] Run focused Storage tests, typecheck, full tests, and build; record the resulting CI evidence below.
+
 ## Plan self-review
 
 - **Spec coverage:** Tasks 1–2 cover the strict registry, Workspace storage root, atomic updates, and symlink rejection. Task 3 covers central Topic/Document metadata, direct-child discovery, and registry-backed loading. Task 4 covers live rename monitoring, startup reconciliation, manual relinking, nested-move rejection, and unavailable Topics. Task 5 covers central Event/Snapshot persistence, stable Topic-ID addressing, and Workspace containment. Task 6 covers the demo, direct initialization, no-legacy-migration scope, Git non-interference, cross-platform verification, and criterion-level evidence.

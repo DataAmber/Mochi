@@ -1,5 +1,6 @@
 export {
   loadWorkspace,
+  readDocumentContent,
   WorkspaceLoadError,
 } from './workspace.js';
 export type {

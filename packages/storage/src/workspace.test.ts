@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import {
   initializeWorkspaceStorage,
   loadWorkspace,
+  readDocumentContent,
   registerTopic,
 } from './index.js';
 
@@ -113,6 +114,25 @@ describe.skipIf(process.platform !== 'linux')('loadWorkspace', () => {
     ]);
     expect(result.unavailableTopics).toEqual([]);
     expect(result.topics[0]?.directoryPath).toBe(join(root, 'alpha'));
+  });
+
+  it('reads Markdown through Storage and rejects a symlink substituted after Workspace loading', async () => {
+    const root = await createWorkspace();
+    const context = await createStorage(root);
+    await register(root, context, 'alpha', topicA);
+    const documentId = '01ARZ3NDEKTSV4RRFFQ69G5FAX';
+    await writeDocument(root, topicA, documentId, 'notes.md');
+
+    const workspace = await loadWorkspace(root);
+    expect(workspace.topics[0]?.documents.map(({ document }) => document.id)).toEqual([documentId]);
+
+    const outside = await createWorkspace();
+    const outsideFile = join(outside, 'secret.md');
+    await writeFile(outsideFile, 'outside secret');
+    await rm(join(root, 'alpha', 'notes.md'));
+    await symlink(outsideFile, join(root, 'alpha', 'notes.md'));
+
+    await expect(readDocumentContent(context, topicA.id, documentId)).rejects.toThrow();
   });
 
   it('reconciles a unique Topic rename automatically when the Workspace is loaded', async () => {

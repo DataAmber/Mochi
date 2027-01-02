@@ -13,6 +13,7 @@ import {
 } from 'node:path';
 import {
   openWorkspaceStorage,
+  getWorkspaceRootPath,
   getWorkspaceStorageAccess,
   StorageError,
   type WorkspaceStorageContext,
@@ -20,15 +21,10 @@ import {
 import { readWorkspaceRegistry } from './workspace-registry.js';
 import { readRegisteredTopicMetadata } from './topic-registry.js';
 import { reconcileWorkspace } from './workspace-reconciliation.js';
-import { validateDocumentFiles } from './document-validation.js';
+import { readDocumentFile, validateDocumentFiles, type WorkspaceDocument } from './document-validation.js';
 import type { Document, Topic } from '@mochi/contracts';
 import { WorkspaceLoadError } from './workspace-errors.js';
 export { WorkspaceLoadError } from './workspace-errors.js';
-
-export type WorkspaceDocument = {
-  filePath: string;
-  document: Document;
-};
 
 export type WorkspaceTopic = {
   directoryPath: string;
@@ -151,6 +147,66 @@ async function openRegisteredTopicDirectory(
       throw createLoadError(error.message, error.path, error, error.code);
     }
     throw createLoadError('Unable to safely open registered Topic directory', displayPath, error);
+  }
+}
+
+export async function readDocumentContent(
+  context: WorkspaceStorageContext,
+  topicId: string,
+  documentId: string,
+): Promise<string> {
+  const reconciliation = await reconcileWorkspace(context);
+  const registry = await readWorkspaceRegistry(context);
+  const registration = registry.topics.find((item) => item.topicId === topicId);
+  if (!registration) {
+    throw new StorageError('Topic is not registered in this Workspace', topicId, undefined, 'ERR_TOPIC_NOT_REGISTERED');
+  }
+  if (reconciliation.unavailableTopics.some((item) => item.topicId === topicId)) {
+    throw createLoadError('Topic directory is unavailable and requires relinking', join(getWorkspaceRootPath(context), registration.directoryName));
+  }
+
+  const directory = await openRegisteredTopicDirectory(context, registration.directoryName);
+  if (!directory) {
+    throw createLoadError('Registered Topic directory is missing', join(getWorkspaceRootPath(context), registration.directoryName));
+  }
+
+  try {
+    if (
+      registration.filesystemIdentity === null ||
+      registration.filesystemIdentity.dev !== directory.identity.dev ||
+      registration.filesystemIdentity.ino !== directory.identity.ino
+    ) {
+      throw createLoadError('Registered Topic directory identity changed; relinking is required', directory.path);
+    }
+
+    const metadata = await readRegisteredTopicMetadata(context, topicId);
+    const document = metadata.documents.find((item) => item.id === documentId);
+    if (!document) {
+      throw createLoadError('Document is not registered for this Topic', join(directory.path, documentId));
+    }
+
+    const content = await readDocumentFile(
+      directory.path,
+      directory.handle,
+      document.path,
+      join(directory.path, ...document.path.split('/')),
+    );
+
+    const access = await getWorkspaceStorageAccess(context);
+    const currentStats = await lstat(join(access.rootDescriptorPath, registration.directoryName), { bigint: true });
+    const openedStats = await directory.handle.stat({ bigint: true });
+    if (
+      currentStats.isSymbolicLink() ||
+      !currentStats.isDirectory() ||
+      currentStats.dev !== openedStats.dev ||
+      currentStats.ino !== openedStats.ino
+    ) {
+      throw createLoadError('Registered Topic directory changed during Document reading', directory.path);
+    }
+    await getWorkspaceStorageAccess(context);
+    return content;
+  } finally {
+    await directory.handle.close();
   }
 }
 
