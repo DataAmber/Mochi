@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   mkdir,
   mkdtemp,
+  dirname,
   readFile,
   readdir,
   rm,
@@ -13,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Topic } from '@mochi/contracts';
 import {
-  initializeWorkspaceStorage,
+  openWorkspaceStorage,
   loadWorkspace,
   migrateWorkspaceStorage,
   readSnapshot,
@@ -147,7 +148,7 @@ describe.skipIf(!supportsSecureStorage)('Workspace migration inventory and valid
       topics: [{ topic: { id: topicA.id }, directoryPath: join(root, 'alpha') }],
       unavailableTopics: [],
     });
-    const context = await initializeWorkspaceStorage(root).catch(async (error) => {
+    const context = await openWorkspaceStorage(root).catch(async (error) => {
       if (error instanceof StorageError) {
         throw new Error('Migration should leave Workspace Storage openable', { cause: error });
       }
