@@ -211,7 +211,7 @@ async function validateCandidate(
   const candidate = await openCandidateDirectory(context, directoryName);
   try {
     const metadata = await readRegisteredTopicMetadata(context, topicId);
-    await validateDocumentFiles(candidate.path, candidate.descriptorPath, metadata.documents);
+    await validateDocumentFiles(candidate.path, candidate.handle, metadata.documents);
 
     const currentStats = await lstat(candidate.descriptorPath, { bigint: true });
     const openedStats = await candidate.handle.stat({ bigint: true });
