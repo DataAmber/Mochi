@@ -1,6 +1,6 @@
 # M1 Architecture — Workspace-Owned Storage
 
-**Status:** Proposed — awaiting design approval
+**Status:** Approved
 
 ## Intent
 
