@@ -2,7 +2,7 @@
 
 This directory contains a sample Workspace using Mochi's Workspace-owned storage layout.
 
-The directory at `demo/workspace/` is the Workspace root. Its immediate child directories are Topics. All active Mochi-managed records live centrally under `demo/workspace/.mochi/`; the converted demo Topic directories contain only their Markdown files. A migrated user Workspace may retain old Topic-local `.mochi/` directories as inactive backups.
+The directory at `demo/workspace/` is the Workspace root. Its immediate child directories are Topics. All active Mochi-managed records live centrally under `demo/workspace/.mochi/`; the converted demo Topic directories contain only their Markdown files.
 
 ```text
 demo/workspace/
@@ -103,18 +103,11 @@ try {
 }
 ```
 
-## Migrating an existing Workspace
+## Storage initialization
 
-Migration from the former Topic-local `.mochi/` layout is explicit. `loadWorkspace()` never starts a migration automatically.
+Create a new Workspace by calling `initializeWorkspaceStorage(workspacePath)`. This creates the central `.mochi/` directory, its Topic storage directory, and an empty Workspace registry. It refuses to replace an existing `.mochi/` directory.
 
-```ts
-import { migrateWorkspaceStorage } from '@mochi/storage';
-
-const result = await migrateWorkspaceStorage(workspacePath);
-console.log(result.status, result.topicCount, result.fileCount);
-```
-
-Migration validates the legacy inventory, copies and verifies the managed records, then publishes the Workspace registry as its commit point. It preserves the original Topic-local data in place as inactive backups; it does not delete, move, or rewrite the old files. Users may remove those backups manually after verifying the migrated Workspace. If interrupted, call the migration API again to resume. Conflicting data fails closed and requires explicit resolution.
+Mochi does not import or maintain compatibility with the former Topic-local `.mochi/` layout. Existing Topic-local metadata is ignored; initialize a new Workspace-owned storage root and register Topics explicitly. Development data in the old layout is not migrated.
 
 ## Platform support
 
