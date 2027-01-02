@@ -4,6 +4,12 @@ import type { GitHubClient } from './client.js';
 import { createGitHubSourceAdapter } from './adapter.js';
 
 const now = () => new Date('2027-01-02T12:00:00.000Z');
+const connection = {
+  id: 'github-connection',
+  providerId: 'github',
+  accessState: 'available' as const,
+  grantedCapabilities: ['read-records', 'list-changes', 'read-verification'] as const,
+};
 
 function issue(number: number, extra: Record<string, unknown> = {}) {
   return {
@@ -26,7 +32,7 @@ function adapterWithPage(items: unknown[], nextCursor?: string) {
   } as unknown as GitHubClient;
 
   return {
-    adapter: createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now }),
+    adapter: createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection }),
     client,
   };
 }
@@ -108,7 +114,7 @@ describe('GitHub source adapter', () => {
       get: vi.fn(async () => payload),
       getPage: vi.fn(),
     } as unknown as GitHubClient;
-    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const result = await adapter.getRecord({
       providerId: 'github',
@@ -174,7 +180,7 @@ describe('GitHub source adapter', () => {
       get: vi.fn(async () => payload),
       getPage: vi.fn(),
     } as unknown as GitHubClient;
-    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const result = await adapter.getRecord({
       providerId: 'github',
@@ -203,7 +209,7 @@ describe('GitHub source adapter', () => {
         });
       }),
     } as unknown as GitHubClient;
-    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const page = await adapter.listChanges({
       recordKind: 'issue',
@@ -239,7 +245,7 @@ describe('GitHub source adapter', () => {
         items: [{ sha, html_url: `https://github.com/acme/mochi/commit/${sha}` }],
       })),
     } as unknown as GitHubClient;
-    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const page = await adapter.listChanges({
       recordKind: 'commit',
@@ -253,6 +259,47 @@ describe('GitHub source adapter', () => {
       reference: { recordKind: 'commit', externalId: sha },
       sourceRevision: sha,
     });
+  });
+
+  it('blocks reads when the connection is revoked', async () => {
+    const { client } = adapterWithPage([]);
+    const revokedConnection = { ...connection, accessState: 'revoked' as const };
+    const adapter = createGitHubSourceAdapter({
+      owner: 'acme',
+      repo: 'mochi',
+      client,
+      now,
+      connection: revokedConnection,
+    });
+
+    await expect(adapter.listRecords({ recordKind: 'issue' })).rejects.toMatchObject({
+      category: 'permission-denied',
+      retryable: false,
+    });
+    expect(client.getPage).not.toHaveBeenCalled();
+  });
+
+  it('requires the read-verification capability for workflow evidence', async () => {
+    const client = {
+      get: vi.fn(),
+      getPage: vi.fn(),
+    } as unknown as GitHubClient;
+    const restrictedConnection = {
+      ...connection,
+      grantedCapabilities: ['read-records', 'list-changes'] as const,
+    };
+    const adapter = createGitHubSourceAdapter({
+      owner: 'acme',
+      repo: 'mochi',
+      client,
+      now,
+      connection: restrictedConnection,
+    });
+
+    await expect(
+      adapter.getRecord({ providerId: 'github', recordKind: 'workflow_run', externalId: '9001' }),
+    ).rejects.toMatchObject({ category: 'permission-denied' });
+    expect(client.get).not.toHaveBeenCalled();
   });
 
   it('rejects malformed incremental timestamps before making a provider request', async () => {
@@ -296,7 +343,7 @@ describe('GitHub source adapter', () => {
       get: vi.fn(async () => payload),
       getPage: vi.fn(),
     } as unknown as GitHubClient;
-    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now });
+    const adapter = createGitHubSourceAdapter({ owner: 'acme', repo: 'mochi', client, now, connection });
 
     const result = await adapter.getRecord({
       providerId: 'github',

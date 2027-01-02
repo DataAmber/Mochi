@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SourceConnectionSchema } from './contracts.js';
 import { SourceProviderSchema } from './contracts.js';
 import type { SourceAdapter } from './adapter.js';
 import { SourceAdapterError } from './errors.js';
@@ -8,17 +9,25 @@ const provider = SourceProviderSchema.parse({
   displayName: 'GitHub',
   capabilities: ['read-records', 'list-changes'],
 });
+const connection = SourceConnectionSchema.parse({
+  id: 'github-connection',
+  providerId: 'github',
+  accessState: 'available',
+  grantedCapabilities: ['read-records', 'list-changes'],
+});
 
 describe('source adapter boundary', () => {
   it('exposes only read operations', () => {
     const adapter = {
       provider,
+      connection,
       getRecord: vi.fn(),
       listRecords: vi.fn(),
       listChanges: vi.fn(),
     } satisfies SourceAdapter;
 
     expect(Object.keys(adapter).sort()).toEqual([
+      'connection',
       'getRecord',
       'listChanges',
       'listRecords',
