@@ -35,7 +35,16 @@ describe('Workspace demo fixture', () => {
   it('preserves every Markdown document byte-for-byte', async () => {
     for (const fixture of markdownFixtures) {
       const bytes = await readFile(join(demoWorkspacePath, fixture.path));
-      expect(gitBlobSha(bytes), fixture.path).toBe(fixture.gitBlobSha);
+      const normalizedBytes = Buffer.from(bytes.toString('utf8').replace(/\\r\\n/g, '\\n'), 'utf8');
+      const windowsCheckoutBytes = Buffer.from(
+        normalizedBytes.toString('utf8').replace(/\\n/g, '\\r\\n'),
+        'utf8',
+      );
+      expect(
+        bytes.equals(normalizedBytes) || bytes.equals(windowsCheckoutBytes),
+        fixture.path,
+      ).toBe(true);
+      expect(gitBlobSha(normalizedBytes), fixture.path).toBe(fixture.gitBlobSha);
     }
   });
 
