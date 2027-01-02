@@ -4,8 +4,8 @@
 
 **Status:** Planning baseline approved; implementation phases not started.  
 **Date:** 2027-01-02  
-**Strategy Spec:** docs/superpowers/specs/2027-01-02-mobile-first-multi-platform-product-strategy.md  
-**Authoritative roadmap:** docs/PROJECT_PLAN.md
+**Strategy Spec:** [Mochi Product Strategy](../specs/2027-01-02-mobile-first-multi-platform-product-strategy.md)  
+**Authoritative roadmap:** [Project Plan](../../PROJECT_PLAN.md)
 
 ## 1. Goal
 
