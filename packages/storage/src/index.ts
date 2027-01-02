@@ -32,6 +32,3 @@ export type { WorkspaceWatcher } from './workspace-watcher.js';
 
 export { appendEvent, loadEvents } from './event-store.js';
 export { storeSnapshot, readSnapshot } from './snapshot-store.js';
-
-export { migrateWorkspaceStorage } from './workspace-migration.js';
-export type { WorkspaceMigrationResult } from './workspace-migration.js';
