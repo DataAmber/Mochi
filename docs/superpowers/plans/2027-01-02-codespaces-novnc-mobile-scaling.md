@@ -19,14 +19,16 @@
 
 ## Verification
 
-- [ ] Feature-branch CI completes successfully on all configured OS jobs.
-- [ ] Review the complete branch diff against this Spec and Plan; no Critical or Important findings remain.
-- [ ] Record the live Codespaces startup and phone-browser UAT limitations; do not claim those checks passed before the user tests them.
+- [x] Feature-branch CI completes successfully on all configured OS jobs.
+- [x] Review the complete branch diff against this Spec and Plan; no Critical or Important findings remain.
+- [x] Record the live Codespaces startup and phone-browser UAT limitations; do not claim those checks passed before the user tests them.
 
 ## Verification Record
 
 - Base commit: `2a7c7d02e07c2239c87b0260c6fdacdb4b87bde2`.
 - Feature branch: `feat/codespaces-novnc-mobile-scaling`.
 - Existing PR: [#26](https://github.com/DataAmber/Mochi/pull/26), linked to Issue #25.
-- Existing CI run [#53302584729](https://github.com/DataAmber/Mochi/actions/runs/53302584729) passed Ubuntu and Windows jobs but the macOS job was cancelled. This run predates the phone-first implementation and does not verify the updated branch.
-- Live Codespaces startup, touch interaction, toolbar usability, and visual readability on the vivo X100s require UAT and cannot be verified from CI.
+- GitHub Actions run [#607](https://github.com/DataAmber/Mochi/actions/runs/53304598101), head `0f68de80916194fbe8554840ec44f50d3edc0bf1`: Ubuntu 24.04, macOS, and Windows jobs all completed successfully. Ubuntu passed shell syntax, noVNC overlay fixture, mobile launcher wrapper, `npm test`, `npm run typecheck`, and `npm run build`; macOS and Windows passed tests, typecheck, and build.
+- The mobile launcher wrapper test was also run locally in an isolated fixture and passed.
+- Read-only self-review of the complete PR diff against this Spec and Plan found no remaining Critical or Important findings. Review findings and outstanding UAT are summarized in PR #26.
+- Live Codespaces startup, touch interaction, toolbar usability, reconnection behavior, and visual readability on the vivo X100s require user UAT and cannot be verified from CI.
