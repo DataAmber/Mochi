@@ -76,7 +76,7 @@ console.log(workspace.topics.map(({ topic, documents }) => ({
 - **Customer research** — a topic with a research plan and interview guide.
 - **Release process** — a smaller topic with one checklist document.
 
-Topic and Document IDs are stable across the fixture conversion. The Markdown files remain byte-for-byte unchanged and are the source of truth for document content.
+Topic and Document IDs are stable across the fixture conversion. The Markdown file blobs remain unchanged in Git and are the source of truth for document content. The fixture integrity test accounts for Git's LF/CRLF checkout conversion on different operating systems.
 
 ## Events and Snapshots
 
