@@ -42,6 +42,9 @@ Verify the required commands and noVNC web assets:
 command -v Xvfb openbox x11vnc websockify xdpyinfo python3 flock
 test -d /usr/share/novnc
 test -f /usr/share/novnc/vnc.html
+test -d /usr/share/novnc/app
+test -d /usr/share/novnc/core
+test -d /usr/share/novnc/vendor
 ```
 
 The scripts also require the standard Ubuntu `grep`, `sed`, and `/proc` process information interfaces. Python's `pidfd_open` and `pidfd_send_signal` support is checked before starting services; it is used to avoid signalling a different process if a PID is reused.
@@ -59,7 +62,7 @@ The script starts these services in order:
 1. Xvfb on `DISPLAY=:1`, with a `1280x800x24` virtual screen.
 2. Openbox as the window manager.
 3. x11vnc on `127.0.0.1:5901`.
-4. websockify/noVNC on `127.0.0.1:6080`.
+4. websockify/noVNC on `127.0.0.1:6080`, serving the stock noVNC client assets through a private runtime overlay.
 
 The script waits until the X11 display accepts a real client connection (using `xdpyinfo`) and until both listening ports are ready. It then records process identities and PIDs and writes one log per service. Re-running the start script while the same managed services are healthy is safe; it detects the existing instance rather than launching duplicates.
 
@@ -70,7 +73,7 @@ By default, the script stores its private runtime state under:
 - `$XDG_RUNTIME_DIR/mochi-codespaces-gui-$UID`, when `XDG_RUNTIME_DIR` is set;
 - otherwise `/tmp/mochi-codespaces-gui-$UID`.
 
-Service logs are in the `logs/` subdirectory. The state and log directories are restricted to the current user (mode `700`). A custom `MOCHI_GUI_STATE_DIR` must be a dedicated directory owned by the current user; shared/system directories, symlink paths, and existing directories with broader permissions are rejected rather than chmodded. PID records are checked against a unique process identity before any signal is sent. Stale or mismatched records are ignored; unrelated processes are not adopted or terminated.
+Service logs are in the `logs/` subdirectory. The generated noVNC webroot overlay is in `novnc-webroot/`; it links the installed `vnc.html`, `app/`, `core/`, and `vendor/` assets and supplies a runtime `defaults.json`. The state, overlay, and log directories are restricted to the current user (mode `700`). A custom `MOCHI_GUI_STATE_DIR` must be a dedicated directory owned by the current user; shared/system directories, symlink paths, and existing directories with broader permissions are rejected rather than chmodded. PID records are checked against a unique process identity before any signal is sent. Stale or mismatched records are ignored; unrelated processes are not adopted or terminated.
 
 ## 4. Open noVNC in a browser
 
@@ -79,7 +82,7 @@ Service logs are in the `logs/` subdirectory. The state and log directories are 
 3. Open the forwarded URL shown by Codespaces, adding `/vnc.html` if the browser does not open the noVNC client automatically.
 4. The browser connects to the noVNC client, which proxies the VNC connection inside the Codespace.
 
-On a phone or tablet, open the same Private forwarded URL in a browser while signed in with an account that has access to the Codespace. Use the browser's normal zoom and rotation controls if the desktop is larger than the screen.
+On phones and tablets, noVNC defaults to **Local Scaling**, fitting the complete `1280x800` remote desktop into the available browser viewport. The remote desktop resolution is unchanged. To inspect a smaller region, open the noVNC **Settings** panel and change **Scaling Mode**; choose **Local Scaling** again to restore the fit-to-window behavior. The stock noVNC toolbar and touch controls remain available.
 
 Do not forward port `5901`. It is the loopback-only VNC endpoint used internally by websockify. Only port `6080` is intended for Codespaces forwarding.
 
@@ -156,6 +159,7 @@ Inspect the corresponding file under the runtime state's `logs/` directory. The 
 - Confirm port `6080` is forwarded and marked **Private**.
 - Open `/vnc.html` on the forwarded URL.
 - Confirm the websockify and x11vnc logs do not show startup errors.
+- If startup reports missing noVNC assets, confirm the configured web root contains `vnc.html` and the `app/`, `core/`, and `vendor/` directories.
 - Do not try to connect the browser directly to port `5901`.
 
 ### The browser desktop opens, but Electron does not appear
