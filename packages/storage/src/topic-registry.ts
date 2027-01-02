@@ -14,7 +14,6 @@ import { join, posix } from 'node:path';
 import {
   DocumentSchema,
   TopicSchema,
-  UlidSchema,
   WorkspaceTopicRegistrationSchema,
   type Document,
   type Topic,
@@ -289,9 +288,13 @@ export async function readRegisteredTopicMetadata(
   context: WorkspaceStorageContext,
   topicId: string,
 ): Promise<RegisteredTopicMetadata> {
-  const parsedId = UlidSchema.safeParse(topicId);
-  if (!parsedId.success) {
-    throw new StorageError('Invalid Topic ID', topicId, parsedId.error, 'ERR_INVALID_TOPIC_ID');
+  const parsedRegistration = WorkspaceTopicRegistrationSchema.safeParse({
+    topicId,
+    directoryName: 'topic',
+    filesystemIdentity: null,
+  });
+  if (!parsedRegistration.success) {
+    throw new StorageError('Invalid Topic ID', topicId, parsedRegistration.error, 'ERR_INVALID_TOPIC_ID');
   }
 
   const access = await getWorkspaceStorageAccess(context);
