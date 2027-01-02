@@ -136,13 +136,6 @@ async function validateDocumentFiles(
 
   for (const document of documents) {
     const unresolvedPath = resolve(topicDescriptorPath, ...document.path.split('/'));
-    assertWithinDirectory(
-      topicDirectory,
-      unresolvedPath,
-      'Document path',
-      join(topicDirectory, document.path),
-    );
-
     let canonicalPath: string;
     try {
       canonicalPath = await realpath(unresolvedPath);
@@ -195,7 +188,7 @@ async function validateDocumentFiles(
 async function openRegisteredTopicDirectory(
   context: WorkspaceStorageContext,
   directoryName: string,
-): Promise<{ path: string; identity: { dev: string; ino: string } } | undefined> {
+): Promise<{ path: string; identity: { dev: string; ino: string }; handle: Awaited<ReturnType<typeof open>> } | undefined> {
   const access = await getWorkspaceStorageAccess(context);
   const displayPath = join(access.rootPath, directoryName);
   const descriptorPath = join(access.rootDescriptorPath, directoryName);
@@ -204,51 +197,12 @@ async function openRegisteredTopicDirectory(
   try {
     initialStats = await lstat(descriptorPath, { bigint: true });
   } catch (error) {
-    if (isErrno(error, 'ENOENT')) return undefined;
-    throw createLoadError('Unable to inspect registered Topic directory', displayPath, error);
-  }
-
-  if (initialStats.isSymbolicLink()) {
-    throw createLoadError('Symbolic link is not allowed for registered Topic directory', displayPath);
-  }
-  if (!initialStats.isDirectory()) {
-    throw createLoadError('Registered Topic path must be a directory', displayPath);
-  }
-
-  let handle;
-  try {
-    handle = await open(
-      descriptorPath,
-      fsConstants.O_RDONLY | fsConstants.O_DIRECTORY | fsConstants.O_NOFOLLOW,
-    );
-    const openedStats = await handle.stat({ bigint: true });
-    if (
-      openedStats.dev !== initialStats.dev ||
-      openedStats.ino !== initialStats.ino
-    ) {
-      throw createLoadError('Registered Topic directory changed during validation', displayPath);
-    }
-    const canonicalPath = await realpath(descriptorPath);
-    if (canonicalPath !== displayPath) {
-      throw createLoadError('Registered Topic directory is not a direct Workspace child', displayPath);
-    }
-    return {
-      path: canonicalPath,
-      handle,
-      identity: {
-        dev: openedStats.dev.toString(),
-        ino: openedStats.ino.toString(),
-      },
-    };
-  } catch (error) {
+    await handle?.close().catch(() => undefined);
     if (error instanceof WorkspaceLoadError) throw error;
     if (error instanceof StorageError) {
       throw createLoadError(error.message, error.path, error, error.code);
     }
     throw createLoadError('Unable to safely open registered Topic directory', displayPath, error);
-  } catch (error) {
-    await handle?.close();
-    throw error;
   }
 }
 
@@ -359,6 +313,7 @@ export async function loadWorkspace(
         registration.filesystemIdentity.dev !== directory.identity.dev ||
         registration.filesystemIdentity.ino !== directory.identity.ino
       ) {
+        await directory.handle.close();
         unavailableTopics.push({
           topicId: registration.topicId,
           directoryName: registration.directoryName,
