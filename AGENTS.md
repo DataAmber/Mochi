@@ -62,5 +62,6 @@ Choose the simplest solution that correctly satisfies the requirements. Apply th
 - Develop each independent Feature Spec on its own feature branch, created from the latest `main`.
 - Keep each feature branch scoped to one independent Spec; do not accumulate unrelated Specs on the same branch.
 - After implementation, tests, and code review are complete, proactively open a pull request.
-- Merge the completed branch into `main` after pull request review and successful verification.
+- After the PR is opened and reviewed, perform User Acceptance Testing (UAT) when it is applicable or useful for the Feature. UAT is optional; it does not replace automated tests, required CI checks, or code review. Record relevant UAT results and acceptance in the Issue or PR.
+- Merge the completed branch into `main` only after PR review and all required verification checks pass, and after any planned UAT has been completed and accepted. If UAT is not applicable, proceed without it.
 - Start the next independent Spec only after the previous branch has merged into `main`, and create its branch from the latest `main`.
