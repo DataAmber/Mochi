@@ -253,6 +253,7 @@
 ## Execution Rulings
 
 - Ruling: Start the #30 adapter branch before #29 merges, under the user's explicit parallel-development instruction; keep all changes isolated to `packages/integrations` and defer shared identity/domain mapping until #29 is merged — this avoids idle time without duplicating or modifying #29's contracts — cost if wrong: a rebase and contract reconciliation may be needed if #29 changes before merge.
+- Task 2 connection test-first verification: CI run 53339257756 failed typecheck only because the test fixture used readonly capability tuples where the contract requires mutable arrays; the fixture now uses `SourceConnectionSchema.parse` and a mutable restricted-capability list.
 
 ## Verification Record
 

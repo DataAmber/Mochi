@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
+import { SourceConnectionSchema } from '../contracts.js';
 import { SourceAdapterError } from '../errors.js';
 import type { GitHubClient } from './client.js';
 import { createGitHubSourceAdapter } from './adapter.js';
 
 const now = () => new Date('2027-01-02T12:00:00.000Z');
-const connection = {
+const connection = SourceConnectionSchema.parse({
   id: 'github-connection',
   providerId: 'github',
-  accessState: 'available' as const,
-  grantedCapabilities: ['read-records', 'list-changes', 'read-verification'] as const,
-};
+  accessState: 'available',
+  grantedCapabilities: ['read-records', 'list-changes', 'read-verification'],
+});
 
 function issue(number: number, extra: Record<string, unknown> = {}) {
   return {
@@ -299,7 +300,7 @@ describe('GitHub source adapter', () => {
     } as unknown as GitHubClient;
     const restrictedConnection = {
       ...connection,
-      grantedCapabilities: ['read-records', 'list-changes'] as const,
+      grantedCapabilities: ['read-records', 'list-changes'],
     };
     const adapter = createGitHubSourceAdapter({
       owner: 'acme',
