@@ -1,6 +1,6 @@
 # Mochi Product Development Plan
 
-> **For agentic workers:** Follow the approved Product Strategy Spec and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
+> **For agentic workers:** Follow the current Product Strategy Spec (pending review) and repository Feature Lifecycle. This is a strategic, multi-Feature plan; do not implement multiple independent Features on one branch. Each independently deliverable Feature requires its own approved Spec, implementation Plan, feature branch from latest main, tests, review, and verification evidence.
 
 **Status:** Planning baseline pending review; implementation phases not started.  
 **Date:** 2027-01-02  
@@ -19,7 +19,7 @@ The conceptual model is:
 
 **Project → Work → Workflow Definition (versioned) → Workflow Run → Workflow Stage Runs**
 
-Observed Agent Tasks and source activities are explicitly mapped to Stage Runs. Stage-specific Evidence supports requirement assessments. Stage assessments roll up to Workflow Run, Work, and Project assessments.
+Observed Agent Tasks and source activities are explicitly mapped to Stage Runs. Stage-specific Evidence supports requirement assessments. Each Stage Run tracks execution lifecycle separately from its assessment outcome. Stage assessments roll up to Workflow Run, Work, and Project assessments.
 
 | Concept | Responsibility | Initial priority |
 |---|---|---:|
@@ -27,7 +27,7 @@ Observed Agent Tasks and source activities are explicitly mapped to Stage Runs. 
 | Work | Human-managed outcome, priority, constraints, and acceptance expectations | P0 |
 | Workflow Definition | Reusable, immutable versioned process Contract | P0 |
 | Workflow Run | Work execution instance bound to an exact Definition version | P0 |
-| Workflow Stage / Stage Run | Outcome and verification boundary, dependencies, attempts, and assessment | P0 |
+| Workflow Stage / Stage Run | Outcome and verification boundary, dependencies, attempts, execution lifecycle, and independent assessment outcome | P0 |
 | AI Executor Task | Agent-created execution item observed and mapped by Mochi | P0 observation; not manual task management |
 | Evidence | Provenance-bearing input tied to a Stage requirement | P0 |
 | Assessment | Explainable requirement, Stage, Run, Work, and Project state | P0 |
@@ -47,7 +47,7 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 - **Workflow execution model:** Work-bound Runs and Stage Run instances, dependency/branch/rework relationships, and historical attempts. The first increment models the SDLC reference case; it is not a general-purpose automation engine.
 - **Task observation and mapping:** source adapters ingest executor Task/activity metadata and associate it with Stage Runs. Inferred mappings are Derived, confidence-bearing, and reviewable.
 - **Evidence:** evidence records identify the exact Work/Run/Stage/requirement, source and revision, observation time, kind/role, provenance, and related Task/activity. A test result must identify the code revision it tested.
-- **Assessment:** deterministic, explainable requirement and Stage assessments distinguish Unknown, Not met, Satisfied, Conflicted, and Not applicable. Unknown is not Failed.
+- **Assessment:** deterministic, explainable requirement and Stage assessments distinguish Unknown, Not met, Satisfied, Conflicted, and Not applicable. Unknown is not Failed. Stage execution lifecycle is a separate dimension; Completed does not imply Satisfied.
 - **Source adapters:** retrieve Contracts, Workflow Definitions, Tasks, activities, artifacts, revisions, and verification records while exposing errors and access constraints.
 - **Review Layer:** stores Comments, replies, anchors, decisions, review status, and resolution history independently of source writes.
 - **Presentation:** Portfolio, Work/Workflow drill-down, attention inbox, artifact reader, review interaction, and Handoff preparation.
@@ -58,12 +58,13 @@ A Stage may be supported by multiple executor Tasks. A Task may support multiple
 
 ### Phase 0 — Product Strategy Baseline
 
-**Outcome:** one approved product definition and a consistent roadmap.
+**Outcome:** one coherent proposed product definition and a consistent roadmap, pending explicit user acceptance.
 
 - [x] Define Mochi as the Personal Work Command Center and establish Project/Work as the human management surface.
 - [x] Define Workflow Definition, Workflow Run, and Workflow Stage as first-class Work-level concepts.
 - [x] Define human ownership of Project/Work outcomes and Agent ownership of concrete execution Tasks.
 - [x] Define Stage-mapped Evidence and the Unknown / Not met / Satisfied / Conflicted / Not applicable semantics.
+- [x] Separate Stage execution lifecycle from assessment outcome; explicitly prohibit treating Completed as Satisfied.
 - [x] Distinguish contractual supervision from Agent runtime enforcement.
 - [x] Select Mochi's own Spec-driven Development as the first Reference Workflow.
 - [ ] Review the updated Strategy Spec, this Plan, Project Plan, and PR diff; explicitly accept the planning baseline. Only after that confirmation may this Plan's status change to approved and this item be checked.
@@ -152,7 +153,10 @@ Feature Specs and plan tasks:
 
 - [ ] Define requirement assessment states: Unknown, Not met, Satisfied, Conflicted, and Not applicable, including allowed transitions and evidence thresholds.
 - [ ] Define rules for inaccessible/stale Evidence and explicit failed verification without converting absence into failure.
+- [ ] Define Stage execution lifecycle states (Pending, Ready, In progress, Blocked, Awaiting evidence, Completed), their permitted transitions, and how dependency/condition/rework rules affect them.
+- [ ] Define Stage assessment outcomes (Unknown, Not met, Satisfied, Conflicted, Not applicable) independently from execution lifecycle; derive them from requirement assessments and Evidence.
 - [ ] Define Stage assessment aggregation from its required outcomes and Evidence; preserve the explanation and requirement-level references.
+- [ ] Test independent combinations, including In progress + Unknown, Blocked + Not met, and Completed + Not met/Unknown/Conflicted; prove that Completed never implies Satisfied.
 - [ ] Define Workflow Run assessment from Stage dependencies, conditions, rework attempts, and permitted transitions.
 - [ ] Define Work assessment from its active Run, acceptance expectations, human confirmations, and unresolved conflicts.
 - [ ] Define Project roll-up from Works, importance, dependencies, and Evidence; prohibit naive percentage averaging.
@@ -160,7 +164,7 @@ Feature Specs and plan tasks:
 - [ ] Add deterministic fixtures for positive, negative, missing, stale, conflicting, wrong-revision, rework, and not-applicable cases.
 - [ ] Verify that PR merge, Task completion, and Agent claims cannot independently mark a Work complete.
 
-**Gate:** assessments are reproducible, explainable, revision-aware, and uncertainty-preserving at requirement, Stage, Run, Work, and Project levels.
+**Gate:** assessments are reproducible, explainable, revision-aware, and uncertainty-preserving at requirement, Stage, Run, Work, and Project levels; execution lifecycle remains independent of assessment outcome.
 
 ### Phase 5 — Daily Portfolio and Work Workspace (P0)
 
@@ -168,7 +172,7 @@ Feature Specs and plan tasks:
 
 - [ ] Define Portfolio information hierarchy and attention prioritization from assessment outputs.
 - [ ] Define Project overview: goal, overall assessment, Works, dependencies, risks, and attention items.
-- [ ] Define Work detail: Contract, selected Workflow Definition/version, current Run, Stage graph/status, mapped Tasks, Evidence, assessment explanation, and next human action.
+- [ ] Define Work detail: Contract, selected Workflow Definition/version, current Run, Stage graph, each Stage Run's execution lifecycle and independent assessment outcome, mapped Tasks, Evidence, assessment explanation, and next human action.
 - [ ] Design phone-quality navigation for Portfolio → Project → Work → Workflow Stage.
 - [ ] Implement Portfolio and Work views using verified domain/assessment contracts.
 - [ ] Make Evidence freshness, source revision, confidence, and Observed/Derived/Confirmed distinctions visible.
