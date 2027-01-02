@@ -1,6 +1,6 @@
 # Mochi Product Strategy — Personal Work Command Center
 
-- Status: Pending Review (this revised strategy has not yet been accepted)
+- Status: Accepted (explicit user acceptance recorded 2027-01-02; PR #27 merged)
 - Date: 2027-01-02
 - Scope: Product direction, domain concepts, core workflows, product boundaries, and roadmap foundation. Detailed feature behavior, schemas, and implementation belong in separate Feature Specs.
 
