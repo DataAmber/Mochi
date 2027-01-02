@@ -61,9 +61,13 @@ describe('GitHub REST client', () => {
       getToken: () => 'secret-token',
     });
 
-    const error = await client.get('/repos/acme/project').catch((value: unknown) => value as Error);
-    expect(error.message).toBe('GitHub request failed.');
-    expect(error.message).not.toContain('secret-token');
+    const error: unknown = await client
+      .get('/repos/acme/project')
+      .catch((value: unknown) => value);
+    expect(error).toBeInstanceOf(Error);
+    const message = error instanceof Error ? error.message : String(error);
+    expect(message).toBe('GitHub request failed.');
+    expect(message).not.toContain('secret-token');
   });
 
   it('maps rate limits and preserves retry-after metadata', async () => {
