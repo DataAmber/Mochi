@@ -1,7 +1,7 @@
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { Document } from '@mochi/contracts';
-import { WorkspaceLoadError } from './workspace.js';
+import { WorkspaceLoadError } from './workspace-errors.js';
 
 export type WorkspaceDocument = {
   filePath: string;
