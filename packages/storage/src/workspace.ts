@@ -156,16 +156,11 @@ export async function readDocumentContent(
   topicId: string,
   documentId: string,
 ): Promise<string> {
-  const reconciliation = await reconcileWorkspace(context);
   const registry = await readWorkspaceRegistry(context);
   const registration = registry.topics.find((item) => item.topicId === topicId);
   if (!registration) {
     throw new StorageError('Topic is not registered in this Workspace', topicId, undefined, 'ERR_TOPIC_NOT_REGISTERED');
   }
-  if (reconciliation.unavailableTopics.some((item) => item.topicId === topicId)) {
-    throw createLoadError('Topic directory is unavailable and requires relinking', join(getWorkspaceRootPath(context), registration.directoryName));
-  }
-
   const directory = await openRegisteredTopicDirectory(context, registration.directoryName);
   if (!directory) {
     throw createLoadError('Registered Topic directory is missing', join(getWorkspaceRootPath(context), registration.directoryName));
